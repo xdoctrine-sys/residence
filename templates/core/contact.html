@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="min-h-[100dvh] bg-[radial-gradient(circle_at_top,#111827,#020617_60%)] px-5 py-10 md:px-10">
+  <div class="mx-auto w-full max-w-3xl">
+    <header class="flex items-center justify-between">
+      <a href="{% url 'core:home' %}" class="text-sm font-semibold tracking-[0.35em] text-white/90">{{ site_settings.residence_name }}</a>
+      <a href="{% url 'core:home' %}" class="text-sm text-white/70">Back Home</a>
+    </header>
+
+    <section class="mt-10 rounded-[2rem] border border-white/10 bg-white/5 p-8 backdrop-blur">
+      <p class="text-xs uppercase tracking-[0.45em] text-limeglow">Contact</p>
+      <h1 class="mt-3 text-4xl font-semibold md:text-5xl">Contact us</h1>
+      <p class="mt-4 text-white/65">Reach the residence team directly for availability, premium services, and booking assistance.</p>
+
+      <div class="mt-8 space-y-4 text-white/80">
+        {% if site_settings.phone %}<p><span class="text-white/50">Phone:</span> {{ site_settings.phone }}</p>{% endif %}
+        {% if site_settings.whatsapp_number %}<p><span class="text-white/50">WhatsApp:</span> {{ site_settings.whatsapp_number }}</p>{% endif %}
+        {% if site_settings.email %}<p><span class="text-white/50">Email:</span> {{ site_settings.email }}</p>{% endif %}
+        {% if site_settings.address %}<p><span class="text-white/50">Address:</span> {{ site_settings.address }}</p>{% endif %}
+      </div>
+
+      <div class="mt-10 flex flex-col gap-4 sm:flex-row">
+        {% if site_settings.google_map_url %}
+          <a href="{{ site_settings.google_map_url }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-full border border-white/15 px-7 py-4 text-base font-medium text-white/85">
+            Open Google Maps
+          </a>
+        {% endif %}
+        {% if site_settings.whatsapp_link %}
+          <a href="{{ site_settings.whatsapp_link }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-full bg-limeglow px-7 py-4 text-base font-semibold text-night shadow-neon">
+            WhatsApp
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}
+

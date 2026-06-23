@@ -1,0 +1,116 @@
+
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Overview{% endblock %}
+{% block page_title %}Dashboard overview{% endblock %}
+{% block page_description %}Track booking demand, revenue signals, room capacity and recent activity in a cleaner premium workspace.{% endblock %}
+{% block page_action %}
+  <a href="{% url 'dashboard:bookings_list' %}" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+    View bookings
+  </a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+  <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-400">Pending bookings</p>
+        <p class="mt-3 text-4xl font-semibold text-white">{{ pending_count }}</p>
+        <p class="mt-2 text-sm text-slate-500">Requests waiting for owner confirmation.</p>
+      </div>
+      <div class="rounded-xl bg-amber-400/10 p-3 text-amber-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-400">Confirmed bookings</p>
+        <p class="mt-3 text-4xl font-semibold text-white">{{ confirmed_count }}</p>
+        <p class="mt-2 text-sm text-slate-500">Confirmed stays currently blocking inventory.</p>
+      </div>
+      <div class="rounded-xl bg-lime-400/10 p-3 text-lime-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-400">Revenue estimate</p>
+        <p class="mt-3 text-4xl font-semibold text-white">{{ estimated_revenue }}</p>
+        <p class="mt-2 text-sm text-slate-500">{{ site_settings.currency }} from confirmed reservations only.</p>
+      </div>
+      <div class="rounded-xl bg-sky-400/10 p-3 text-sky-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h16"/><path d="M7 15 10.5 11.5 13 14l4-5"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-400">Inventory snapshot</p>
+        <p class="mt-3 text-4xl font-semibold text-white">{{ availability_today }}/{{ total_rooms }}</p>
+        <p class="mt-2 text-sm text-slate-500">Available rooms today versus total capacity.</p>
+      </div>
+      <div class="rounded-xl bg-violet-400/10 p-3 text-violet-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+  <div class="glass-card rounded-2xl p-6">
+    <div class="mb-5 flex items-center justify-between">
+      <h2 class="text-xl font-semibold">Recent bookings</h2>
+      <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary px-3 py-2 text-xs">View all</a>
+    </div>
+    <div class="space-y-3">
+      {% for booking in recent_bookings %}
+        <a href="{% url 'dashboard:booking_detail' booking.pk %}" class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700 hover:bg-slate-950">
+          <div>
+            <p class="font-medium">{{ booking.full_name }}</p>
+            <p class="text-sm text-slate-400">{{ booking.check_in }} to {{ booking.check_out }} · {{ booking.rooms_count }} rooms</p>
+          </div>
+          <span class="status-badge status-{{ booking.status }}">{{ booking.status }}</span>
+        </a>
+      {% empty %}
+        <p class="text-slate-400">No bookings yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="glass-card rounded-2xl p-6">
+    <div class="mb-5 flex items-center justify-between">
+      <h2 class="text-xl font-semibold">Global calendar</h2>
+      <a href="{% url 'dashboard:calendar' %}" class="btn-secondary px-3 py-2 text-xs">Manage</a>
+    </div>
+    <div class="overflow-x-auto">
+      <div id="dashboard-home-calendar" class="min-w-[720px]"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block dashboard_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const calendarEl = document.getElementById('dashboard-home-calendar');
+    if (!calendarEl) return;
+    fetch('{% url "dashboard:api_calendar" %}')
+      .then((response) => response.json())
+      .then((data) => {
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+          initialView: 'dayGridMonth',
+          height: 'auto',
+          events: data.events,
+        });
+        calendar.render();
+      });
+  });
+</script>
+{% endblock %}

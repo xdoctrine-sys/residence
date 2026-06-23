@@ -1,0 +1,57 @@
+
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Slides{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_description %}Manage carousel copy, media assets and publishing options without affecting the booking workflow.{% endblock %}
+{% block page_action %}
+  <button type="submit" form="slide-form" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+    Save slide
+  </button>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="glass-card rounded-2xl p-6">
+<form id="slide-form" method="post" enctype="multipart/form-data" class="dashboard-form space-y-6">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ form.non_field_errors.0 }}</div>
+  {% endif %}
+  <div class="space-y-6">
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Content</h2>
+      <p class="mt-1 text-sm text-slate-400">Set optional slide copy shown in the carousel experience.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.title %}
+        {% include "dashboard/includes/field.html" with field=form.subtitle %}
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Media</h2>
+      <p class="mt-1 text-sm text-slate-400">Upload an image, attach a video file or point to a hosted video URL.</p>
+      <div class="mt-5 grid gap-5">
+        {% include "dashboard/includes/file_field.html" with field=form.image clear_field=form.remove_image current_file=object.image label="Image" media_kind="image" is_image=True %}
+        {% include "dashboard/includes/file_field.html" with field=form.video_file clear_field=form.remove_video_file current_file=object.video_file label="Video file" media_kind="video" is_image=False %}
+        {% include "dashboard/includes/field.html" with field=form.video_url %}
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Publish</h2>
+      <p class="mt-1 text-sm text-slate-400">Control slide order and whether it appears on the homepage.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.sort_order %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.is_active %}
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="flex justify-end">
+    <button type="submit" class="btn-primary">Save slide</button>
+  </div>
+</form>
+</div>
+{% endblock %}

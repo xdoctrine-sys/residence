@@ -1,0 +1,320 @@
+
+<style>
+  #booking-modal {
+    --booking-bg: #07111f;
+    --booking-surface: #0f1a2a;
+    --booking-card: #111827;
+    --booking-border: rgba(255, 255, 255, 0.12);
+    --booking-text: #ffffff;
+    --booking-muted: #9ca3af;
+    --booking-accent: #a3e635;
+    --booking-danger: #ef4444;
+  }
+
+  #booking-calendar .fc .fc-toolbar-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--booking-text);
+  }
+
+  #booking-calendar .fc .fc-button {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--booking-border);
+    color: var(--booking-text);
+    box-shadow: none;
+  }
+
+  #booking-calendar .fc .fc-button:hover,
+  #booking-calendar .fc .fc-button:focus {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  #booking-calendar .fc .fc-daygrid-day.fc-day-today {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  #booking-calendar .fc .fc-highlight {
+    background: rgba(163, 230, 53, 0.14);
+  }
+
+  #booking-calendar .fc .fc-scrollgrid,
+  #booking-calendar .fc .fc-scrollgrid-section > * {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  @media (max-width: 767px) {
+    #booking-calendar .fc .fc-toolbar {
+      margin-bottom: 0.75rem;
+    }
+
+    #booking-calendar .fc .fc-toolbar-title {
+      font-size: 0.92rem;
+    }
+
+    #booking-calendar .fc .fc-button {
+      padding: 0.3rem 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    #booking-calendar .fc .fc-daygrid-day-frame {
+      min-height: 2.55rem;
+    }
+
+    #booking-calendar .fc .fc-col-header-cell-cushion,
+    #booking-calendar .fc .fc-daygrid-day-number {
+      font-size: 0.75rem;
+    }
+  }
+</style>
+
+<div id="booking-modal" data-total-rooms="{{ site_settings.total_rooms }}" class="pointer-events-none fixed inset-0 z-[70] opacity-0 transition duration-300">
+  <div class="absolute inset-0 bg-black/70" data-booking-close></div>
+
+  <div data-booking-panel class="absolute inset-0 flex h-full flex-col overflow-hidden bg-[var(--booking-bg)] shadow-2xl md:inset-y-8 md:left-1/2 md:h-auto md:max-h-[calc(100vh-4rem)] md:w-[760px] md:-translate-x-1/2 md:rounded-[2rem] md:border md:border-[var(--booking-border)]">
+    <div class="mx-auto mt-3 h-1.5 w-20 rounded-full bg-white/15 md:hidden"></div>
+
+    <header class="border-b border-[var(--booking-border)] px-4 py-4 md:px-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.35em] text-white/45">Booking flow</p>
+          <h3 id="booking-step-title" class="mt-2 text-2xl font-semibold text-[var(--booking-text)]">Tell us about your stay</h3>
+        </div>
+        <button type="button" class="rounded-full border border-[var(--booking-border)] px-3 py-2 text-sm text-white/70 transition hover:border-white/20 hover:text-white" data-booking-close>
+          Close
+        </button>
+      </div>
+
+      <div class="mt-4 md:hidden">
+        <div class="flex items-center justify-between gap-3">
+          <p id="booking-step-mobile-label" class="text-sm text-white/70">Step 1 of 4</p>
+          <p id="booking-step-mobile-short" class="text-xs uppercase tracking-[0.24em] text-white/45">Stay</p>
+        </div>
+        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div id="booking-step-mobile-progress" class="h-full w-1/4 rounded-full bg-[var(--booking-accent)] transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <div class="mt-5 hidden items-center md:flex">
+        <div class="grid w-full grid-cols-5 gap-3">
+          <div data-step-node class="flex items-center gap-3">
+            <span data-step-circle class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--booking-border)] bg-white/5 text-xs font-semibold text-white/75">1</span>
+            <span data-step-node-label class="text-sm font-medium text-white/65">Stay</span>
+            <span class="ml-auto h-px w-10 bg-white/10"></span>
+          </div>
+          <div data-step-node class="flex items-center gap-3">
+            <span data-step-circle class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--booking-border)] bg-white/5 text-xs font-semibold text-white/75">2</span>
+            <span data-step-node-label class="text-sm font-medium text-white/65">Dates</span>
+            <span class="ml-auto h-px w-10 bg-white/10"></span>
+          </div>
+          <div data-step-node class="flex items-center gap-3">
+            <span data-step-circle class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--booking-border)] bg-white/5 text-xs font-semibold text-white/75">3</span>
+            <span data-step-node-label class="text-sm font-medium text-white/65">Price</span>
+            <span class="ml-auto h-px w-10 bg-white/10"></span>
+          </div>
+          <div data-step-node class="flex items-center gap-3">
+            <span data-step-circle class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--booking-border)] bg-white/5 text-xs font-semibold text-white/75">4</span>
+            <span data-step-node-label class="text-sm font-medium text-white/65">Contact</span>
+            <span class="ml-auto h-px w-10 bg-white/10"></span>
+          </div>
+          <div data-step-node class="flex items-center gap-3">
+            <span data-step-circle class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--booking-border)] bg-white/5 text-xs font-semibold text-white/75">5</span>
+            <span data-step-node-label class="text-sm font-medium text-white/65">Done</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <form id="booking-form" method="post" action="{% url 'bookings:api_create' %}" class="flex min-h-0 flex-1 flex-col">
+      {% csrf_token %}
+      <input type="hidden" name="check_in" value="">
+      <input type="hidden" name="check_out" value="">
+
+      <main data-booking-content class="min-h-0 flex-1 overflow-hidden px-4 py-5 md:px-6">
+        <section data-booking-step="1" class="flex h-full flex-col justify-center">
+          <div class="mx-auto w-full max-w-xl space-y-6">
+            <p class="text-sm leading-6 text-[var(--booking-muted)]">Choose your rooms and guests first. The calendar will adapt to the selected room count.</p>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-5">
+                <label for="booking-rooms-count" class="text-sm font-medium text-white/80">Rooms</label>
+                <div class="mt-4 flex items-center gap-3">
+                  <button type="button" class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--booking-border)] text-xl text-white/70 transition hover:border-white/20 hover:text-white" data-stepper-button data-stepper-target="rooms_count" data-stepper-delta="-1">-</button>
+                  <input id="booking-rooms-count" type="number" min="1" max="{{ site_settings.total_rooms }}" name="rooms_count" value="1" class="h-16 w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 text-center text-3xl font-semibold text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+                  <button type="button" class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--booking-border)] text-xl text-white/70 transition hover:border-white/20 hover:text-white" data-stepper-button data-stepper-target="rooms_count" data-stepper-delta="1">+</button>
+                </div>
+                <p class="mt-3 text-sm text-[var(--booking-muted)]">Maximum {{ site_settings.total_rooms }} rooms.</p>
+              </div>
+
+              <div class="rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-5">
+                <label for="booking-guests-count" class="text-sm font-medium text-white/80">Guests</label>
+                <div class="mt-4 flex items-center gap-3">
+                  <button type="button" class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--booking-border)] text-xl text-white/70 transition hover:border-white/20 hover:text-white" data-stepper-button data-stepper-target="guests_count" data-stepper-delta="-1">-</button>
+                  <input id="booking-guests-count" type="number" min="1" name="guests_count" value="1" class="h-16 w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 text-center text-3xl font-semibold text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+                  <button type="button" class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--booking-border)] text-xl text-white/70 transition hover:border-white/20 hover:text-white" data-stepper-button data-stepper-target="guests_count" data-stepper-delta="1">+</button>
+                </div>
+                <p class="mt-3 text-sm text-[var(--booking-muted)]">At least 1 guest is required.</p>
+              </div>
+            </div>
+
+            <p id="booking-stay-error" class="text-sm text-rose-300"></p>
+          </div>
+        </section>
+
+        <section data-booking-step="2" class="hidden h-full flex-col">
+          <div class="mb-4 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] px-4 py-3 text-sm text-white/80">
+              <span class="block text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-in</span>
+              <span id="booking-check-in-display" class="mt-2 block font-medium text-[var(--booking-text)]">Not selected</span>
+            </div>
+            <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] px-4 py-3 text-sm text-white/80">
+              <span class="block text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-out</span>
+              <span id="booking-check-out-display" class="mt-2 block font-medium text-[var(--booking-text)]">Not selected</span>
+            </div>
+          </div>
+
+          <div class="min-h-0 flex-1 overflow-hidden rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-3 md:p-4">
+            <div id="booking-calendar" class="h-full min-h-[330px] md:min-h-[420px]"></div>
+          </div>
+
+          <p id="booking-dates-help" class="mt-4 text-sm text-[var(--booking-muted)]">Red dates are full for the selected rooms count.</p>
+        </section>
+
+        <section data-booking-step="3" class="hidden h-full flex-col justify-center">
+          <div class="mx-auto w-full max-w-2xl space-y-5">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-in</p>
+                <p id="booking-price-check-in" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
+              </div>
+              <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-out</p>
+                <p id="booking-price-check-out" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
+              </div>
+              <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Nights</p>
+                <p id="booking-price-nights" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
+              </div>
+              <div class="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Rooms</p>
+                <p id="booking-price-rooms" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
+              </div>
+            </div>
+
+            <div class="rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-5">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.24em] text-[var(--booking-muted)]">Price breakdown</p>
+                  <h4 class="mt-2 text-xl font-semibold text-[var(--booking-text)]">{{ site_settings.residence_name }}</h4>
+                </div>
+                <p id="booking-price-default" class="text-sm font-medium text-white/80">Default price: -</p>
+              </div>
+
+              <div id="booking-price-breakdown" class="mt-5 space-y-3 text-sm text-white/85">
+                <p class="text-[var(--booking-muted)]">Select valid dates to load the price breakdown.</p>
+              </div>
+
+              <div class="mt-5 rounded-2xl border border-white/10 bg-[var(--booking-card)] px-4 py-4">
+                <p class="text-sm font-medium uppercase tracking-[0.2em] text-[var(--booking-muted)]">Total</p>
+                <p id="booking-price-total" class="mt-2 text-3xl font-semibold text-[var(--booking-text)]">-</p>
+              </div>
+            </div>
+
+            <p id="booking-price-error" class="text-sm text-rose-300"></p>
+          </div>
+        </section>
+
+        <section data-booking-step="4" class="hidden h-full flex-col justify-center">
+          <div class="mx-auto w-full max-w-xl space-y-5">
+            <div>
+              <label for="booking-full-name" class="mb-2 block text-sm font-medium text-white/80">Full name</label>
+              <input id="booking-full-name" type="text" name="full_name" required class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+            </div>
+
+            <div>
+              <label for="booking-phone" class="mb-2 block text-sm font-medium text-white/80">Phone</label>
+              <input id="booking-phone" type="text" name="phone" required class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+            </div>
+
+            <div>
+              <p class="mb-3 text-sm font-medium text-white/80">Payment method</p>
+              <div class="grid gap-3">
+                <label data-payment-card class="block cursor-pointer rounded-2xl border border-[var(--booking-accent)] bg-[var(--booking-surface)] p-4 transition">
+                  <input type="radio" name="payment_method" value="cash" class="sr-only" checked>
+                  <span class="block text-base font-semibold text-[var(--booking-text)]">Cash payment</span>
+                  <span class="mt-2 block text-sm leading-6 text-[var(--booking-muted)]">Pay when you arrive or after owner confirmation.</span>
+                </label>
+                <label data-payment-card class="block cursor-pointer rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4 transition">
+                  <input type="radio" name="payment_method" value="online" class="sr-only">
+                  <span class="block text-base font-semibold text-[var(--booking-text)]">Online payment</span>
+                  <span class="mt-2 block text-sm leading-6 text-[var(--booking-muted)]">Pay securely online. Available if enabled by the property.</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="booking-message" class="mb-2 block text-sm font-medium text-white/80">Message</label>
+              <textarea id="booking-message" name="customer_message" rows="4" class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]"></textarea>
+              <p class="mt-2 text-sm text-[var(--booking-muted)]">Optional</p>
+            </div>
+
+            <p id="booking-result" class="text-sm text-white/75"></p>
+          </div>
+        </section>
+
+        <section data-booking-step="5" class="hidden h-full flex-col justify-center">
+          <div class="mx-auto w-full max-w-xl rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-6 text-center">
+            <p class="text-xs uppercase tracking-[0.32em] text-white/45">Request sent</p>
+            <h4 class="mt-3 text-3xl font-semibold text-[var(--booking-text)]">Request sent</h4>
+            <p class="mt-4 text-base leading-7 text-white/80">We received your booking request. The owner will contact you shortly.</p>
+
+            <div class="mt-6 rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] p-4 text-left">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.18em] text-[var(--booking-muted)]">Dates</p>
+                  <p id="booking-success-dates" class="mt-2 text-sm font-medium text-[var(--booking-text)]">-</p>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.18em] text-[var(--booking-muted)]">Rooms</p>
+                  <p id="booking-success-rooms" class="mt-2 text-sm font-medium text-[var(--booking-text)]">-</p>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.18em] text-[var(--booking-muted)]">Total</p>
+                  <p id="booking-success-total" class="mt-2 text-sm font-medium text-[var(--booking-text)]">-</p>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.18em] text-[var(--booking-muted)]">Payment method</p>
+                  <p id="booking-success-payment" class="mt-2 text-sm font-medium text-[var(--booking-text)]">-</p>
+                </div>
+              </div>
+              <p id="booking-success-payment-note" class="mt-4 text-sm leading-6 text-[var(--booking-muted)]"></p>
+            </div>
+
+            <div class="mt-6">
+              <button type="button" class="inline-flex w-full items-center justify-center rounded-full border border-[var(--booking-border)] px-5 py-3 font-medium text-white/85 transition hover:border-white/20 hover:text-white" data-booking-close>
+                Close
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="sticky bottom-0 border-t border-[var(--booking-border)] bg-[var(--booking-bg)]/95 px-4 py-4 backdrop-blur md:px-6">
+        <div class="flex items-center justify-between gap-3">
+          <button type="button" id="booking-back-button" class="inline-flex items-center justify-center rounded-full border border-[var(--booking-border)] px-5 py-3 text-sm font-medium text-white/75 transition hover:border-white/20 hover:text-white">
+            Back
+          </button>
+
+          <div class="flex items-center gap-3">
+            <button type="button" id="booking-next-button" class="inline-flex items-center justify-center rounded-full bg-[var(--booking-accent)] px-5 py-3 text-sm font-semibold text-[#07111f] shadow-neon transition hover:translate-y-[-1px]">
+              Next
+            </button>
+            <button type="submit" id="booking-submit-button" class="hidden inline-flex items-center justify-center rounded-full bg-[var(--booking-accent)] px-5 py-3 text-sm font-semibold text-[#07111f] shadow-neon transition hover:translate-y-[-1px]">
+              Submit request
+            </button>
+          </div>
+        </div>
+      </footer>
+    </form>
+  </div>
+</div>

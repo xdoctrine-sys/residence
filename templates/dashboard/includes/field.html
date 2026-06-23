@@ -1,0 +1,29 @@
+{% if field.is_hidden %}
+  {{ field }}
+{% elif field.field.widget.input_type == 'checkbox' %}
+  <div>
+    <label for="{{ field.id_for_label }}" class="checkbox-card flex items-start gap-3 px-4 py-3 text-sm text-slate-200">
+      {{ field }}
+      <span>
+        <span class="font-medium text-white">{{ field.label }}</span>
+        {% if field.help_text %}
+          <span class="field-note mt-1 block">{{ field.help_text }}</span>
+        {% endif %}
+      </span>
+    </label>
+    {% if field.errors %}
+      <p class="field-error">{{ field.errors.0 }}</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div>
+    <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-medium text-slate-200">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}
+      <p class="field-note">{{ field.help_text }}</p>
+    {% endif %}
+    {% if field.errors %}
+      <p class="field-error">{{ field.errors.0 }}</p>
+    {% endif %}
+  </div>
+{% endif %}

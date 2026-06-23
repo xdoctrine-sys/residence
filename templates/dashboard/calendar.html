@@ -1,0 +1,228 @@
+
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Calendar{% endblock %}
+{% block page_title %}Calendar management{% endblock %}
+{% block page_description %}Inspect occupancy, spot blocked inventory faster and manage date restrictions without leaving the calendar view.{% endblock %}
+{% block page_action %}
+  <a href="#blocked-period-form" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+    Add blocked period
+  </a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+  <div class="glass-card rounded-2xl p-6">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h2 class="text-xl font-semibold text-white">Availability calendar</h2>
+        <p class="mt-1 text-sm text-slate-400">Red means full, amber pending, grey blocked and blue marks special prices. Drag across dates to block inventory or set a special price.</p>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <div id="dashboard-calendar" class="min-w-[780px]"></div>
+    </div>
+  </div>
+  <div class="space-y-6">
+    <div id="calendar-selection-panel" class="glass-card hidden rounded-2xl p-6">
+      <h2 class="text-xl font-semibold">Selected range</h2>
+      <p id="calendar-selection-label" class="mt-1 text-sm text-slate-400">Choose an action for the selected dates.</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button type="button" id="calendar-action-block" class="btn-secondary">Block availability</button>
+        <button type="button" id="calendar-action-price" class="btn-primary">Set special price</button>
+      </div>
+      <form id="calendar-special-price-form" class="dashboard-form mt-5 hidden space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="start_date">
+        <input type="hidden" name="end_date">
+        <input type="hidden" name="is_active" value="on">
+        <div class="grid gap-5">
+          {% include "dashboard/includes/field.html" with field=special_price_form.name %}
+          {% include "dashboard/includes/field.html" with field=special_price_form.price_per_night %}
+          {% include "dashboard/includes/field.html" with field=special_price_form.notes %}
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button class="btn-primary">Create special price</button>
+          <button type="button" id="calendar-special-price-cancel" class="btn-secondary">Cancel</button>
+        </div>
+        <p id="calendar-special-price-result" class="text-sm text-slate-400"></p>
+      </form>
+    </div>
+
+    <div id="blocked-period-form" class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold">Block a period</h2>
+      <p class="mt-1 text-sm text-slate-400">Temporarily remove some or all rooms from public availability.</p>
+      <form id="blocked-date-form" class="dashboard-form mt-4 space-y-6">
+        {% csrf_token %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% include "dashboard/includes/field.html" with field=block_form.start_date %}
+          {% include "dashboard/includes/field.html" with field=block_form.end_date %}
+          <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.rooms_count %}</div>
+          <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.reason %}</div>
+        </div>
+        <button class="btn-primary">Create blocked period</button>
+      </form>
+    </div>
+    <div class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold">Recent special prices</h2>
+      <div class="mt-4 space-y-3">
+        {% for price in special_prices %}
+          <a href="{% url 'dashboard:price_edit' price.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
+            <div>
+              <p class="font-medium text-white">{{ price.name }}</p>
+              <p class="mt-1 text-sm text-slate-400">{{ price.start_date }} to {{ price.end_date }}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-semibold text-white">{{ price.price_per_night }} {{ site_settings.currency }}</p>
+              <p class="mt-1 text-xs text-slate-500">{% if price.is_active %}Active{% else %}Inactive{% endif %}</p>
+            </div>
+          </a>
+        {% empty %}
+          <p class="text-slate-400">No special prices yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold">Recent blocked dates</h2>
+      <div class="mt-4 space-y-3">
+        {% for blocked in blocked_dates %}
+          <form method="post" action="{% url 'dashboard:blocked_date_delete' blocked.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
+            {% csrf_token %}
+            <div>
+              <p class="font-medium text-white">{{ blocked.start_date }} to {{ blocked.end_date }}</p>
+              <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                <span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-300">{% if blocked.rooms_count %}{{ blocked.rooms_count }} rooms blocked{% else %}All rooms blocked{% endif %}</span>
+                {% if blocked.reason %}<span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-400">{{ blocked.reason }}</span>{% endif %}
+              </div>
+            </div>
+            <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+          </form>
+        {% empty %}
+          <p class="text-slate-400">No blocked dates yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block dashboard_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const calendarEl = document.getElementById('dashboard-calendar');
+    const form = document.getElementById('blocked-date-form');
+    const selectionPanel = document.getElementById('calendar-selection-panel');
+    const selectionLabel = document.getElementById('calendar-selection-label');
+    const blockButton = document.getElementById('calendar-action-block');
+    const priceButton = document.getElementById('calendar-action-price');
+    const specialPriceForm = document.getElementById('calendar-special-price-form');
+    const specialPriceCancel = document.getElementById('calendar-special-price-cancel');
+    const specialPriceResult = document.getElementById('calendar-special-price-result');
+    let selectedRange = null;
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      return match ? match[1] : '';
+    }
+
+    function formatRange(start, endExclusive) {
+      const endDate = new Date(endExclusive);
+      endDate.setDate(endDate.getDate() - 1);
+      return `${start} to ${endDate.toISOString().slice(0, 10)}`;
+    }
+
+    function showSelectionPanel(selectionInfo) {
+      selectedRange = {
+        start: selectionInfo.startStr,
+        endExclusive: selectionInfo.endStr
+      };
+      selectionPanel.classList.remove('hidden');
+      selectionLabel.textContent = formatRange(selectionInfo.startStr, selectionInfo.endStr);
+      specialPriceForm.classList.add('hidden');
+      specialPriceResult.textContent = '';
+      specialPriceForm.reset();
+      specialPriceForm.elements.start_date.value = selectionInfo.startStr;
+      const endDate = new Date(selectionInfo.endStr);
+      endDate.setDate(endDate.getDate() - 1);
+      specialPriceForm.elements.end_date.value = endDate.toISOString().slice(0, 10);
+    }
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: 'dayGridMonth',
+      height: 'auto',
+      selectable: true,
+      selectMirror: true,
+      events: [],
+      select: showSelectionPanel
+    });
+    calendar.render();
+
+    async function loadEvents() {
+      const response = await fetch(`{% url 'dashboard:api_calendar' %}`);
+      const data = await response.json();
+      calendar.removeAllEvents();
+      calendar.addEventSource(data.events);
+    }
+
+    loadEvents();
+
+    blockButton.addEventListener('click', function () {
+      if (!selectedRange) {
+        return;
+      }
+      form.elements.start_date.value = selectedRange.start;
+      const endDate = new Date(selectedRange.endExclusive);
+      endDate.setDate(endDate.getDate() - 1);
+      form.elements.end_date.value = endDate.toISOString().slice(0, 10);
+      document.getElementById('blocked-period-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    priceButton.addEventListener('click', function () {
+      if (!selectedRange) {
+        return;
+      }
+      specialPriceForm.classList.remove('hidden');
+      specialPriceResult.textContent = `Creating a special price for ${selectionLabel.textContent}.`;
+    });
+
+    specialPriceCancel.addEventListener('click', function () {
+      specialPriceForm.classList.add('hidden');
+      specialPriceResult.textContent = '';
+    });
+
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const response = await fetch('{% url "dashboard:api_blocked_date_create" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: new FormData(form)
+      });
+      if (response.ok) {
+        window.location.reload();
+      }
+    });
+
+    specialPriceForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const response = await fetch('{% url "dashboard:api_price_create" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: new FormData(specialPriceForm)
+      });
+      if (response.ok) {
+        window.location.reload();
+        return;
+      }
+      const data = await response.json();
+      specialPriceResult.textContent = 'Unable to save special price. Please review the form.';
+      if (data.errors) {
+        const firstError = Object.values(data.errors)[0];
+        if (firstError && firstError.length) {
+          specialPriceResult.textContent = firstError[0].message || firstError[0];
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

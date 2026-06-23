@@ -1,0 +1,64 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<main class="relative h-[100dvh] overflow-hidden">
+  <div class="absolute inset-0">
+    {% if slides %}
+      {% for slide in slides %}
+        <div class="js-hero-slide absolute inset-0 {% if not forloop.first %}hidden{% endif %}" data-slide-index="{{ forloop.counter0 }}">
+          {% if slide.video_file %}
+            <video class="absolute inset-0 h-full w-full object-cover" autoplay muted loop playsinline>
+              <source src="{{ slide.video_file.url }}">
+            </video>
+          {% elif slide.video_url %}
+            <video class="absolute inset-0 h-full w-full object-cover" autoplay muted loop playsinline>
+              <source src="{{ slide.video_url }}">
+            </video>
+          {% elif slide.image %}
+            <img src="{{ slide.image.url }}" alt="{{ slide.title|default:site_settings.residence_name }}" class="absolute inset-0 h-full w-full object-cover" loading="eager">
+          {% else %}
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,#111827,#020617_60%)]"></div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,#111827,#020617_60%)]"></div>
+    {% endif %}
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,.15),rgba(2,6,23,.92))]"></div>
+  </div>
+
+  <div class="relative z-10 flex h-[100dvh] flex-col px-5 pt-6 md:px-10">
+    <header class="flex items-center justify-between">
+      <a href="/" class="text-sm font-semibold tracking-[0.35em] text-white/90">{{ site_settings.residence_name }}</a>
+      <nav class="flex items-center gap-4 text-sm text-white/70">
+        <button type="button" class="js-open-booking">Book</button>
+        <a href="{% url 'core:contact' %}">Contact</a>
+      </nav>
+    </header>
+
+    <div class="mt-auto max-w-2xl pb-10">
+      {% if slides|length > 1 %}
+        <div class="mb-6 flex gap-2">
+          {% for slide in slides %}
+            <button class="hero-dot h-2.5 w-8 rounded-full {% if forloop.first %}bg-limeglow{% else %}bg-white/20{% endif %}" data-dot-index="{{ forloop.counter0 }}"></button>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="mb-3 text-xs uppercase tracking-[0.45em] text-limeglow">{{ site_settings.hero_label }}</p>
+      <h1 class="text-5xl font-semibold leading-tight md:text-7xl">{{ site_settings.hero_title }}</h1>
+      <p class="mt-5 max-w-xl text-lg text-premium">{{ site_settings.hero_subtitle }}</p>
+      <div class="mt-8 flex flex-col gap-4 sm:flex-row">
+        <button type="button" class="js-open-booking inline-flex items-center justify-center rounded-full bg-limeglow px-8 py-4 text-base font-semibold text-night shadow-neon">
+          Book Now
+        </button>
+        <a href="{% url 'core:contact' %}" class="inline-flex items-center justify-center rounded-full border border-white/15 px-8 py-4 text-base font-medium text-white/80 backdrop-blur">
+          Contact Us
+        </a>
+      </div>
+    </div>
+  </div>
+</main>
+
+{% include "includes/public_booking_modal.html" %}
+{% endblock %}

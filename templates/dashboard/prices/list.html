@@ -1,0 +1,123 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Prices{% endblock %}
+{% block page_title %}Special prices{% endblock %}
+{% block page_description %}Manage seasonal pricing without changing the default nightly price used everywhere else.{% endblock %}
+{% block page_action %}
+  <a href="#special-price-form" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+    Add special price
+  </a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+  <div class="space-y-6">
+    <div class="glass-card hidden rounded-2xl p-6 lg:block">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-semibold text-white">Active and archived ranges</h2>
+          <p class="mt-1 text-sm text-slate-400">The default price in site settings is used whenever no active special price covers the night.</p>
+        </div>
+      </div>
+      <div class="mt-6 overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-800 text-sm">
+          <thead>
+            <tr class="text-left text-slate-400">
+              <th class="pb-3 pr-4 font-medium">Name</th>
+              <th class="pb-3 pr-4 font-medium">Dates</th>
+              <th class="pb-3 pr-4 font-medium">Price</th>
+              <th class="pb-3 pr-4 font-medium">Status</th>
+              <th class="pb-3 font-medium text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-900">
+            {% for price in prices %}
+              <tr class="align-top text-slate-200">
+                <td class="py-4 pr-4">
+                  <p class="font-medium text-white">{{ price.name }}</p>
+                  <p class="mt-1 text-xs text-slate-500">{{ price.notes|default:"No notes" }}</p>
+                </td>
+                <td class="py-4 pr-4">{{ price.start_date }} to {{ price.end_date }}</td>
+                <td class="py-4 pr-4">{{ price.price_per_night }} {{ site_settings.currency }}</td>
+                <td class="py-4 pr-4">
+                  <span class="status-badge {% if price.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
+                    {% if price.is_active %}Active{% else %}Inactive{% endif %}
+                  </span>
+                </td>
+                <td class="py-4 text-right">
+                  <div class="flex justify-end gap-2">
+                    <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+                    <form method="post" action="{% url 'dashboard:price_toggle' price.pk %}">
+                      {% csrf_token %}
+                      <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}Disable{% else %}Enable{% endif %}</button>
+                    </form>
+                    <form method="post" action="{% url 'dashboard:price_delete' price.pk %}">
+                      {% csrf_token %}
+                      <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="py-6 text-slate-400">No special prices yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid gap-4 lg:hidden">
+      {% for price in prices %}
+        <article class="glass-card rounded-2xl p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">{{ price.name }}</h2>
+              <p class="mt-1 text-sm text-slate-400">{{ price.start_date }} to {{ price.end_date }}</p>
+            </div>
+            <span class="status-badge {% if price.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
+              {% if price.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </div>
+          <p class="mt-4 text-base font-semibold text-white">{{ price.price_per_night }} {{ site_settings.currency }}</p>
+          <p class="mt-2 text-sm text-slate-400">{{ price.notes|default:"No notes" }}</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+            <form method="post" action="{% url 'dashboard:price_toggle' price.pk %}">
+              {% csrf_token %}
+              <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}Disable{% else %}Enable{% endif %}</button>
+            </form>
+            <form method="post" action="{% url 'dashboard:price_delete' price.pk %}">
+              {% csrf_token %}
+              <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <div class="glass-card rounded-2xl p-5 text-slate-400">No special prices yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="special-price-form" class="glass-card rounded-2xl p-6">
+    <h2 class="text-xl font-semibold">{% if editing_price %}Edit special price{% else %}Add special price{% endif %}</h2>
+    <p class="mt-1 text-sm text-slate-400">Overlapping active ranges are blocked to keep pricing predictable.</p>
+    <form method="post" class="dashboard-form mt-5 space-y-6">
+      {% csrf_token %}
+      <div class="grid gap-5">
+        {% for field in form %}
+          {% include "dashboard/includes/field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn-primary">{% if editing_price %}Update special price{% else %}Create special price{% endif %}</button>
+        {% if editing_price %}
+          <a href="{% url 'dashboard:prices' %}" class="btn-secondary">Cancel edit</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

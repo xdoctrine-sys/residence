@@ -1,0 +1,53 @@
+
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Bookings{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_description %}Create a manual reservation entry using the same booking logic and availability rules as the public flow.{% endblock %}
+{% block page_action %}
+  <button type="submit" form="booking-form" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+    Save booking
+  </button>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="glass-card rounded-2xl p-6">
+<form id="booking-form" method="post" class="dashboard-form space-y-6">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ form.non_field_errors.0 }}</div>
+  {% endif %}
+
+  <div class="space-y-6">
+    <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
+      <h2 class="text-lg font-semibold text-white">Stay details</h2>
+      <p class="mt-1 text-sm text-slate-400">Select the requested dates, number of rooms and guest count.</p>
+      <div class="mt-5 grid gap-6 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.check_in %}
+        {% include "dashboard/includes/field.html" with field=form.check_out %}
+        {% include "dashboard/includes/field.html" with field=form.rooms_count %}
+        {% include "dashboard/includes/field.html" with field=form.guests_count %}
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
+      <h2 class="text-lg font-semibold text-white">Guest information</h2>
+      <p class="mt-1 text-sm text-slate-400">Capture the guest contact details used for reservation follow-up.</p>
+      <div class="mt-5 grid gap-6 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.full_name %}
+        {% include "dashboard/includes/field.html" with field=form.phone %}
+        {% include "dashboard/includes/field.html" with field=form.email %}
+        {% include "dashboard/includes/field.html" with field=form.payment_method %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.customer_message %}
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="flex justify-end">
+    <button type="submit" class="btn-primary">Save booking</button>
+  </div>
+</form>
+</div>
+{% endblock %}

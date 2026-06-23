@@ -1,0 +1,72 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ meta_title|default:site_settings.site_name }}</title>
+  <link rel="icon" href="data:,">
+  <meta name="description" content="{{ meta_description|default:site_settings.seo_meta_description|default:'Luxury residence booking platform.' }}">
+  <meta property="og:title" content="{{ meta_title|default:site_settings.site_name }}">
+  <meta property="og:description" content="{{ meta_description|default:site_settings.seo_meta_description }}">
+  <meta property="og:type" content="website">
+  {% if site_settings.og_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ site_settings.og_image.url }}">
+  {% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            night: '#050816',
+            limeglow: '#a3e635',
+            premium: '#d4d4d8'
+          },
+          boxShadow: {
+            neon: '0 0 0 1px rgba(163,230,53,.35), 0 0 30px rgba(163,230,53,.22)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-night text-white font-sans antialiased">
+  {% if messages %}
+    <div class="fixed left-1/2 top-4 z-[80] w-full max-w-md -translate-x-1/2 px-4">
+      {% for message in messages %}
+        <div class="mb-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm backdrop-blur">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% if site_settings.whatsapp_link %}
+    <a href="{{ site_settings.whatsapp_link }}" target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-limeglow text-night shadow-neon">
+      WA
+    </a>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="{% static 'js/public.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LodgingBusiness",
+      "name": "{{ site_settings.site_name }}",
+      "telephone": "{{ site_settings.phone }}",
+      "email": "{{ site_settings.email }}",
+      "address": "{{ site_settings.address }}"
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+
+{% load static l10n %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!-- DASHBOARD_BASE_VERSION_2026_06_FIX -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | {{ site_settings.residence_name }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="manifest" href="{% url 'pwa:manifest' %}">
+  <meta name="theme-color" content="#2563eb">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/preline@2.5.0/dist/preline.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}?v=20260623">
+</head>
+<body class="dashboard-body">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar hidden lg:flex lg:flex-col">
+      <div class="dashboard-sidebar-brand">
+        <a href="{% url 'dashboard:home' %}" class="dashboard-brand-mark">
+          <span class="dashboard-brand-icon">R</span>
+          <span>
+            <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
+            <span class="dashboard-brand-subtitle">Back-office</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="dashboard-nav">
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/' %}is-active{% endif %}" href="{% url 'dashboard:home' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10.5V20h14v-9.5"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:bookings_list' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+          <span>Bookings</span>
+          <span class="notification-badge ms-auto" data-notification-count hidden>0</span>
+        </a>
+        <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:calendar' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/></svg>
+          <span>Calendar</span>
+        </a>
+        <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:prices' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Prices</span>
+        </a>
+        <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:slides_list' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 13 2.5-3 2 2 3.5-4L19 13"/></svg>
+          <span>Home slides</span>
+        </a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" href="{% url 'dashboard:settings' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.96 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.92a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 8.92V9c0 .7.42 1.33 1.06 1.6.16.07.33.1.5.1H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <span>Site settings</span>
+        </a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" href="{% url 'dashboard:notification_settings' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17h5l-1.4-1.4a2 2 0 0 1-.6-1.42V11a6 6 0 1 0-12 0v3.18a2 2 0 0 1-.59 1.42L4 17h5"/><path d="M10 17a2 2 0 1 0 4 0"/></svg>
+          <span>Notifications</span>
+        </a>
+      </nav>
+
+      <div class="dashboard-sidebar-actions">
+        <button id="enable-sound-alerts" type="button" class="btn-primary w-full justify-center">Enable sound alerts</button>
+        <button id="enable-push" type="button" class="btn-secondary w-full justify-center">Enable push or FCM</button>
+        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">Logout</a>
+      </div>
+    </aside>
+
+    <div id="dashboard-mobile-overlay" class="dashboard-mobile-overlay lg:hidden" hidden></div>
+    <aside id="dashboard-mobile-sidebar" class="dashboard-mobile-sidebar lg:hidden" aria-hidden="true">
+      <div class="dashboard-mobile-sidebar-header">
+        <a href="{% url 'dashboard:home' %}" class="dashboard-brand-mark">
+          <span class="dashboard-brand-icon">R</span>
+          <span>
+            <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
+            <span class="dashboard-brand-subtitle">Back-office</span>
+          </span>
+        </a>
+        <button type="button" class="dashboard-icon-button" data-dashboard-close-menu aria-label="Close menu">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="dashboard-mobile-sidebar-nav">
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:home' %}">Dashboard</a>
+        <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:bookings_list' %}">Bookings</a>
+        <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:calendar' %}">Calendar</a>
+        <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:prices' %}">Prices</a>
+        <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:slides_list' %}">Home slides</a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:settings' %}">Site settings</a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:notification_settings' %}">Notifications</a>
+      </nav>
+
+      <div class="dashboard-mobile-sidebar-actions">
+        <button id="enable-sound-alerts-mobile" type="button" class="btn-primary w-full justify-center">Enable sound alerts</button>
+        <button id="enable-push-mobile" type="button" class="btn-secondary w-full justify-center">Enable push or FCM</button>
+        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">Logout</a>
+      </div>
+    </aside>
+
+    <div class="dashboard-main-wrap">
+      <header class="dashboard-topbar">
+        <div class="dashboard-topbar-row">
+          <div class="dashboard-topbar-brand lg:hidden">
+            <button type="button" id="dashboard-mobile-menu-toggle" class="dashboard-icon-button" aria-label="Open menu">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+            </button>
+            <a href="{% url 'dashboard:home' %}" class="dashboard-brand-mark">
+              <span>
+                <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
+                <span class="dashboard-brand-subtitle">Back-office</span>
+              </span>
+            </a>
+          </div>
+          <form class="dashboard-search hidden md:block" action="{% url 'dashboard:bookings_list' %}" method="get">
+            <input type="search" name="search" placeholder="Search bookings, guests or pages" aria-label="Search dashboard">
+          </form>
+          <div class="dashboard-topbar-actions">
+            <button type="button" class="dashboard-icon-button">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17h5l-1.4-1.4a2 2 0 0 1-.6-1.42V11a6 6 0 1 0-12 0v3.18a2 2 0 0 1-.59 1.42L4 17h5"/><path d="M10 17a2 2 0 1 0 4 0"/></svg>
+              <span class="notification-badge" data-notification-count hidden>0</span>
+            </button>
+            <div class="dashboard-profile-chip">
+              <span class="dashboard-profile-avatar">{{ request.user.username|first|upper }}</span>
+              <span class="hidden sm:inline">{{ request.user.username }}</span>
+            </div>
+          </div>
+        </div>
+
+      </header>
+
+      <main class="dashboard-main dashboard-shell">
+        {% if messages %}
+          <div class="mb-6 space-y-2">
+            {% for message in messages %}
+              <div class="dashboard-message">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <section class="dashboard-page-header">
+          <div>
+            <p class="dashboard-page-eyebrow">{% block page_eyebrow %}Dashboard{% endblock %}</p>
+            <h1 class="dashboard-page-title">{% block page_title %}Owner dashboard{% endblock %}</h1>
+            <p class="dashboard-page-description">{% block page_description %}Manage bookings, slides and availability from one clear workspace.{% endblock %}</p>
+          </div>
+          <div class="dashboard-page-actions">
+            {% block page_action %}{% endblock %}
+          </div>
+        </section>
+
+        {% block dashboard_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <section id="dashboard-notification-panel" class="dashboard-notification-panel p-4" hidden>
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.32em] text-red-500">New booking alert</p>
+        <h2 class="mt-2 text-lg font-semibold">Pending bookings need attention</h2>
+        <p id="notification-sound-state" class="mt-1 text-sm text-slate-500">Enable sound alerts once to allow continuous playback in this browser.</p>
+      </div>
+      <button id="close-notification-panel" type="button" class="btn-secondary px-3 py-2 text-xs">Hide</button>
+    </div>
+    <div id="dashboard-notification-list" class="mt-4 space-y-3"></div>
+    <div class="dashboard-alert-actions mt-4 flex flex-wrap gap-3">
+      <a id="notification-open-booking" href="{% url 'dashboard:bookings_list' %}" class="btn-primary px-4 py-3 text-sm">Open booking</a>
+      <button id="notification-acknowledge" type="button" class="btn-secondary px-4 py-3 text-sm">Acknowledge</button>
+      <button id="notification-stop-sound" type="button" class="btn-danger px-4 py-3 text-sm">Stop sound</button>
+    </div>
+  </section>
+
+  <script>
+    function getCsrfToken() {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      return match ? match[1] : '';
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('{% url "pwa:service_worker" %}');
+    }
+
+    const notificationConfig = {
+      provider: '{{ notification_settings.effective_notification_provider }}',
+      enableSound: {% if notification_settings.enable_dashboard_sound_alerts %}true{% else %}false{% endif %},
+      soundLoop: {% if notification_settings.sound_alert_loop %}true{% else %}false{% endif %},
+      soundVolume: {{ notification_settings.sound_alert_volume|unlocalize|default:"1.0" }},
+      pollIntervalMs: {{ notification_settings.polling_interval_seconds|default:10 }} * 1000,
+      pendingEndpoint: '{% url "dashboard:api_pending_bookings_notifications" %}',
+      firebaseRegisterEndpoint: '{% url "dashboard:api_firebase_token_register" %}',
+      acknowledgeEndpoint: '{% url "dashboard:api_notifications_acknowledge" %}',
+      notificationSettingsUrl: '{% url "dashboard:notification_settings" %}',
+      bookingListUrl: '{% url "dashboard:bookings_list" %}',
+      soundFile: '{% static "dashboard/sounds/new-booking.mp3" %}',
+      firebase: {
+        isConfigured: {% if firebase_is_configured %}true{% else %}false{% endif %},
+        apiKey: '{{ notification_settings.firebase_api_key|escapejs }}',
+        projectId: '{{ notification_settings.firebase_project_id|escapejs }}',
+        messagingSenderId: '{{ notification_settings.firebase_messaging_sender_id|escapejs }}',
+        appId: '{{ notification_settings.firebase_app_id|escapejs }}',
+        vapidKey: '{{ notification_settings.firebase_vapid_key|escapejs }}'
+      }
+    };
+
+    function readJsonStorage(key) {
+      try {
+        return JSON.parse(window.localStorage.getItem(key) || '[]');
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function writeJsonStorage(key, value) {
+      window.localStorage.setItem(key, JSON.stringify(value.slice(-100)));
+    }
+
+    function initDashboardDrawer() {
+      const drawer = document.getElementById('dashboard-mobile-sidebar');
+      const overlay = document.getElementById('dashboard-mobile-overlay');
+      const openButton = document.getElementById('dashboard-mobile-menu-toggle');
+      const closeButtons = document.querySelectorAll('[data-dashboard-close-menu]');
+      const navLinks = document.querySelectorAll('[data-dashboard-nav-link]');
+      if (!drawer || !overlay || !openButton) {
+        return;
+      }
+
+      function setDrawerState(isOpen) {
+        drawer.classList.toggle('is-open', isOpen);
+        drawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+        overlay.hidden = !isOpen;
+        document.body.classList.toggle('dashboard-mobile-menu-open', isOpen);
+      }
+
+      openButton.addEventListener('click', () => setDrawerState(true));
+      overlay.addEventListener('click', () => setDrawerState(false));
+      closeButtons.forEach((button) => button.addEventListener('click', () => setDrawerState(false)));
+      navLinks.forEach((link) => link.addEventListener('click', () => setDrawerState(false)));
+    }
+
+    function initDashboardAlerts() {
+      const panel = document.getElementById('dashboard-notification-panel');
+      const list = document.getElementById('dashboard-notification-list');
+      const badgeNodes = document.querySelectorAll('[data-notification-count]');
+      const enableSoundButton = document.getElementById('enable-sound-alerts');
+      const enableSoundButtonMobile = document.getElementById('enable-sound-alerts-mobile');
+      const stateLabel = document.getElementById('notification-sound-state');
+      const acknowledgeButton = document.getElementById('notification-acknowledge');
+      const stopSoundButton = document.getElementById('notification-stop-sound');
+      const openBookingLink = document.getElementById('notification-open-booking');
+      const closePanelButton = document.getElementById('close-notification-panel');
+      if (!panel || !list || !badgeNodes.length) {
+        return;
+      }
+
+      const acknowledgedKey = 'dashboardAcknowledgedBookings';
+      const silencedKey = 'dashboardSilencedBookings';
+      const soundEnabledKey = 'dashboardSoundEnabled';
+      const audio = new Audio(notificationConfig.soundFile);
+      audio.loop = Boolean(notificationConfig.soundLoop);
+      audio.volume = Number(notificationConfig.soundVolume || 1);
+      let currentActionable = [];
+      let soundEnabled = window.localStorage.getItem(soundEnabledKey) === 'true';
+      let pollingHandle = null;
+
+      function updateSoundStateLabel(message) {
+        if (stateLabel) {
+          stateLabel.textContent = message;
+        }
+      }
+
+      function updateEnableSoundButton() {
+        [enableSoundButton, enableSoundButtonMobile].forEach((button) => {
+          if (button) {
+            button.textContent = soundEnabled ? 'Sound alerts enabled' : 'Enable sound alerts';
+          }
+        });
+      }
+
+      async function startSound() {
+        if (!notificationConfig.enableSound || !soundEnabled || !currentActionable.length) {
+          return;
+        }
+        try {
+          audio.currentTime = 0;
+          await audio.play();
+          updateSoundStateLabel('Looping sound is active until you acknowledge or stop it.');
+        } catch (error) {
+          soundEnabled = false;
+          window.localStorage.setItem(soundEnabledKey, 'false');
+          updateEnableSoundButton();
+          updateSoundStateLabel('Browser blocked autoplay. Click "Enable sound alerts" again to unlock audio.');
+        }
+      }
+
+      function stopSound() {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+
+      function updateBadges(count) {
+        badgeNodes.forEach((node) => {
+          node.hidden = !count;
+          node.textContent = count;
+        });
+      }
+
+      function renderPanel(bookings) {
+        if (!bookings.length) {
+          panel.hidden = true;
+          list.innerHTML = '';
+          openBookingLink.href = notificationConfig.bookingListUrl;
+          return;
+        }
+        panel.hidden = false;
+        list.innerHTML = bookings.slice(0, 3).map((booking) => `
+          <article class="dashboard-notification-item p-4">
+            <div class="flex items-center justify-between gap-3">
+              <p class="font-semibold text-slate-900">${booking.full_name}</p>
+              <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">Pending</span>
+            </div>
+            <p class="mt-2 text-sm text-slate-700">${booking.check_in} to ${booking.check_out}</p>
+            <p class="mt-1 text-sm text-slate-500">${booking.rooms_count} room(s) requested</p>
+          </article>
+        `).join('');
+        openBookingLink.href = bookings[0].booking_url || notificationConfig.bookingListUrl;
+      }
+
+      function getAcknowledgedIds() {
+        return readJsonStorage(acknowledgedKey);
+      }
+
+      function getSilencedIds() {
+        return readJsonStorage(silencedKey);
+      }
+
+      function setAcknowledgedIds(ids) {
+        writeJsonStorage(acknowledgedKey, ids);
+      }
+
+      function setSilencedIds(ids) {
+        writeJsonStorage(silencedKey, ids);
+      }
+
+      async function acknowledgeCurrent() {
+        if (!currentActionable.length) {
+          return;
+        }
+        const currentIds = currentActionable.map((booking) => booking.id);
+        const acknowledged = new Set(getAcknowledgedIds());
+        currentActionable.forEach((booking) => acknowledged.add(booking.id));
+        try {
+          await fetch(notificationConfig.acknowledgeEndpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ booking_ids: currentIds })
+          });
+        } catch (error) {}
+        setAcknowledgedIds(Array.from(acknowledged));
+        setSilencedIds([]);
+        currentActionable = [];
+        stopSound();
+        renderPanel([]);
+        updateBadges(0);
+        updateSoundStateLabel('Alerts acknowledged. New pending bookings will trigger again.');
+      }
+
+      function silenceCurrent() {
+        if (!currentActionable.length) {
+          return;
+        }
+        const silenced = new Set(getSilencedIds());
+        currentActionable.forEach((booking) => silenced.add(booking.id));
+        setSilencedIds(Array.from(silenced));
+        stopSound();
+        updateSoundStateLabel('Sound stopped for current pending bookings. A new booking will trigger again.');
+      }
+
+      async function pollPendingBookings() {
+        try {
+          const response = await fetch(notificationConfig.pendingEndpoint, {
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          });
+          if (!response.ok) {
+            return;
+          }
+          const data = await response.json();
+          updateBadges(Number(data.count || 0));
+          const acknowledged = new Set(getAcknowledgedIds());
+          const silenced = new Set(getSilencedIds());
+          currentActionable = (data.latest || []).filter((booking) => !acknowledged.has(booking.id));
+          const shouldRing = currentActionable.some((booking) => !silenced.has(booking.id));
+          renderPanel(currentActionable);
+          if (!currentActionable.length) {
+            stopSound();
+            setSilencedIds([]);
+            updateSoundStateLabel('No pending booking alert right now.');
+            return;
+          }
+          if (shouldRing) {
+            await startSound();
+          }
+        } catch (error) {}
+      }
+
+      async function enableSoundAlerts() {
+        soundEnabled = true;
+        window.localStorage.setItem(soundEnabledKey, 'true');
+        updateEnableSoundButton();
+        updateSoundStateLabel('Sound alerts enabled for this browser session.');
+        await startSound();
+      }
+
+      [enableSoundButton, enableSoundButtonMobile].forEach((button) => {
+        if (!button) {
+          return;
+        }
+        updateEnableSoundButton();
+        button.addEventListener('click', async () => {
+          await enableSoundAlerts();
+        });
+      });
+
+      if (acknowledgeButton) {
+        acknowledgeButton.addEventListener('click', () => {
+          acknowledgeCurrent();
+        });
+      }
+
+      if (stopSoundButton) {
+        stopSoundButton.addEventListener('click', silenceCurrent);
+      }
+
+      if (closePanelButton) {
+        closePanelButton.addEventListener('click', () => {
+          panel.hidden = true;
+        });
+      }
+
+      pollPendingBookings();
+      pollingHandle = window.setInterval(pollPendingBookings, Math.max(notificationConfig.pollIntervalMs, 5000));
+      window.addEventListener('beforeunload', () => {
+        if (pollingHandle) {
+          window.clearInterval(pollingHandle);
+        }
+      });
+    }
+
+    async function subscribeWebPush() {
+      const button = document.getElementById('enable-push');
+      const mobileButton = document.getElementById('enable-push-mobile');
+      if ((!(button || mobileButton)) || !('Notification' in window) || !('serviceWorker' in navigator)) {
+        return;
+      }
+      async function handlePushSubscription(triggerButton) {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          triggerButton.textContent = 'Permission denied';
+          return;
+        }
+        try {
+          if (notificationConfig.provider === 'firebase_fcm') {
+            if (!notificationConfig.firebase.isConfigured) {
+              triggerButton.textContent = 'Firebase not configured';
+              return;
+            }
+            const registration = await navigator.serviceWorker.register('{% static "firebase/firebase-messaging-sw.js" %}', { scope: '/' });
+            const [{ initializeApp }, { getMessaging, getToken }] = await Promise.all([
+              import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging.js')
+            ]);
+            const app = initializeApp({
+              apiKey: notificationConfig.firebase.apiKey,
+              projectId: notificationConfig.firebase.projectId,
+              messagingSenderId: notificationConfig.firebase.messagingSenderId,
+              appId: notificationConfig.firebase.appId
+            });
+            const messaging = getMessaging(app);
+            const token = await getToken(messaging, {
+              vapidKey: notificationConfig.firebase.vapidKey,
+              serviceWorkerRegistration: registration
+            });
+            if (!token) {
+              triggerButton.textContent = 'FCM token missing';
+              return;
+            }
+            await fetch(notificationConfig.firebaseRegisterEndpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+              },
+              body: JSON.stringify({ token })
+            });
+            triggerButton.textContent = 'FCM ready';
+            return;
+          }
+
+          if (!('PushManager' in window)) {
+            triggerButton.textContent = 'Push unsupported';
+            return;
+          }
+          const registration = await navigator.serviceWorker.ready;
+          if (!'{{ webpush_public_key|default:"" }}') {
+            triggerButton.textContent = 'Push keys missing';
+            return;
+          }
+          let subscription = await registration.pushManager.getSubscription();
+          if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array('{{ webpush_public_key|default:"" }}')
+            });
+          }
+          await fetch('{% url "dashboard:api_webpush_subscribe" %}', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify(subscription.toJSON())
+          });
+          triggerButton.textContent = 'Notifications ready';
+        } catch (error) {}
+      }
+
+      [button, mobileButton].forEach((triggerButton) => {
+        if (!triggerButton) {
+          return;
+        }
+        triggerButton.addEventListener('click', async () => {
+          await handlePushSubscription(triggerButton);
+        });
+      });
+    }
+    window.HSStaticMethods?.autoInit?.();
+    initDashboardDrawer();
+    initDashboardAlerts();
+    subscribeWebPush();
+  </script>
+  {% block dashboard_js %}{% endblock %}
+</body>
+</html>

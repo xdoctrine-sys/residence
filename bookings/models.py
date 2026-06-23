@@ -1,0 +1,113 @@
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+class BlockedDate(models.Model):
+    start_date = models.DateField()
+    end_date = models.DateField()
+    rooms_count = models.PositiveIntegerField(blank=True, null=True, validators=[MinValueValidator(1)])
+    reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-start_date']
+
+    def __str__(self):
+        return f'Blocked from {self.start_date} to {self.end_date}'
+
+
+class Booking(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        CONFIRMED = 'confirmed', 'Confirmed'
+        CANCELLED = 'cancelled', 'Cancelled'
+        COMPLETED = 'completed', 'Completed'
+
+    class PaymentMethod(models.TextChoices):
+        CASH = 'cash', 'Cash payment'
+        ONLINE = 'online', 'Online payment'
+
+    class PaymentStatus(models.TextChoices):
+        UNPAID = 'unpaid', 'Unpaid'
+        PENDING = 'pending', 'Pending'
+        PAID = 'paid', 'Paid'
+        FAILED = 'failed', 'Failed'
+
+    full_name = models.CharField(max_length=160)
+    phone = models.CharField(max_length=50)
+    email = models.EmailField(blank=True)
+    rooms_count = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    guests_count = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    check_in = models.DateField()
+    check_out = models.DateField()
+    nights_count = models.PositiveIntegerField(default=1)
+    price_per_night_snapshot = models.DecimalField(max_digits=10, decimal_places=2)
+    price_breakdown_snapshot = models.JSONField(default=list, blank=True)
+    total_price = models.DecimalField(max_digits=10, decimal_places=2)
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.CASH,
+    )
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.UNPAID,
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    customer_message = models.TextField(blank=True)
+    admin_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.full_name} ({self.status})'
+
+
+class SpecialPrice(models.Model):
+    name = models.CharField(max_length=120)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    price_per_night = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
+    is_active = models.BooleanField(default=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['start_date', 'end_date', 'id']
+
+    def __str__(self):
+        return f'{self.name} ({self.start_date} to {self.end_date})'
+
+    def clean(self):
+        errors = {}
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            errors['end_date'] = 'End date must be after or equal to start date.'
+
+        if self.is_active and self.start_date and self.end_date:
+            overlap_exists = (
+                SpecialPrice.objects.filter(
+                    is_active=True,
+                    start_date__lte=self.end_date,
+                    end_date__gte=self.start_date,
+                )
+                .exclude(pk=self.pk)
+                .exists()
+            )
+            if overlap_exists:
+                message = 'Active special prices cannot overlap another active special price.'
+                errors['start_date'] = message
+                errors['end_date'] = message
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)

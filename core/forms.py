@@ -1,0 +1,53 @@
+
+from django import forms
+
+from dashboard.form_styles import apply_widget_classes
+from core.models import SiteSettings
+
+
+class SiteSettingsForm(forms.ModelForm):
+    remove_logo = forms.BooleanField(required=False, label="Remove current logo")
+    remove_og_image = forms.BooleanField(required=False, label="Remove current Open Graph image")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        apply_widget_classes(self)
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if self.cleaned_data.get('remove_logo') and instance.logo:
+            instance.logo.delete(save=False)
+            instance.logo = None
+        if self.cleaned_data.get('remove_og_image') and instance.og_image:
+            instance.og_image.delete(save=False)
+            instance.og_image = None
+        if commit:
+            instance.save()
+        return instance
+
+    class Meta:
+        model = SiteSettings
+        fields = [
+            'residence_name',
+            'logo',
+            'phone',
+            'whatsapp_number',
+            'email',
+            'address',
+            'google_map_url',
+            'currency',
+            'price_per_night',
+            'total_rooms',
+            'booking_mode',
+            'pending_blocks_public',
+            'hero_label',
+            'hero_title',
+            'hero_subtitle',
+            'seo_meta_title',
+            'seo_meta_description',
+            'og_image',
+        ]
+        widgets = {
+            'logo': forms.FileInput(),
+            'og_image': forms.FileInput(),
+        }

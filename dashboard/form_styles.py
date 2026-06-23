@@ -1,0 +1,24 @@
+INPUT_CLASS = "py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 shadow-sm focus:border-lime-400 focus:ring-lime-400 disabled:opacity-50 disabled:pointer-events-none"
+TEXTAREA_CLASS = "py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 shadow-sm focus:border-lime-400 focus:ring-lime-400 min-h-28"
+SELECT_CLASS = "py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400"
+FILE_CLASS = "block w-full text-sm text-slate-300 file:me-4 file:py-3 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-lime-400 file:text-slate-950 hover:file:bg-lime-300"
+CHECKBOX_CLASS = "shrink-0 mt-0.5 border-slate-600 rounded text-lime-400 focus:ring-lime-400 bg-slate-900"
+
+
+def apply_widget_classes(form):
+    for field in form.fields.values():
+        widget = field.widget
+        existing = widget.attrs.get("class", "")
+        if widget.__class__.__name__ == "CheckboxInput":
+            css_class = CHECKBOX_CLASS
+        elif widget.__class__.__name__ in {"Textarea"}:
+            css_class = TEXTAREA_CLASS
+        elif widget.__class__.__name__ in {"Select", "SelectMultiple"}:
+            css_class = SELECT_CLASS
+        elif widget.__class__.__name__ in {"ClearableFileInput", "FileInput"}:
+            css_class = FILE_CLASS
+        else:
+            css_class = INPUT_CLASS
+        widget.attrs["class"] = f"{css_class} {existing}".strip()
+        if getattr(widget, "input_type", "") not in {"checkbox", "file"}:
+            widget.attrs.setdefault("placeholder", field.label)

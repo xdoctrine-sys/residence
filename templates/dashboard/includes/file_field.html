@@ -1,0 +1,32 @@
+<div>
+  <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-medium text-slate-200">{{ label|default:field.label }}</label>
+
+  {% if current_file %}
+    <div class="mb-4 rounded-xl border border-slate-700 bg-slate-950/60 p-4">
+      <p class="text-sm text-slate-400">Current {{ media_kind|default:"file" }}</p>
+      {% if is_image %}
+        <img src="{{ current_file.url }}" class="mt-3 h-32 w-56 rounded-xl object-cover" alt="">
+      {% else %}
+        <div class="mt-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">{{ current_file.name|default:current_file }}</div>
+      {% endif %}
+      <p class="mt-2 text-xs text-slate-500">{{ current_file.name }}</p>
+    </div>
+  {% endif %}
+
+  {{ field }}
+  {% if clear_field %}
+    <label for="{{ clear_field.id_for_label }}" class="mt-4 flex items-center gap-2 text-sm text-slate-300">
+      {{ clear_field }}
+      {{ clear_field.label }}
+    </label>
+  {% endif %}
+  {% if field.help_text %}
+    <p class="field-note">{{ field.help_text }}</p>
+  {% endif %}
+  {% if clear_field and clear_field.errors %}
+    <p class="field-error">{{ clear_field.errors.0 }}</p>
+  {% endif %}
+  {% if field.errors %}
+    <p class="field-error">{{ field.errors.0 }}</p>
+  {% endif %}
+</div>

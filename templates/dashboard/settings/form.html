@@ -1,0 +1,86 @@
+
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Settings{% endblock %}
+{% block page_title %}Site settings{% endblock %}
+{% block page_description %}Update branding, booking configuration, contact channels and SEO defaults without touching the backend logic.{% endblock %}
+{% block page_action %}
+  <a href="{% url 'dashboard:notification_settings' %}" class="btn-secondary">
+    Notifications
+  </a>
+  <button type="submit" form="settings-form" class="btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>
+    Save settings
+  </button>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="glass-card rounded-2xl p-6">
+<form id="settings-form" method="post" enctype="multipart/form-data" class="dashboard-form space-y-6">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ form.non_field_errors.0 }}</div>
+  {% endif %}
+  <div class="space-y-6">
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Branding</h2>
+      <p class="mt-1 text-sm text-slate-400">Control the residence identity and homepage copy shown to guests.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.residence_name %}
+        {% include "dashboard/includes/file_field.html" with field=form.logo clear_field=form.remove_logo current_file=object.logo label="Logo" media_kind="image" is_image=True %}
+        {% include "dashboard/includes/field.html" with field=form.hero_label %}
+        {% include "dashboard/includes/field.html" with field=form.hero_title %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.hero_subtitle %}
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Booking</h2>
+      <p class="mt-1 text-sm text-slate-400">Configure capacity, nightly rate and public booking behavior.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.currency %}
+        {% include "dashboard/includes/field.html" with field=form.price_per_night %}
+        {% include "dashboard/includes/field.html" with field=form.total_rooms %}
+        {% include "dashboard/includes/field.html" with field=form.booking_mode %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.pending_blocks_public %}
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">Contact</h2>
+      <p class="mt-1 text-sm text-slate-400">Set the contact details exposed on the public contact screen.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.phone %}
+        {% include "dashboard/includes/field.html" with field=form.whatsapp_number %}
+        {% include "dashboard/includes/field.html" with field=form.email %}
+        {% include "dashboard/includes/field.html" with field=form.google_map_url %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.address %}
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">SEO</h2>
+      <p class="mt-1 text-sm text-slate-400">Optional metadata for sharing and search results.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.seo_meta_title %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.seo_meta_description %}
+        </div>
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/file_field.html" with field=form.og_image clear_field=form.remove_og_image current_file=object.og_image label="Open Graph image" media_kind="image" is_image=True %}
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="flex justify-end">
+    <button type="submit" class="btn-primary">Save settings</button>
+  </div>
+</form>
+</div>
+{% endblock %}

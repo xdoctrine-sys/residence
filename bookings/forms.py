@@ -1,0 +1,105 @@
+
+from django import forms
+
+from dashboard.form_styles import apply_widget_classes
+from bookings.models import BlockedDate, Booking, SpecialPrice
+from bookings.services import calculate_booking_price, validate_booking_request
+
+
+class DateInput(forms.DateInput):
+    input_type = 'date'
+
+
+class BookingRequestForm(forms.ModelForm):
+    rooms_count = forms.IntegerField(min_value=1, required=True, initial=1)
+
+    class Meta:
+        model = Booking
+        fields = [
+            'check_in',
+            'check_out',
+            'rooms_count',
+            'guests_count',
+            'full_name',
+            'phone',
+            'email',
+            'payment_method',
+            'customer_message',
+        ]
+        widgets = {
+            'check_in': DateInput(),
+            'check_out': DateInput(),
+            'customer_message': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['rooms_count'].initial = self.fields['rooms_count'].initial or 1
+        apply_widget_classes(self)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get('check_in')
+        check_out = cleaned_data.get('check_out')
+        guests_count = cleaned_data.get('guests_count') or 0
+        rooms_count = int(cleaned_data.get('rooms_count') or 1)
+        cleaned_data['rooms_count'] = rooms_count
+        if check_in and check_out:
+            errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
+            if errors:
+                raise forms.ValidationError(errors)
+        return cleaned_data
+
+    def save(self, commit=True):
+        booking = super().save(commit=False)
+        pricing = calculate_booking_price(
+            self.cleaned_data['check_in'],
+            self.cleaned_data['check_out'],
+            self.cleaned_data['rooms_count'],
+        )
+        booking.nights_count = pricing['nights_count']
+        booking.price_per_night_snapshot = pricing['default_price_per_night']
+        booking.price_breakdown_snapshot = pricing['breakdown']
+        booking.total_price = pricing['total']
+        booking.payment_status = (
+            Booking.PaymentStatus.PENDING
+            if booking.payment_method == Booking.PaymentMethod.ONLINE
+            else Booking.PaymentStatus.UNPAID
+        )
+        if commit:
+            booking.save()
+        return booking
+
+
+class BlockedDateForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        apply_widget_classes(self)
+
+    class Meta:
+        model = BlockedDate
+        fields = ['start_date', 'end_date', 'rooms_count', 'reason']
+        widgets = {'start_date': DateInput(), 'end_date': DateInput()}
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+        if start_date and end_date and end_date < start_date:
+            self.add_error('end_date', 'End date must be after or equal to start date.')
+        return cleaned_data
+
+
+class SpecialPriceForm(forms.ModelForm):
+    class Meta:
+        model = SpecialPrice
+        fields = ['name', 'start_date', 'end_date', 'price_per_night', 'notes', 'is_active']
+        widgets = {
+            'start_date': DateInput(),
+            'end_date': DateInput(),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        apply_widget_classes(self)
