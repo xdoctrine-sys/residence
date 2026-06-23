@@ -1,9 +1,15 @@
 [phases.setup]
-nixPkgs = ["python312", "nodejs_20"]
+nixPkgs = [
+  "python312",
+  "python312Packages.pip",
+  "python312Packages.setuptools",
+  "python312Packages.wheel",
+  "nodejs_20"
+]
 
 [phases.install]
 cmds = [
-  "python -m pip install --upgrade pip",
+  "python -m pip install --upgrade pip setuptools wheel",
   "python -m pip install -r requirements.txt",
   "npm ci"
 ]
