@@ -86,11 +86,55 @@ def screenshot(page, name):
     print(f"SCREENSHOT {path}", flush=True)
 
 
-def click_date(page, date_str):
+def click_date(page, date_str, use_tap=False):
     if page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{date_str}"]').count() == 0:
         page.click('#booking-calendar .fc-next-button')
         page.wait_for_timeout(250)
-    page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{date_str}"] .fc-daygrid-day-number').click()
+    locator = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{date_str}"] .fc-daygrid-day-number')
+    if use_tap:
+        locator.tap()
+    else:
+        locator.click()
+
+
+def drag_select_range(page, start_date, end_date):
+    start = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{start_date}"] .fc-daygrid-day-frame')
+    end = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{end_date}"] .fc-daygrid-day-frame')
+    if start.count() == 0 or end.count() == 0:
+        page.click('#booking-calendar .fc-next-button')
+        page.wait_for_timeout(250)
+        start = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{start_date}"] .fc-daygrid-day-frame')
+        end = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{end_date}"] .fc-daygrid-day-frame')
+    start_box = start.bounding_box()
+    end_box = end.bounding_box()
+    if not start_box or not end_box:
+        raise RuntimeError("Unable to locate calendar cells for drag selection.")
+    page.mouse.move(start_box["x"] + (start_box["width"] / 2), start_box["y"] + (start_box["height"] / 2))
+    page.mouse.down()
+    page.mouse.move(end_box["x"] + (end_box["width"] / 2), end_box["y"] + (end_box["height"] / 2), steps=10)
+    page.mouse.up()
+
+
+def wait_for_dates(page, expected_check_in, expected_check_out):
+    page.wait_for_function(
+        """([checkIn, checkOut]) => {
+            const currentCheckIn = document.getElementById('booking-check-in-display')?.textContent.trim();
+            const currentCheckOut = document.getElementById('booking-check-out-display')?.textContent.trim();
+            return currentCheckIn === checkIn && currentCheckOut === checkOut;
+        }""",
+        arg=[expected_check_in, expected_check_out],
+        timeout=2000,
+    )
+
+
+def select_range(page, width, start_date, end_date):
+    if width <= 640:
+        click_date(page, start_date, use_tap=True)
+        wait_for_dates(page, start_date, "Not selected")
+        click_date(page, end_date, use_tap=True)
+        wait_for_dates(page, start_date, end_date)
+    else:
+        drag_select_range(page, start_date, end_date)
 
 
 def verify_viewport(page, width, height, suffix):
@@ -108,9 +152,61 @@ def verify_viewport(page, width, height, suffix):
     )
     print(f"DATE_ROW_COLUMNS_{suffix} {row_count}", flush=True)
 
-    click_date(page, "2026-07-01")
-    page.wait_for_timeout(250)
-    click_date(page, "2026-07-04")
+    select_range(page, width, "2026-07-01", "2026-07-04")
+    page.wait_for_timeout(500)
+
+    initial_selection_probe = page.locator("#booking-modal").evaluate(
+        """() => ({
+            checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+            checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+        })"""
+    )
+    print(f"INITIAL_SELECTION_{suffix} {initial_selection_probe}", flush=True)
+
+    if width <= 640:
+        page.click("#clearBookingDatesBtn")
+        wait_for_dates(page, "Not selected", "Not selected")
+        cleared_probe = page.locator("#booking-modal").evaluate(
+            """() => ({
+                stepTitle: document.getElementById('booking-step-title').textContent.trim(),
+                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+            })"""
+        )
+        print(f"CLEAR_DATES_PROBE_{suffix} {cleared_probe}", flush=True)
+
+        page.click("#booking-next-button")
+        page.wait_for_timeout(250)
+        blocked_step_probe = page.locator("#booking-modal").evaluate(
+            """() => ({
+                stepTitle: document.getElementById('booking-step-title').textContent.trim(),
+                help: document.getElementById('booking-dates-help').textContent.trim()
+            })"""
+        )
+        print(f"NEXT_BLOCKED_WITH_EMPTY_DATES_{suffix} {blocked_step_probe}", flush=True)
+
+        select_range(page, width, "2026-07-11", "2026-07-13")
+        click_date(page, "2026-07-15", use_tap=True)
+        wait_for_dates(page, "2026-07-15", "Not selected")
+        reset_range_probe = page.locator("#booking-modal").evaluate(
+            """() => ({
+                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+            })"""
+        )
+        print(f"RESET_RANGE_PROBE_{suffix} {reset_range_probe}", flush=True)
+
+        click_date(page, "2026-07-15", use_tap=True)
+        wait_for_dates(page, "Not selected", "Not selected")
+        same_day_clear_probe = page.locator("#booking-modal").evaluate(
+            """() => ({
+                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+            })"""
+        )
+        print(f"SAME_DAY_CLEAR_PROBE_{suffix} {same_day_clear_probe}", flush=True)
+
+        select_range(page, width, "2026-07-11", "2026-07-13")
     page.wait_for_timeout(500)
 
     footer_probe = page.locator("#booking-modal").evaluate(
@@ -138,6 +234,14 @@ def verify_viewport(page, width, height, suffix):
 
     page.click("#booking-next-button")
     page.wait_for_timeout(900)
+    price_probe = page.locator("#booking-modal").evaluate(
+        """() => ({
+            checkIn: document.getElementById('booking-price-check-in').textContent.trim(),
+            checkOut: document.getElementById('booking-price-check-out').textContent.trim(),
+            total: document.getElementById('booking-price-total').textContent.trim()
+        })"""
+    )
+    print(f"PRICE_PROBE_{suffix} {price_probe}", flush=True)
     screenshot(page, f"booking-modal-{suffix}-step3.png")
 
     if width >= 768:
@@ -167,7 +271,11 @@ def main():
                 (768, 1024, "768"),
                 (1280, 900, "1280"),
             ]:
-                page = browser.new_page(viewport={"width": width, "height": height})
+                page_options = {"viewport": {"width": width, "height": height}}
+                if width <= 640:
+                    page_options["is_mobile"] = True
+                    page_options["has_touch"] = True
+                page = browser.new_page(**page_options)
                 verify_viewport(page, width, height, suffix)
                 page.close()
             browser.close()

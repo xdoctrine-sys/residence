@@ -27,6 +27,7 @@ function initBookingModal() {
   const submitButton = document.getElementById('booking-submit-button');
   const stayError = document.getElementById('booking-stay-error');
   const datesHelp = document.getElementById('booking-dates-help');
+  const clearDatesButton = document.getElementById('clearBookingDatesBtn');
   const priceError = document.getElementById('booking-price-error');
   const result = document.getElementById('booking-result');
   const checkInDisplay = document.getElementById('booking-check-in-display');
@@ -133,6 +134,12 @@ function initBookingModal() {
     return blockedDateKeys.has(dateStr);
   }
 
+  function getDefaultDatesHelpText() {
+    return isMobileViewport()
+      ? 'Tap once for check-in, tap again for check-out.'
+      : 'Click a date to start, click again for check-out, or drag to select a range.';
+  }
+
   function refreshCalendarSelection() {
     availabilityCalendar?.rerenderDates();
   }
@@ -236,8 +243,10 @@ function initBookingModal() {
     selectedCheckOut = null;
     checkInInput.value = '';
     checkOutInput.value = '';
+    availabilityCalendar?.unselect();
     updateDateDisplays();
     resetPricingSummary();
+    priceError.textContent = '';
     datesHelp.textContent = message;
     refreshCalendarSelection();
   }
@@ -247,13 +256,16 @@ function initBookingModal() {
     selectedCheckOut = checkOut;
     checkInInput.value = checkIn || '';
     checkOutInput.value = checkOut || '';
+    availabilityCalendar?.unselect();
     updateDateDisplays();
+    resetPricingSummary();
+    priceError.textContent = '';
     datesHelp.textContent = message;
     result.textContent = '';
     refreshCalendarSelection();
   }
 
-  function handleMobileDateTap(dateStr) {
+  function handleDateTap(dateStr) {
     if (isPastDate(dateStr)) {
       datesHelp.textContent = 'Past dates are not available.';
       return;
@@ -263,13 +275,18 @@ function initBookingModal() {
       return;
     }
 
-    if (!selectedCheckIn || selectedCheckOut) {
+    if (selectedCheckIn && selectedCheckOut) {
+      setSelectedDates(dateStr, null, 'New check-in selected. Tap another date for check-out.');
+      return;
+    }
+
+    if (!selectedCheckIn) {
       setSelectedDates(dateStr, null, 'Check-in selected. Tap another date for check-out.');
       return;
     }
 
     if (dateStr === selectedCheckIn) {
-      setSelectedDates(selectedCheckIn, addDays(selectedCheckIn, 1));
+      clearSelectedDates('Dates cleared. Tap a date to start again.');
       return;
     }
 
@@ -372,20 +389,31 @@ function initBookingModal() {
       },
       selectAllow: (selectionInfo) => !selectionOverlapsBlocked(selectionInfo.startStr, selectionInfo.endStr),
       select: (selectionInfo) => {
+        if (isMobileViewport()) {
+          availabilityCalendar?.unselect();
+          return;
+        }
         setSelectedDates(selectionInfo.startStr, selectionInfo.endStr);
         if (currentStep >= 3) {
           loadPricing(true);
         }
       },
-      dateClick: (info) => {
-        if (!isMobileViewport()) {
-          return;
-        }
-        handleMobileDateTap(info.dateStr);
-      },
       events: []
     });
     availabilityCalendar.render();
+    if (!calendarEl.dataset.mobileTapBound) {
+      calendarEl.dataset.mobileTapBound = 'true';
+      calendarEl.addEventListener('click', (event) => {
+        if (!isMobileViewport()) {
+          return;
+        }
+        const dayCell = event.target.closest('.fc-daygrid-day[data-date]');
+        if (!dayCell) {
+          return;
+        }
+        handleDateTap(dayCell.dataset.date);
+      });
+    }
     window.addEventListener('resize', () => {
       if (!modal.classList.contains('pointer-events-none')) {
         availabilityCalendar.updateSize();
@@ -457,9 +485,7 @@ function initBookingModal() {
       if (selectionOverlapsBlocked(checkInInput.value, checkOutInput.value)) {
         clearSelectedDates('Selected dates are no longer available for this rooms count.');
       } else {
-        datesHelp.textContent = isMobileViewport()
-          ? 'Tap once for check-in, tap again for check-out.'
-          : 'Red dates are full for the selected rooms count.';
+        datesHelp.textContent = getDefaultDatesHelpText();
       }
     } catch (error) {
       datesHelp.textContent = 'Unable to load live availability right now.';
@@ -538,9 +564,7 @@ function initBookingModal() {
     stayError.textContent = '';
     selectedCheckIn = null;
     selectedCheckOut = null;
-    datesHelp.textContent = isMobileViewport()
-      ? 'Tap once for check-in, tap again for check-out.'
-      : 'Red dates are full for the selected rooms count.';
+    datesHelp.textContent = getDefaultDatesHelpText();
     updateDateDisplays();
     resetPricingSummary();
     paymentMethodInputs.forEach((input) => {
@@ -590,6 +614,11 @@ function initBookingModal() {
   paymentMethodInputs.forEach((input) => {
     input.addEventListener('change', updatePaymentCards);
   });
+  if (clearDatesButton) {
+    clearDatesButton.addEventListener('click', () => {
+      clearSelectedDates('Dates cleared. Tap a date to start again.');
+    });
+  }
 
   backButton.addEventListener('click', () => {
     if (currentStep > 1 && currentStep < 5) {
