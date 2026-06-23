@@ -58,8 +58,8 @@
 
     <form id="booking-form" method="post" action="{% url 'bookings:api_create' %}" class="flex min-h-0 flex-1 flex-col">
       {% csrf_token %}
-      <input type="hidden" name="check_in" value="">
-      <input type="hidden" name="check_out" value="">
+      <input type="hidden" id="checkInInput" name="check_in" value="">
+      <input type="hidden" id="checkOutInput" name="check_out" value="">
 
       <main data-booking-content class="booking-content min-h-0 flex-1 overflow-hidden px-4 py-5 md:px-6">
         <section data-booking-step="1" class="flex h-full flex-col justify-center">
@@ -104,12 +104,30 @@
             </div>
           </div>
 
-          <div class="booking-calendar-card min-h-0 flex-1 overflow-hidden rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-3 md:p-4">
-            <div id="booking-calendar" class="h-full min-h-[330px] md:min-h-[420px]"></div>
+          <div class="booking-datepicker-wrap rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4 md:p-5">
+            <label for="bookingDateRange" class="booking-field-label mb-2 block text-sm font-medium text-white/80">Stay dates</label>
+            <input
+              id="bookingDateRange"
+              class="hs-datepicker booking-date-input"
+              type="text"
+              placeholder="Select check-in / check-out"
+              readonly
+              data-hs-datepicker='{
+                "type": "multiple",
+                "applyUtilityClasses": false,
+                "selectionDatesMode": "multiple-ranged",
+                "inputModeOptions": {
+                  "itemsSeparator": " / "
+                },
+                "dateMax": "2050-12-31",
+                "selectedTheme": "dark"
+              }'
+            >
+            <p id="bookingDatesError" class="booking-error mt-3 hidden"></p>
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p id="booking-dates-help" class="text-sm text-[var(--booking-muted)]">Red dates are full for the selected rooms count.</p>
+            <p id="booking-dates-help" class="text-sm text-[var(--booking-muted)]">Select your check-in and check-out dates.</p>
             <button type="button" id="clearBookingDatesBtn" class="booking-secondary-btn inline-flex items-center justify-center rounded-full border border-[var(--booking-border)] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/20 hover:text-white">
               Clear dates
             </button>

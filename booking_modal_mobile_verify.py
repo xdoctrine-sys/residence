@@ -24,6 +24,13 @@ from core.models import SiteSettings
 BASE_URL = "http://127.0.0.1:8018"
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts" / "booking-modal-mobile-verify"
 ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+LOG_PATH = ARTIFACTS_DIR / "verify-log.txt"
+
+
+def log(message):
+    with LOG_PATH.open("a", encoding="utf-8") as handle:
+        handle.write(f"{message}\n")
+    print(message, flush=True)
 
 
 def get_chromium_executable():
@@ -83,36 +90,24 @@ def run_server():
 def screenshot(page, name):
     path = ARTIFACTS_DIR / name
     page.screenshot(path=str(path), full_page=True)
-    print(f"SCREENSHOT {path}", flush=True)
+    log(f"SCREENSHOT {path}")
+
+
+def open_datepicker(page):
+    page.click("#bookingDateRange")
+    page.wait_for_function("() => document.querySelector('.vc') !== null", timeout=3000)
 
 
 def click_date(page, date_str, use_tap=False):
-    if page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{date_str}"]').count() == 0:
-        page.click('#booking-calendar .fc-next-button')
-        page.wait_for_timeout(250)
-    locator = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{date_str}"] .fc-daygrid-day-number')
-    if use_tap:
-        locator.tap()
-    else:
-        locator.click()
-
-
-def drag_select_range(page, start_date, end_date):
-    start = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{start_date}"] .fc-daygrid-day-frame')
-    end = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{end_date}"] .fc-daygrid-day-frame')
-    if start.count() == 0 or end.count() == 0:
-        page.click('#booking-calendar .fc-next-button')
-        page.wait_for_timeout(250)
-        start = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{start_date}"] .fc-daygrid-day-frame')
-        end = page.locator(f'#booking-calendar .fc-daygrid-day[data-date="{end_date}"] .fc-daygrid-day-frame')
-    start_box = start.bounding_box()
-    end_box = end.bounding_box()
-    if not start_box or not end_box:
-        raise RuntimeError("Unable to locate calendar cells for drag selection.")
-    page.mouse.move(start_box["x"] + (start_box["width"] / 2), start_box["y"] + (start_box["height"] / 2))
-    page.mouse.down()
-    page.mouse.move(end_box["x"] + (end_box["width"] / 2), end_box["y"] + (end_box["height"] / 2), steps=10)
-    page.mouse.up()
+    open_datepicker(page)
+    while page.locator(f'.vc [data-vc-date="{date_str}"][data-vc-date-month="current"]').count() == 0:
+        page.click('.vc [data-vc-arrow="next"]')
+        page.wait_for_timeout(200)
+    locator = page.locator(
+        f'.vc [data-vc-date="{date_str}"][data-vc-date-month="current"] [data-vc-date-btn]'
+    )
+    locator.evaluate("(el) => el.click()")
+    page.wait_for_timeout(250)
 
 
 def wait_for_dates(page, expected_check_in, expected_check_out):
@@ -128,16 +123,43 @@ def wait_for_dates(page, expected_check_in, expected_check_out):
 
 
 def select_range(page, width, start_date, end_date):
-    if width <= 640:
-        click_date(page, start_date, use_tap=True)
-        wait_for_dates(page, start_date, "Not selected")
-        click_date(page, end_date, use_tap=True)
-        wait_for_dates(page, start_date, end_date)
-    else:
-        drag_select_range(page, start_date, end_date)
+    click_date(page, start_date, use_tap=width <= 640)
+    wait_for_dates(page, start_date, "Not selected")
+    click_date(page, end_date, use_tap=width <= 640)
+    wait_for_dates(page, start_date, end_date)
+
+
+def fill_contact_and_submit(page):
+    page.click("#booking-next-button")
+    page.wait_for_timeout(700)
+    page.fill("#booking-full-name", "Viewport Verify Guest")
+    page.fill("#booking-phone", "+96890000009")
+    page.fill("#booking-message", "Testing Preline datepicker flow.")
+    page.click("#booking-submit-button")
+    page.wait_for_timeout(900)
+    return page.locator("#booking-modal").evaluate(
+        """() => ({
+            title: document.getElementById('booking-step-title').textContent.trim(),
+            successDates: document.getElementById('booking-success-dates').textContent.trim(),
+            successTotal: document.getElementById('booking-success-total').textContent.trim()
+        })"""
+    )
 
 
 def verify_viewport(page, width, height, suffix):
+    asset_statuses = {}
+
+    def handle_response(response):
+        for token in [
+            "/static/vendor/lodash/lodash.min.js",
+            "/static/vendor/vanilla-calendar-pro/index.js",
+            "/static/vendor/preline/preline.js",
+            "/static/public/js/booking-modal.js",
+        ]:
+            if token in response.url:
+                asset_statuses[token] = response.status
+
+    page.on("response", handle_response)
     page.goto(f"{BASE_URL}/", wait_until="networkidle")
     page.click(".js-open-booking")
     page.wait_for_timeout(400)
@@ -150,7 +172,21 @@ def verify_viewport(page, width, height, suffix):
     row_count = page.locator(".booking-date-summary-row").evaluate(
         "(el) => window.getComputedStyle(el).gridTemplateColumns.split(' ').length"
     )
-    print(f"DATE_ROW_COLUMNS_{suffix} {row_count}", flush=True)
+    log(f"DATE_ROW_COLUMNS_{suffix} {row_count}")
+    log(f"ASSET_STATUS_{suffix} {asset_statuses}")
+
+    datepicker_probe = page.locator("#booking-modal").evaluate(
+        """() => {
+            const input = document.getElementById('bookingDateRange');
+            return {
+                fontSize: window.getComputedStyle(input).fontSize,
+                minHeight: window.getComputedStyle(input).minHeight,
+                readonly: input.hasAttribute('readonly'),
+                popupCount: document.querySelectorAll('.vc').length
+            };
+        }"""
+    )
+    log(f"DATEPICKER_PROBE_{suffix} {datepicker_probe}")
 
     select_range(page, width, "2026-07-01", "2026-07-04")
     page.wait_for_timeout(500)
@@ -161,52 +197,44 @@ def verify_viewport(page, width, height, suffix):
             checkOut: document.getElementById('booking-check-out-display').textContent.trim()
         })"""
     )
-    print(f"INITIAL_SELECTION_{suffix} {initial_selection_probe}", flush=True)
+    log(f"INITIAL_SELECTION_{suffix} {initial_selection_probe}")
 
-    if width <= 640:
-        page.click("#clearBookingDatesBtn")
-        wait_for_dates(page, "Not selected", "Not selected")
-        cleared_probe = page.locator("#booking-modal").evaluate(
-            """() => ({
-                stepTitle: document.getElementById('booking-step-title').textContent.trim(),
-                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
-                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
-            })"""
-        )
-        print(f"CLEAR_DATES_PROBE_{suffix} {cleared_probe}", flush=True)
+    page.click("#clearBookingDatesBtn")
+    wait_for_dates(page, "Not selected", "Not selected")
+    cleared_probe = page.locator("#booking-modal").evaluate(
+        """() => ({
+            stepTitle: document.getElementById('booking-step-title').textContent.trim(),
+            checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+            checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+        })"""
+    )
+    log(f"CLEAR_DATES_PROBE_{suffix} {cleared_probe}")
 
-        page.click("#booking-next-button")
-        page.wait_for_timeout(250)
-        blocked_step_probe = page.locator("#booking-modal").evaluate(
-            """() => ({
-                stepTitle: document.getElementById('booking-step-title').textContent.trim(),
-                help: document.getElementById('booking-dates-help').textContent.trim()
-            })"""
-        )
-        print(f"NEXT_BLOCKED_WITH_EMPTY_DATES_{suffix} {blocked_step_probe}", flush=True)
+    page.click("#booking-next-button")
+    page.wait_for_timeout(250)
+    blocked_step_probe = page.locator("#booking-modal").evaluate(
+        """() => ({
+            stepTitle: document.getElementById('booking-step-title').textContent.trim(),
+            help: document.getElementById('booking-dates-help').textContent.trim(),
+            error: document.getElementById('bookingDatesError').textContent.trim()
+        })"""
+    )
+    log(f"NEXT_BLOCKED_WITH_EMPTY_DATES_{suffix} {blocked_step_probe}")
 
-        select_range(page, width, "2026-07-11", "2026-07-13")
-        click_date(page, "2026-07-15", use_tap=True)
-        wait_for_dates(page, "2026-07-15", "Not selected")
-        reset_range_probe = page.locator("#booking-modal").evaluate(
-            """() => ({
-                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
-                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
-            })"""
-        )
-        print(f"RESET_RANGE_PROBE_{suffix} {reset_range_probe}", flush=True)
+    select_range(page, width, "2026-07-11", "2026-07-13")
+    click_date(page, "2026-07-15", use_tap=width <= 640)
+    wait_for_dates(page, "2026-07-15", "Not selected")
+    reset_range_probe = page.locator("#booking-modal").evaluate(
+        """() => ({
+            checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
+            checkOut: document.getElementById('booking-check-out-display').textContent.trim()
+        })"""
+    )
+    log(f"RESET_RANGE_PROBE_{suffix} {reset_range_probe}")
 
-        click_date(page, "2026-07-15", use_tap=True)
-        wait_for_dates(page, "Not selected", "Not selected")
-        same_day_clear_probe = page.locator("#booking-modal").evaluate(
-            """() => ({
-                checkIn: document.getElementById('booking-check-in-display').textContent.trim(),
-                checkOut: document.getElementById('booking-check-out-display').textContent.trim()
-            })"""
-        )
-        print(f"SAME_DAY_CLEAR_PROBE_{suffix} {same_day_clear_probe}", flush=True)
-
-        select_range(page, width, "2026-07-11", "2026-07-13")
+    page.click("#clearBookingDatesBtn")
+    wait_for_dates(page, "Not selected", "Not selected")
+    select_range(page, width, "2026-07-11", "2026-07-13")
     page.wait_for_timeout(500)
 
     footer_probe = page.locator("#booking-modal").evaluate(
@@ -223,12 +251,14 @@ def verify_viewport(page, width, height, suffix):
               footerPosition: window.getComputedStyle(footer).position,
               roomsFontSize: window.getComputedStyle(rooms).fontSize,
               guestsFontSize: window.getComputedStyle(guests).fontSize,
+              dateInputFontSize: window.getComputedStyle(document.getElementById('bookingDateRange')).fontSize,
               checkIn: document.getElementById('booking-check-in-display').textContent,
               checkOut: document.getElementById('booking-check-out-display').textContent,
+              noHorizontalScroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
             };
         }"""
     )
-    print(f"FOOTER_PROBE_{suffix} {footer_probe}", flush=True)
+    log(f"FOOTER_PROBE_{suffix} {footer_probe}")
 
     screenshot(page, f"booking-modal-{suffix}-step2.png")
 
@@ -241,8 +271,13 @@ def verify_viewport(page, width, height, suffix):
             total: document.getElementById('booking-price-total').textContent.trim()
         })"""
     )
-    print(f"PRICE_PROBE_{suffix} {price_probe}", flush=True)
+    log(f"PRICE_PROBE_{suffix} {price_probe}")
     screenshot(page, f"booking-modal-{suffix}-step3.png")
+
+    if suffix == "390":
+        submit_probe = fill_contact_and_submit(page)
+        log(f"SUBMIT_PROBE_{suffix} {submit_probe}")
+        screenshot(page, f"booking-modal-{suffix}-step5.png")
 
     if width >= 768:
         layout_probe = page.locator("#booking-modal").evaluate(
@@ -257,11 +292,12 @@ def verify_viewport(page, width, height, suffix):
                 };
             }"""
         )
-        print(f"DESKTOP_PROBE_{suffix} {layout_probe}", flush=True)
+        log(f"DESKTOP_PROBE_{suffix} {layout_probe}")
 
 
 def main():
     prepare_data()
+    LOG_PATH.write_text("", encoding="utf-8")
     with run_server():
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, executable_path=get_chromium_executable())

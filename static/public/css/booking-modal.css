@@ -91,12 +91,30 @@ body.booking-modal-open {
 .booking-date-summary-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .booking-date-summary-card {
-  padding: 0.8rem 1rem;
-  border-radius: calc(var(--booking-radius) - 2px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 26, 42, 0.9);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.booking-date-summary-card span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.booking-date-summary-card strong,
+.booking-date-summary-card .booking-date-summary-value {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+  color: #fff;
 }
 
 .booking-counter-card {
@@ -175,78 +193,234 @@ body.booking-modal-open {
   border-radius: calc(var(--booking-radius) - 2px);
 }
 
-.booking-calendar-card {
-  padding: 12px;
+.booking-datepicker-wrap {
+  position: relative;
+  z-index: 30;
+  overflow: visible;
+  isolation: isolate;
+  padding: 16px;
   border-radius: calc(var(--booking-radius) + 2px);
 }
 
-#booking-calendar .fc .fc-toolbar.fc-header-toolbar {
-  margin-bottom: 0.65rem;
+.booking-field-label {
+  display: block;
 }
 
-#booking-calendar .fc .fc-toolbar-title {
-  font-size: 1rem;
+.booking-date-input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0f1a2a;
+  color: #fff;
+  padding: 0 14px;
+  font-size: 16px !important;
+  line-height: 1.2;
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.booking-date-input::placeholder {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.booking-date-input:focus {
+  outline: none;
+  border-color: rgba(163, 230, 53, 0.42);
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.12);
+}
+
+.booking-error {
+  font-size: var(--booking-font-sm);
+  color: #fda4af;
+}
+
+.booking-error.hidden {
+  display: none;
+}
+
+.booking-datepicker-popup,
+.vc {
+  z-index: 85;
+  width: min(100%, 22rem);
+  margin-top: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: rgba(7, 17, 31, 0.98);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+  color: #fff;
+  backdrop-filter: blur(18px);
+}
+
+.booking-datepicker-popup[data-vc-type="multiple"],
+.vc[data-vc-type="multiple"] {
+  width: min(100%, 22rem);
+  padding: 12px;
+}
+
+.booking-datepicker-popup .vc-header,
+.vc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.booking-datepicker-popup .vc-header__content,
+.vc-header__content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.booking-datepicker-popup .vc-arrow,
+.booking-datepicker-popup .vc-month,
+.booking-datepicker-popup .vc-year,
+.vc-arrow,
+.vc-month,
+.vc-year {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.booking-datepicker-popup .vc-arrow,
+.vc-arrow {
+  width: 36px;
+  padding: 0;
+}
+
+.booking-datepicker-popup .vc-month,
+.booking-datepicker-popup .vc-year,
+.vc-month,
+.vc-year {
+  padding: 0 10px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--booking-text);
 }
 
-#booking-calendar .fc .fc-button {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--booking-border);
-  color: var(--booking-text);
-  box-shadow: none;
+.booking-datepicker-popup .vc-week,
+.vc-week {
+  margin-bottom: 6px;
 }
 
-#booking-calendar .fc .fc-button:hover,
-#booking-calendar .fc .fc-button:focus {
-  background: rgba(255, 255, 255, 0.1);
+.booking-datepicker-popup .vc-week__day,
+.vc-week__day {
+  padding: 3px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.booking-datepicker-popup .vc-dates,
+.vc-dates {
+  gap: 4px;
+}
+
+.booking-datepicker-popup .vc-date,
+.vc-date {
+  position: relative;
+  min-height: 40px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.booking-datepicker-popup .vc-date button,
+.vc-date button {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.booking-datepicker-popup .vc-date::before,
+.vc-date::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.booking-datepicker-popup .vc-date:hover::before,
+.booking-datepicker-popup .vc-date:focus-within::before,
+.vc-date:hover::before,
+.vc-date:focus-within::before {
+  border-color: rgba(163, 230, 53, 0.32);
+}
+
+.booking-datepicker-popup .vc-date[data-vc-date-today]::before,
+.vc-date[data-vc-date-today]::before {
   border-color: rgba(255, 255, 255, 0.18);
 }
 
-#booking-calendar .fc .fc-daygrid-day.fc-day-today {
-  background: rgba(255, 255, 255, 0.03);
+.booking-datepicker-popup .vc-date[data-vc-date-selected="middle"],
+.vc-date[data-vc-date-selected="middle"] {
+  background: rgba(163, 230, 53, 0.08);
+  border-radius: 0;
 }
 
-#booking-calendar .fc .fc-highlight {
+.booking-datepicker-popup .vc-date[data-vc-date-selected="first"],
+.booking-datepicker-popup .vc-date[data-vc-date-selected="last"],
+.booking-datepicker-popup .vc-date[data-vc-date-selected="first"][data-vc-date-selected="last"],
+.vc-date[data-vc-date-selected="first"],
+.vc-date[data-vc-date-selected="last"],
+.vc-date[data-vc-date-selected="first"][data-vc-date-selected="last"] {
   background: rgba(163, 230, 53, 0.14);
+  color: #fff;
 }
 
-#booking-calendar .fc .fc-scrollgrid,
-#booking-calendar .fc .fc-scrollgrid-section > * {
-  border-color: rgba(255, 255, 255, 0.08);
+.booking-datepicker-popup .vc-date[data-vc-date-selected="first"]::before,
+.booking-datepicker-popup .vc-date[data-vc-date-selected="last"]::before,
+.booking-datepicker-popup .vc-date[data-vc-date-selected][data-vc-date-hover="first-and-last"]::before,
+.vc-date[data-vc-date-selected="first"]::before,
+.vc-date[data-vc-date-selected="last"]::before,
+.vc-date[data-vc-date-selected][data-vc-date-hover="first-and-last"]::before {
+  border-color: rgba(163, 230, 53, 0.42);
 }
 
-#booking-calendar .fc .fc-daygrid-day-frame {
-  min-height: 44px;
+.booking-datepicker-popup .vc-date[data-vc-date-selected="first"],
+.vc-date[data-vc-date-selected="first"] {
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
 }
 
-#booking-calendar .fc .fc-daygrid-day-number {
-  font-size: 0.85rem;
-  padding: 5px;
+.booking-datepicker-popup .vc-date[data-vc-date-selected="last"],
+.vc-date[data-vc-date-selected="last"] {
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
 }
 
-#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-start .fc-daygrid-day-frame,
-#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-end .fc-daygrid-day-frame {
-  background: rgba(163, 230, 53, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.38);
-}
-
-#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-start .fc-daygrid-day-number,
-#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-end .fc-daygrid-day-number {
-  color: #d9f99d;
-  font-weight: 700;
-}
-
-#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-range .fc-daygrid-day-frame {
-  background: rgba(163, 230, 53, 0.06);
-}
-
-#booking-calendar .fc .fc-daygrid-day:has(.fc-bg-event) .fc-daygrid-day-frame {
+.booking-datepicker-popup .vc-date[data-vc-date-disabled],
+.booking-datepicker-popup .vc-date[aria-disabled="true"],
+.vc-date[data-vc-date-disabled],
+.vc-date[aria-disabled="true"] {
   background: rgba(239, 68, 68, 0.08);
+  color: rgba(255, 255, 255, 0.38);
 }
 
-#booking-calendar .fc .fc-daygrid-day:has(.fc-bg-event) .fc-daygrid-day-number {
-  color: rgba(255, 255, 255, 0.42);
+.booking-datepicker-popup .vc-date[data-vc-date-disabled] button,
+.booking-datepicker-popup .vc-date[aria-disabled="true"] button,
+.booking-datepicker-popup .vc-date button[disabled],
+.vc-date[data-vc-date-disabled] button,
+.vc-date[aria-disabled="true"] button,
+.vc-date button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.48;
 }
 
 @media (max-width: 640px) {
@@ -318,36 +492,46 @@ body.booking-modal-open {
     padding: 12px 14px;
   }
 
-  .booking-calendar-card {
+  .booking-datepicker-wrap {
     padding: 10px;
     border-radius: 1.25rem;
-    overflow-x: auto;
   }
 
-  .booking-calendar-card .fc {
-    font-size: 13px;
+  .booking-date-input {
+    min-height: 46px;
+    padding: 0 12px;
   }
 
-  .booking-calendar-card .fc .fc-toolbar {
-    margin-bottom: 0.5rem;
+  .booking-datepicker-popup,
+  .vc {
+    width: min(100vw - 36px, 21rem);
+    margin-top: 0;
   }
 
-  .booking-calendar-card .fc .fc-toolbar-title {
-    font-size: 18px;
+  .booking-datepicker-popup[data-vc-type="multiple"],
+  .vc[data-vc-type="multiple"] {
+    padding: 10px;
   }
 
-  .booking-calendar-card .fc .fc-button {
-    padding: 0.2rem 0.45rem;
+  .booking-datepicker-popup .vc-arrow,
+  .booking-datepicker-popup .vc-month,
+  .booking-datepicker-popup .vc-year,
+  .vc-arrow,
+  .vc-month,
+  .vc-year {
+    min-height: 34px;
+  }
+
+  .booking-datepicker-popup .vc-date,
+  .booking-datepicker-popup .vc-date button,
+  .vc-date,
+  .vc-date button {
+    min-height: 36px;
+  }
+
+  .booking-datepicker-popup .vc-date button,
+  .vc-date button {
     font-size: 12px;
-  }
-
-  .booking-calendar-card .fc .fc-daygrid-day-frame {
-    min-height: 38px;
-  }
-
-  .booking-calendar-card .fc .fc-daygrid-day-number {
-    font-size: 13px;
-    padding: 4px;
   }
 
   .booking-panel .space-y-6 > :not([hidden]) ~ :not([hidden]) {
@@ -356,13 +540,6 @@ body.booking-modal-open {
 
   .booking-panel .space-y-5 > :not([hidden]) ~ :not([hidden]) {
     margin-top: 12px;
-  }
-}
-
-@media (max-width: 767px) {
-  #booking-calendar .fc .fc-col-header-cell-cushion,
-  #booking-calendar .fc .fc-daygrid-day-number {
-    font-size: 0.75rem;
   }
 }
 

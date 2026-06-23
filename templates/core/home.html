@@ -3,7 +3,8 @@
 {% load static %}
 
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260623-compact2">
+  <link rel="stylesheet" href="{% static 'vendor/vanilla-calendar-pro/index.css' %}?v=20260623-datepicker-preline1">
+  <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260623-datepicker-preline1">
 {% endblock %}
 
 {% block content %}
@@ -69,5 +70,8 @@
 {% endblock %}
 
 {% block extra_js %}
-  <script src="{% static 'public/js/booking-modal.js' %}?v=20260623-compact2"></script>
+  <script src="{% static 'vendor/lodash/lodash.min.js' %}"></script>
+  <script src="{% static 'vendor/vanilla-calendar-pro/index.js' %}"></script>
+  <script src="{% static 'vendor/preline/preline.js' %}"></script>
+  <script src="{% static 'public/js/booking-modal.js' %}?v=20260623-datepicker-preline1" defer></script>
 {% endblock %}

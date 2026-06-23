@@ -179,3 +179,43 @@ class BookingPricingTests(TestCase):
 
         self.assertFalse(any(event['start'] == target_day.isoformat() for event in events_for_two))
         self.assertTrue(any(event['start'] == target_day.isoformat() for event in events_for_three))
+
+    def test_api_booking_create_rejects_fully_booked_dates(self):
+        target_day = timezone.localdate() + timedelta(days=25)
+        Booking.objects.create(
+            full_name='Fully Booked Guest',
+            phone='+212633333333',
+            email='',
+            rooms_count=20,
+            guests_count=20,
+            check_in=target_day,
+            check_out=target_day + timedelta(days=1),
+            nights_count=1,
+            price_per_night_snapshot=Decimal('1500.00'),
+            price_breakdown_snapshot=[],
+            total_price=Decimal('30000.00'),
+            payment_method=Booking.PaymentMethod.CASH,
+            payment_status=Booking.PaymentStatus.UNPAID,
+            status=Booking.Status.CONFIRMED,
+        )
+
+        response = self.client.post(reverse('bookings:api_create'), {
+            'check_in': target_day,
+            'check_out': target_day + timedelta(days=1),
+            'rooms_count': 1,
+            'guests_count': 1,
+            'full_name': 'Late Guest',
+            'phone': '+212644444444',
+            'payment_method': Booking.PaymentMethod.CASH,
+            'customer_message': '',
+        })
+
+        self.assertEqual(response.status_code, 400)
+        payload = response.json()
+        self.assertFalse(payload['success'])
+        joined_errors = ' '.join(
+            item.get('message', item) if isinstance(item, dict) else str(item)
+            for errors in payload['errors'].values()
+            for item in errors
+        )
+        self.assertIn('Selected dates are no longer available.', joined_errors)
