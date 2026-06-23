@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 from decouple import config
@@ -13,10 +14,47 @@ def env_list(name: str, default: str = '') -> list[str]:
     return [item.strip() for item in value.split(',') if item.strip()]
 
 
+def extend_unique(target: list[str], values: list[str]) -> list[str]:
+    for value in values:
+        if value and value not in target:
+            target.append(value)
+    return target
+
+
+def normalize_origin(value: str) -> str:
+    parsed = urlparse(value)
+    if parsed.scheme and parsed.netloc:
+        return f'{parsed.scheme}://{parsed.netloc}'
+    return value
+
+
+def extract_host(value: str) -> str:
+    parsed = urlparse(value)
+    if parsed.hostname:
+        return parsed.hostname
+    return value.split(':', 1)[0].strip()
+
+
 SECRET_KEY = config('SECRET_KEY', default='unsafe-dev-key-only')
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', default='localhost,127.0.0.1')
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', default='')
+SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
+RAILWAY_PUBLIC_DOMAIN = config('RAILWAY_PUBLIC_DOMAIN', default='')
+
+derived_allowed_hosts: list[str] = []
+derived_trusted_origins: list[str] = []
+
+if SITE_URL:
+    derived_allowed_hosts.append(extract_host(SITE_URL))
+    derived_trusted_origins.append(normalize_origin(SITE_URL))
+
+if RAILWAY_PUBLIC_DOMAIN:
+    derived_allowed_hosts.append(RAILWAY_PUBLIC_DOMAIN)
+    derived_trusted_origins.append(f'https://{RAILWAY_PUBLIC_DOMAIN}')
+
+ALLOWED_HOSTS = extend_unique(ALLOWED_HOSTS, derived_allowed_hosts)
+CSRF_TRUSTED_ORIGINS = extend_unique(CSRF_TRUSTED_ORIGINS, derived_trusted_origins)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -119,6 +157,8 @@ LOGOUT_REDIRECT_URL = 'core:home'
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
 SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', cast=bool, default=not DEBUG)
 CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', cast=bool, default=not DEBUG)
 
@@ -135,4 +175,3 @@ FIREBASE_PROJECT_ID = config('FIREBASE_PROJECT_ID', default='')
 FIREBASE_MESSAGING_SENDER_ID = config('FIREBASE_MESSAGING_SENDER_ID', default='')
 FIREBASE_APP_ID = config('FIREBASE_APP_ID', default='')
 FIREBASE_VAPID_KEY = config('FIREBASE_VAPID_KEY', default='')
-SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
