@@ -1,23 +1,22 @@
 [phases.setup]
 nixPkgs = [
   "python312",
-  "python312Packages.pip",
-  "python312Packages.setuptools",
-  "python312Packages.wheel",
+  "python312Packages.virtualenv",
   "nodejs_20"
 ]
 
 [phases.install]
 cmds = [
-  "pip install --upgrade pip setuptools wheel",
-  "pip install -r requirements.txt",
+  "virtualenv /opt/venv",
+  "/opt/venv/bin/pip install --upgrade pip setuptools wheel",
+  "/opt/venv/bin/pip install -r requirements.txt",
   "npm ci"
 ]
 
 [phases.build]
 cmds = [
   "npm run build --if-present",
-  "python manage.py collectstatic --noinput"
+  "/opt/venv/bin/python manage.py collectstatic --noinput"
 ]
 
 [start]
