@@ -58,7 +58,6 @@ function initBookingModal() {
   let bookingDatepicker = null;
   let bookingDatepickerOpen = false;
   let datepickerChangeHandler = null;
-  let datepickerPopupObserver = null;
   let datepickerSyncTimer = null;
 
   const stepMeta = {
@@ -484,30 +483,6 @@ function initBookingModal() {
       }
       positionBookingDatepicker();
     }, 120);
-  }
-
-  function initDatepickerPopupObserver() {
-    if (datepickerPopupObserver || typeof MutationObserver === 'undefined') {
-      return;
-    }
-
-    datepickerPopupObserver = new MutationObserver(() => {
-      const popup = getDatepickerPopupElement();
-      if (popup && currentStep === 2) {
-        if (!bookingDatepickerOpen) {
-          openBookingDatepicker();
-        } else {
-          mountDatepickerIntoPopover();
-        }
-      }
-      positionBookingDatepicker();
-    });
-    datepickerPopupObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class', 'data-vc-calendar-hidden'],
-    });
   }
 
   function getDatepickerConfig(selectedDates = []) {
@@ -1011,6 +986,5 @@ function initBookingModal() {
   resetPricingSummary();
   clearDatesError();
   updatePaymentCards();
-  initDatepickerPopupObserver();
   updateProgress();
 }
