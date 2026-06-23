@@ -105,24 +105,27 @@
           </div>
 
           <div class="booking-datepicker-wrap rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4 md:p-5">
-            <label for="bookingDateRange" class="booking-field-label mb-2 block text-sm font-medium text-white/80">Stay dates</label>
-            <input
-              id="bookingDateRange"
-              class="hs-datepicker booking-date-input"
-              type="text"
-              placeholder="Select check-in / check-out"
-              readonly
-              data-hs-datepicker='{
-                "type": "multiple",
-                "applyUtilityClasses": false,
-                "selectionDatesMode": "multiple-ranged",
-                "inputModeOptions": {
-                  "itemsSeparator": " / "
-                },
-                "dateMax": "2050-12-31",
-                "selectedTheme": "dark"
-              }'
-            >
+            <div class="booking-datepicker-wrapper" id="bookingDatepickerWrapper">
+              <label for="bookingDateRange" class="booking-field-label mb-2 block text-sm font-medium text-white/80">Stay dates</label>
+              <input
+                id="bookingDateRange"
+                class="hs-datepicker booking-date-input"
+                type="text"
+                placeholder="Select your stay dates"
+                readonly
+                data-hs-datepicker='{
+                  "type": "multiple",
+                  "applyUtilityClasses": false,
+                  "selectionDatesMode": "multiple-ranged",
+                  "inputModeOptions": {
+                    "itemsSeparator": " / "
+                  },
+                  "dateMax": "2050-12-31",
+                  "selectedTheme": "dark"
+                }'
+              >
+              <div id="bookingDatepickerPopover" class="booking-datepicker-popover" hidden aria-hidden="true"></div>
+            </div>
             <p id="bookingDatesError" class="booking-error mt-3 hidden"></p>
           </div>
 
