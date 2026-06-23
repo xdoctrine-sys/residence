@@ -1,0 +1,20 @@
+providers = ["python", "node"]
+
+[phases.setup]
+nixPkgs = ["python312", "nodejs_20", "npm-9_x"]
+
+[phases.install]
+cmds = [
+  "python -m pip install --upgrade pip",
+  "python -m pip install -r requirements.txt",
+  "npm ci"
+]
+
+[phases.build]
+cmds = [
+  "npm run build --if-present",
+  "python manage.py collectstatic --noinput"
+]
+
+[start]
+cmd = "bash scripts/railway_start.sh"

@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build": "echo no frontend build required"
+  },
   "dependencies": {
     "lodash": "^4.18.1",
     "preline": "^4.2.0",
