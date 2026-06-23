@@ -19,6 +19,43 @@ body.dashboard-body {
   overflow-x: hidden;
 }
 
+.dashboard-login-shell {
+  padding-inline: 1rem;
+}
+
+.dashboard-login-card {
+  width: min(100%, 30rem);
+}
+
+.dashboard-login-form input[type="text"],
+.dashboard-login-form input[type="password"] {
+  min-height: 48px !important;
+  font-size: 16px !important;
+  line-height: 1.3 !important;
+  caret-color: #ffffff;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dashboard-login-form button[type="submit"] {
+  min-height: 48px;
+}
+
+.dashboard-login-form input:-webkit-autofill,
+.dashboard-login-form input:-webkit-autofill:hover,
+.dashboard-login-form input:-webkit-autofill:focus {
+  border: 1px solid #334155 !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+  caret-color: #ffffff;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+.dashboard-login-form input::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1;
+}
+
 .dashboard-shell {
   min-height: 100vh;
   background: var(--dashboard-bg);
@@ -835,6 +872,20 @@ body.dashboard-body {
 }
 
 @media (max-width: 640px) {
+  .dashboard-login-shell {
+    padding-inline: 16px;
+  }
+
+  .dashboard-login-card {
+    border-radius: 1.5rem !important;
+    padding: 1.25rem !important;
+  }
+
+  .dashboard-login-helper {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
   .dashboard-main {
     padding: 16px;
   }
