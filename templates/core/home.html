@@ -1,5 +1,10 @@
 
 {% extends "base.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260623b">
+{% endblock %}
 
 {% block content %}
 <main class="relative h-[100dvh] overflow-hidden">
@@ -61,4 +66,8 @@
 </main>
 
 {% include "includes/public_booking_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'public/js/booking-modal.js' %}?v=20260623b"></script>
 {% endblock %}

@@ -1,0 +1,208 @@
+#booking-modal {
+  --booking-bg: #07111f;
+  --booking-surface: #0f1a2a;
+  --booking-card: #111827;
+  --booking-border: rgba(255, 255, 255, 0.12);
+  --booking-text: #ffffff;
+  --booking-muted: #9ca3af;
+  --booking-accent: #a3e635;
+  --booking-danger: #ef4444;
+}
+
+body.booking-modal-open {
+  overflow: hidden;
+}
+
+.booking-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
+
+.booking-content {
+  flex: 1;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.booking-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.booking-panel input,
+.booking-panel select,
+.booking-panel textarea,
+.booking-panel button {
+  font-size: 16px;
+}
+
+.booking-panel input,
+.booking-panel select,
+.booking-panel textarea {
+  min-height: 52px;
+}
+
+.booking-stay-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.booking-date-summary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+#booking-calendar .fc .fc-toolbar-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--booking-text);
+}
+
+#booking-calendar .fc .fc-button {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--booking-border);
+  color: var(--booking-text);
+  box-shadow: none;
+}
+
+#booking-calendar .fc .fc-button:hover,
+#booking-calendar .fc .fc-button:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+#booking-calendar .fc .fc-daygrid-day.fc-day-today {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+#booking-calendar .fc .fc-highlight {
+  background: rgba(163, 230, 53, 0.14);
+}
+
+#booking-calendar .fc .fc-scrollgrid,
+#booking-calendar .fc .fc-scrollgrid-section > * {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-start,
+#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-end {
+  background: rgba(163, 230, 53, 0.18);
+}
+
+#booking-calendar .fc .fc-daygrid-day.fc-booking-selected-range {
+  background: rgba(163, 230, 53, 0.1);
+}
+
+@media (max-width: 640px) {
+  .booking-panel {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .booking-header {
+    position: sticky;
+    top: 0;
+    z-index: 11;
+    background: rgba(7, 17, 31, 0.98);
+    backdrop-filter: blur(12px);
+  }
+
+  .booking-content {
+    overflow-y: auto !important;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .booking-footer {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .booking-panel input,
+  .booking-panel select,
+  .booking-panel textarea {
+    min-height: 48px;
+    padding: 0.75rem 0.9rem;
+    border-radius: 1rem;
+  }
+
+  .booking-stay-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-counter-card {
+    padding: 1rem;
+  }
+
+  .booking-counter-value {
+    height: 56px;
+    font-size: 1.75rem;
+  }
+
+  .booking-counter-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .booking-calendar-card {
+    padding: 0.75rem;
+    border-radius: 1.25rem;
+    overflow-x: auto;
+  }
+
+  .booking-calendar-card .fc {
+    font-size: 0.85rem;
+  }
+
+  .booking-calendar-card .fc .fc-toolbar {
+    margin-bottom: 0.75rem;
+  }
+
+  .booking-calendar-card .fc .fc-toolbar-title {
+    font-size: 1.1rem;
+  }
+
+  .booking-calendar-card .fc .fc-button {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .booking-calendar-card .fc .fc-daygrid-day-frame {
+    min-height: 44px;
+  }
+
+  .booking-calendar-card .fc .fc-daygrid-day-number {
+    font-size: 0.9rem;
+    padding: 0.35rem;
+  }
+}
+
+@media (max-width: 767px) {
+  #booking-calendar .fc .fc-col-header-cell-cushion,
+  #booking-calendar .fc .fc-daygrid-day-number {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .booking-date-summary-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 641px) {
+  .booking-stepper-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .booking-stepper-desktop {
+    display: none;
+  }
+}
