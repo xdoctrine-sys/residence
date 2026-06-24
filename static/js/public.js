@@ -6,11 +6,34 @@ function getCsrfToken() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initHeroSlider();
+  preventMobileZoom();
   if (typeof initBookingModal === 'function') {
     initBookingModal();
   }
   initReadonlyCalendars();
 });
+
+function preventMobileZoom() {
+  if (!window.matchMedia('(max-width: 640px)').matches) {
+    return;
+  }
+
+  let lastTouchEnd = 0;
+
+  document.addEventListener('touchend', (event) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+      event.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((eventName) => {
+    document.addEventListener(eventName, (event) => {
+      event.preventDefault();
+    }, { passive: false });
+  });
+}
 
 function initHeroSlider() {
   const slides = document.querySelectorAll('.js-hero-slide');

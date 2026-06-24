@@ -93,7 +93,7 @@
         </section>
 
         <section data-booking-step="2" class="hidden h-full flex-col">
-          <div class="booking-date-summary-row mb-4 grid gap-3 sm:grid-cols-2">
+          <div class="booking-date-summary-row mb-4 hidden gap-3 sm:grid sm:grid-cols-2">
             <div class="booking-date-summary-card rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] text-sm text-white/80">
               <span class="block text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-in</span>
               <span id="booking-check-in-display" class="mt-2 block font-medium text-[var(--booking-text)]">Not selected</span>
@@ -105,18 +105,22 @@
           </div>
 
           <div class="booking-datepicker-wrap rounded-[1.6rem] border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4 md:p-5">
-            <div class="booking-datepicker-wrapper" id="bookingDatepickerWrapper">
+            <div class="booking-inline-calendar-card">
+              <p class="booking-mobile-date-summary sm:hidden" id="bookingMobileDateSummary">Select your check-in and check-out dates.</p>
+              <div class="booking-datepicker-wrapper" id="bookingDatepickerWrapper">
               <label for="bookingDateRange" class="booking-field-label mb-2 block text-sm font-medium text-white/80">Stay dates</label>
               <input
                 id="bookingDateRange"
-                class="hs-datepicker booking-date-input"
+                class="hs-datepicker booking-date-input sr-only-datepicker-input hidden sm:block"
                 type="text"
                 placeholder="Select your stay dates"
                 readonly
+                inputmode="none"
+                autocomplete="off"
                 data-hs-datepicker='{
-                  "type": "multiple",
                   "applyUtilityClasses": false,
                   "selectionDatesMode": "multiple-ranged",
+                  "mode": "custom-select",
                   "inputModeOptions": {
                     "itemsSeparator": " / "
                   },
@@ -124,16 +128,15 @@
                   "selectedTheme": "dark"
                 }'
               >
-              <div id="bookingDatepickerPopover" class="booking-datepicker-popover" hidden aria-hidden="true"></div>
+              <div id="bookingInlineCalendarMount" class="booking-inline-calendar-mount" aria-live="polite"></div>
+            </div>
+            <div class="booking-date-actions-row">
+              <p id="booking-dates-help" class="booking-selected-range-text text-sm text-[var(--booking-muted)]">Select your check-in and check-out dates.</p>
+              <button type="button" id="clearBookingDatesBtn" class="booking-secondary-btn inline-flex items-center justify-center rounded-full border border-[var(--booking-border)] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/20 hover:text-white">
+                Clear dates
+              </button>
             </div>
             <p id="bookingDatesError" class="booking-error mt-3 hidden"></p>
-          </div>
-
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p id="booking-dates-help" class="text-sm text-[var(--booking-muted)]">Select your check-in and check-out dates.</p>
-            <button type="button" id="clearBookingDatesBtn" class="booking-secondary-btn inline-flex items-center justify-center rounded-full border border-[var(--booking-border)] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/20 hover:text-white">
-              Clear dates
-            </button>
           </div>
         </section>
 

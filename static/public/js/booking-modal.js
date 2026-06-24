@@ -29,13 +29,13 @@ function initBookingModal() {
   const datesHelp = document.getElementById('booking-dates-help');
   const clearDatesButton = document.getElementById('clearBookingDatesBtn');
   const dateRangeInput = document.getElementById('bookingDateRange');
-  const datepickerWrapper = document.getElementById('bookingDatepickerWrapper');
-  const datepickerPopover = document.getElementById('bookingDatepickerPopover');
+  const inlineCalendarMount = document.getElementById('bookingInlineCalendarMount');
   const datesError = document.getElementById('bookingDatesError');
   const priceError = document.getElementById('booking-price-error');
   const result = document.getElementById('booking-result');
   const checkInDisplay = document.getElementById('booking-check-in-display');
   const checkOutDisplay = document.getElementById('booking-check-out-display');
+  const mobileDateSummary = document.getElementById('bookingMobileDateSummary');
   const priceCheckIn = document.getElementById('booking-price-check-in');
   const priceCheckOut = document.getElementById('booking-price-check-out');
   const priceNights = document.getElementById('booking-price-nights');
@@ -56,9 +56,7 @@ function initBookingModal() {
   let selectedCheckIn = null;
   let selectedCheckOut = null;
   let bookingDatepicker = null;
-  let bookingDatepickerOpen = false;
   let datepickerChangeHandler = null;
-  let datepickerSyncTimer = null;
 
   const stepMeta = {
     1: { title: 'Tell us about your stay', mobile: 'Step 1 of 4', short: 'Stay', progress: 25 },
@@ -67,10 +65,6 @@ function initBookingModal() {
     4: { title: 'Your contact details', mobile: 'Step 4 of 4', short: 'Contact', progress: 100 },
     5: { title: 'Request sent', mobile: 'Request sent', short: 'Done', progress: 100 }
   };
-
-  function isMobileViewport() {
-    return window.matchMedia('(max-width: 640px)').matches;
-  }
 
   function lockPageScroll(isLocked) {
     document.body.classList.toggle('booking-modal-open', isLocked);
@@ -149,6 +143,36 @@ function initBookingModal() {
 
   function getDefaultDatesHelpText() {
     return 'Select your check-in and check-out dates.';
+  }
+
+  function formatSummaryDate(dateStr) {
+    if (!dateStr) {
+      return '';
+    }
+    const parsed = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) {
+      return dateStr;
+    }
+    return new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(parsed);
+  }
+
+  function updateSelectedDatesSummary() {
+    if (!mobileDateSummary) {
+      return;
+    }
+    if (selectedCheckIn && selectedCheckOut) {
+      mobileDateSummary.textContent = `${formatSummaryDate(selectedCheckIn)} → ${formatSummaryDate(selectedCheckOut)}`;
+      return;
+    }
+    if (selectedCheckIn) {
+      mobileDateSummary.textContent = `${formatSummaryDate(selectedCheckIn)} → Check-out not selected`;
+      return;
+    }
+    mobileDateSummary.textContent = getDefaultDatesHelpText();
   }
 
   function updateDateDisplays() {
@@ -290,6 +314,7 @@ function initBookingModal() {
     priceError.textContent = '';
     datesHelp.textContent = message;
     result.textContent = '';
+    updateSelectedDatesSummary();
   }
 
   function setSelectedDates(checkIn, checkOut, message = 'Dates selected. Continue to review the price.') {
@@ -304,6 +329,7 @@ function initBookingModal() {
     priceError.textContent = '';
     datesHelp.textContent = message;
     result.textContent = '';
+    updateSelectedDatesSummary();
   }
 
   function getCurrentSelectedDates() {
@@ -351,7 +377,6 @@ function initBookingModal() {
   }
 
   function destroyDatepicker() {
-    closeBookingDatepicker();
     const existingInstance = typeof window.HSDatepicker !== 'undefined'
       ? window.HSDatepicker.getInstance(dateRangeInput, true)
       : null;
@@ -363,12 +388,8 @@ function initBookingModal() {
     }
     bookingDatepicker = null;
     datepickerChangeHandler = null;
-    if (datepickerSyncTimer) {
-      window.clearInterval(datepickerSyncTimer);
-      datepickerSyncTimer = null;
-    }
-    if (datepickerPopover) {
-      datepickerPopover.innerHTML = '';
+    if (inlineCalendarMount) {
+      inlineCalendarMount.innerHTML = '';
     }
   }
 
@@ -385,8 +406,8 @@ function initBookingModal() {
     return popupFromDom instanceof HTMLElement ? popupFromDom : null;
   }
 
-  function mountDatepickerIntoPopover() {
-    if (!datepickerPopover) {
+  function showDatepickerInline() {
+    if (!inlineCalendarMount) {
       return null;
     }
 
@@ -395,101 +416,54 @@ function initBookingModal() {
       return null;
     }
 
-    if (popup.parentElement !== datepickerPopover) {
-      datepickerPopover.appendChild(popup);
+    if (popup.parentElement !== inlineCalendarMount) {
+      inlineCalendarMount.appendChild(popup);
     }
 
     popup.classList.add('booking-datepicker-popup');
-    popup.style.position = '';
-    popup.style.left = '';
-    popup.style.top = '';
-    popup.style.bottom = '';
-    popup.style.marginTop = '';
-    popup.style.width = '';
-    popup.style.zIndex = '';
+    popup.hidden = false;
+    popup.removeAttribute('hidden');
+    popup.style.position = 'static';
+    popup.style.left = 'auto';
+    popup.style.top = 'auto';
+    popup.style.bottom = 'auto';
+    popup.style.marginTop = '0';
+    popup.style.width = '100%';
+    popup.style.zIndex = 'auto';
+
+    // On mobile we keep only the first rendered calendar root visible to avoid
+    // stacked multi-month layouts overflowing under the sticky footer.
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      const extraCalendars = Array.from(inlineCalendarMount.children).filter((child, index) => {
+        return child instanceof HTMLElement && child.classList.contains('vc') && index > 0;
+      });
+      extraCalendars.forEach((calendarNode) => {
+        calendarNode.remove();
+      });
+    }
+
+    const calendarHost = bookingDatepicker?.vanillaCalendar || window.HSDatepicker?.getInstance(dateRangeInput, true)?.element?.vanillaCalendar;
+    if (calendarHost?.show) {
+      calendarHost.show();
+    } else if (calendarHost?.context?.mainElement?.removeAttribute) {
+      calendarHost.context.mainElement.removeAttribute('data-vc-calendar-hidden');
+    }
     return popup;
-  }
-
-  function openBookingDatepicker() {
-    if (!datepickerPopover) {
-      return;
-    }
-
-    datepickerPopover.hidden = false;
-    datepickerPopover.classList.add('is-open');
-    datepickerPopover.setAttribute('aria-hidden', 'false');
-    bookingDatepickerOpen = true;
-    [0, 40, 120, 240].forEach((delay) => {
-      window.setTimeout(() => {
-        mountDatepickerIntoPopover();
-        positionBookingDatepicker();
-        startDatepickerValueSync();
-      }, delay);
-    });
-  }
-
-  function closeBookingDatepicker() {
-    if (!datepickerPopover) {
-      return;
-    }
-
-    datepickerPopover.classList.remove('is-open');
-    datepickerPopover.hidden = true;
-    datepickerPopover.setAttribute('aria-hidden', 'true');
-    bookingDatepickerOpen = false;
-    if (datepickerSyncTimer) {
-      window.clearInterval(datepickerSyncTimer);
-      datepickerSyncTimer = null;
-    }
-  }
-
-  function positionBookingDatepicker() {
-    if (!dateRangeInput || !bookingDatepickerOpen) {
-      return;
-    }
-
-    const popup = mountDatepickerIntoPopover();
-    if (!popup) {
-      return;
-    }
   }
 
   function scheduleDatepickerPositionUpdate() {
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        positionBookingDatepicker();
+        showDatepickerInline();
       });
     });
   }
 
-  function startDatepickerValueSync() {
-    if (!dateRangeInput) {
-      return;
-    }
-    if (datepickerSyncTimer) {
-      window.clearInterval(datepickerSyncTimer);
-    }
-    datepickerSyncTimer = window.setInterval(async () => {
-      const popup = mountDatepickerIntoPopover() || document.querySelector('.vc');
-      if (!bookingDatepickerOpen || !popup || popup.hasAttribute('data-vc-calendar-hidden')) {
-        window.clearInterval(datepickerSyncTimer);
-        datepickerSyncTimer = null;
-        return;
-      }
-
-      const extractedDates = extractDatesFromRangeValue(dateRangeInput.value);
-      if (extractedDates.join('|') !== getCurrentSelectedDates().join('|')) {
-        await applyDateSelection(extractedDates);
-      }
-      positionBookingDatepicker();
-    }, 120);
-  }
-
   function getDatepickerConfig(selectedDates = []) {
     return {
-      type: 'multiple',
       applyUtilityClasses: false,
       selectionDatesMode: 'multiple-ranged',
+      mode: 'custom-select',
       inputModeOptions: {
         itemsSeparator: ' / ',
       },
@@ -533,7 +507,6 @@ function initBookingModal() {
     }
 
     setSelectedDates(checkIn, checkOut, 'Dates selected. Continue to review the price.');
-    closeBookingDatepicker();
     if (currentStep >= 3) {
       await loadPricing(true);
     }
@@ -557,13 +530,17 @@ function initBookingModal() {
       await applyDateSelection(selectedDates);
     };
     bookingDatepicker.on('change', datepickerChangeHandler);
+    [0, 40, 120].forEach((delay) => {
+      window.setTimeout(() => {
+        showDatepickerInline();
+      }, delay);
+    });
     scheduleDatepickerPositionUpdate();
   }
 
   function clearBookingDates(message = 'Dates cleared. Please select new dates.') {
     clearSelectedDates(message);
     initBookingDatepicker();
-    closeBookingDatepicker();
   }
 
   async function loadPricing(force = false) {
@@ -620,20 +597,14 @@ function initBookingModal() {
     if (currentStep === 5) {
       resetFlow();
     }
-    closeBookingDatepicker();
     initBookingDatepicker();
     fetchAvailability();
   }
 
   function closeModal() {
-    closeBookingDatepicker();
     modal.classList.add('pointer-events-none', 'opacity-0');
     modal.classList.remove('opacity-100');
     lockPageScroll(false);
-    if (datepickerSyncTimer) {
-      window.clearInterval(datepickerSyncTimer);
-      datepickerSyncTimer = null;
-    }
     if (currentStep === 5) {
       window.setTimeout(() => {
         resetFlow();
@@ -679,10 +650,8 @@ function initBookingModal() {
     if (currentStep === 2) {
       requestAnimationFrame(() => {
         initBookingDatepicker();
-        closeBookingDatepicker();
+        showDatepickerInline();
       });
-    } else {
-      closeBookingDatepicker();
     }
   }
 
@@ -812,7 +781,6 @@ function initBookingModal() {
     submitButton.disabled = false;
     submitButton.textContent = 'Submit request';
     destroyDatepicker();
-    closeBookingDatepicker();
     updateProgress();
   }
 
@@ -852,12 +820,6 @@ function initBookingModal() {
     });
   }
   if (dateRangeInput) {
-    const handleDateRangeTrigger = (event) => {
-      event.stopPropagation();
-      openBookingDatepicker();
-    };
-    dateRangeInput.addEventListener('pointerdown', handleDateRangeTrigger);
-    dateRangeInput.addEventListener('click', handleDateRangeTrigger);
     const syncDatesFromPickerEvent = async (event) => {
       const selectedDates = event?.detail?.selectedDates?.length
         ? event.detail.selectedDates
@@ -869,64 +831,12 @@ function initBookingModal() {
   }
 
   content.addEventListener('scroll', () => {
-    positionBookingDatepicker();
+    showDatepickerInline();
   }, { passive: true });
   window.addEventListener('resize', () => {
     scheduleDatepickerPositionUpdate();
   });
   document.addEventListener('click', (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-
-    if (target.closest('#bookingDateRange')) {
-      openBookingDatepicker();
-      return;
-    }
-
-    if (!bookingDatepickerOpen || !datepickerWrapper) {
-      return;
-    }
-
-    if (datepickerWrapper.contains(target) || target.closest('.vc')) {
-      return;
-    }
-
-    if (!datepickerWrapper.contains(target)) {
-      closeBookingDatepicker();
-    }
-  });
-  document.addEventListener('click', (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const dateButton = target.closest('[data-vc-date-btn]');
-    const dateCell = target.closest('[data-vc-date]');
-    const clickedDate = dateCell?.getAttribute('data-vc-date');
-    const isDisabled = Boolean(
-      dateButton && (
-        dateButton.hasAttribute('disabled')
-        || dateButton.getAttribute('aria-disabled') === 'true'
-        || dateCell?.hasAttribute('data-vc-date-disabled')
-      ),
-    );
-
-    if (!dateButton || !clickedDate || isDisabled) {
-      return;
-    }
-
-    window.setTimeout(async () => {
-      if (!selectedCheckIn || selectedCheckOut || clickedDate <= selectedCheckIn) {
-        setSelectedDates(clickedDate, null, 'Check-in selected. Choose your check-out date.');
-      } else {
-        await applyDateSelection([selectedCheckIn, clickedDate]);
-      }
-      positionBookingDatepicker();
-    }, 0);
-  });
-
   backButton.addEventListener('click', () => {
     if (currentStep > 1 && currentStep < 5) {
       currentStep -= 1;
@@ -942,10 +852,6 @@ function initBookingModal() {
   });
 
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && bookingDatepickerOpen) {
-      closeBookingDatepicker();
-      return;
-    }
     if (event.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
       closeModal();
     }
@@ -1007,6 +913,7 @@ function initBookingModal() {
 
   updateDateDisplays();
   updateDateRangeValue();
+  updateSelectedDatesSummary();
   resetPricingSummary();
   clearDatesError();
   updatePaymentCards();
