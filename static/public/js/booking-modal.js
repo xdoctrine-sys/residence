@@ -595,6 +595,24 @@ function initBookingModal() {
     }
   }
 
+  async function parseJsonResponse(response) {
+    const rawText = await response.text();
+    if (!rawText) {
+      return {};
+    }
+
+    try {
+      return JSON.parse(rawText);
+    } catch (error) {
+      return {
+        success: false,
+        errors: {
+          __all__: [`Unexpected server response (${response.status}).`],
+        },
+      };
+    }
+  }
+
   function openModal() {
     modal.classList.remove('pointer-events-none', 'opacity-0');
     modal.classList.add('opacity-100');
@@ -951,33 +969,39 @@ function initBookingModal() {
     submitButton.disabled = true;
     submitButton.textContent = 'Sending...';
     result.textContent = '';
+    try {
+      const csrfToken = typeof getCsrfToken === 'function' ? getCsrfToken() : '';
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken,
+          'Accept': 'application/json',
+        },
+        body: new FormData(form),
+      });
+      const data = await parseJsonResponse(response);
+      if (response.ok && data.success) {
+        renderSuccess(data);
+        currentStep = 5;
+        updateProgress();
+        await fetchAvailability();
+        return;
+      }
 
-    const csrfToken = typeof getCsrfToken === 'function' ? getCsrfToken() : '';
-    const response = await fetch(form.action, {
-      method: 'POST',
-      headers: { 'X-CSRFToken': csrfToken },
-      body: new FormData(form),
-    });
-    const data = await response.json();
-    if (response.ok && data.success) {
-      submitPending = false;
-      submitButton.disabled = false;
-      submitButton.textContent = 'Submit request';
-      renderSuccess(data);
-      currentStep = 5;
-      updateProgress();
-      await fetchAvailability();
-    } else {
-      submitPending = false;
-      submitButton.disabled = false;
-      submitButton.textContent = 'Submit request';
       const messages = [];
       Object.values(data.errors || {}).forEach((items) => {
-        items.forEach((item) => {
-          messages.push(item.message || item);
+        const entries = Array.isArray(items) ? items : [items];
+        entries.forEach((item) => {
+          messages.push(item?.message || item);
         });
       });
-      result.textContent = messages[0] || 'Unable to submit booking. Please review the form.';
+      result.textContent = messages[0] || data.message || 'Unable to submit booking. Please review the form.';
+    } catch (error) {
+      result.textContent = error?.message || 'Unable to submit booking right now. Please try again.';
+    } finally {
+      submitPending = false;
+      submitButton.disabled = false;
+      submitButton.textContent = 'Submit request';
     }
   });
 
