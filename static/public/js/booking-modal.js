@@ -836,7 +836,6 @@ function initBookingModal() {
   window.addEventListener('resize', () => {
     scheduleDatepickerPositionUpdate();
   });
-  document.addEventListener('click', (event) => {
   backButton.addEventListener('click', () => {
     if (currentStep > 1 && currentStep < 5) {
       currentStep -= 1;
