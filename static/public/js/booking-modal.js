@@ -25,7 +25,6 @@ function initBookingModal() {
   const backButton = document.getElementById('booking-back-button');
   const nextButton = document.getElementById('booking-next-button');
   const submitButton = document.getElementById('booking-submit-button');
-  const stayError = document.getElementById('booking-stay-error');
   const clearDatesButton = document.getElementById('clearBookingDatesBtn');
   const inlineCalendar = document.getElementById('bookingInlineCalendar');
   const datesError = document.getElementById('bookingDatesError');
@@ -59,11 +58,10 @@ function initBookingModal() {
   let calendarYear = today.getFullYear();
 
   const stepMeta = {
-    1: { title: 'Tell us about your stay', mobile: 'Step 1 of 4', short: 'Stay', progress: 25 },
-    2: { title: 'Choose your dates', mobile: 'Step 2 of 4', short: 'Dates', progress: 50 },
-    3: { title: 'Review your price', mobile: 'Step 3 of 4', short: 'Price', progress: 75 },
-    4: { title: 'Your contact details', mobile: 'Step 4 of 4', short: 'Contact', progress: 100 },
-    5: { title: 'Request sent', mobile: 'Request sent', short: 'Done', progress: 100 }
+    1: { title: 'Choose your dates', mobile: 'Step 1 of 3', short: 'Dates', progress: 33.333 },
+    2: { title: 'Review your price', mobile: 'Step 2 of 3', short: 'Price', progress: 66.666 },
+    3: { title: 'Your contact details', mobile: 'Step 3 of 3', short: 'Contact', progress: 100 },
+    4: { title: 'Request sent', mobile: 'Request sent', short: 'Done', progress: 100 },
   };
 
   function lockPageScroll(isLocked) {
@@ -584,7 +582,7 @@ function initBookingModal() {
     modal.classList.remove('pointer-events-none', 'opacity-0');
     modal.classList.add('opacity-100');
     lockPageScroll(true);
-    if (currentStep === 5) {
+    if (currentStep === 4) {
       resetFlow();
     }
     syncCalendarCursorToSelection();
@@ -596,7 +594,7 @@ function initBookingModal() {
     modal.classList.add('pointer-events-none', 'opacity-0');
     modal.classList.remove('opacity-100');
     lockPageScroll(false);
-    if (currentStep === 5) {
+    if (currentStep === 4) {
       window.setTimeout(() => {
         resetFlow();
       }, 200);
@@ -638,13 +636,13 @@ function initBookingModal() {
       node.classList.toggle('opacity-100', true);
     });
 
-    backButton.classList.toggle('invisible', currentStep === 1 || currentStep === 5);
-    nextButton.classList.toggle('hidden', currentStep >= 4);
-    submitButton.classList.toggle('hidden', currentStep !== 4);
-    footer.classList.toggle('hidden', currentStep === 5);
+    backButton.classList.toggle('invisible', currentStep === 1 || currentStep === 4);
+    nextButton.classList.toggle('hidden', currentStep >= 3);
+    submitButton.classList.toggle('hidden', currentStep !== 3);
+    footer.classList.toggle('hidden', currentStep === 4);
     content.scrollTop = 0;
 
-    if (currentStep === 2) {
+    if (currentStep === 1) {
       requestAnimationFrame(() => {
         syncCalendarCursorToSelection();
         renderInlineBookingCalendar();
@@ -654,30 +652,13 @@ function initBookingModal() {
 
   function validateStep(stepNumber) {
     syncStayCounts();
-    stayError.textContent = '';
     priceError.textContent = '';
 
     if (stepNumber === 1) {
-      if (Number(roomsInput.value) < 1) {
-        stayError.textContent = 'Please select at least 1 room.';
-        return false;
-      }
-      if (Number(roomsInput.value) > totalRooms) {
-        stayError.textContent = `You can request up to ${totalRooms} rooms.`;
-        return false;
-      }
-      if (Number(guestsInput.value) < 1) {
-        stayError.textContent = 'Please select at least 1 guest.';
-        return false;
-      }
-      return true;
-    }
-
-    if (stepNumber === 2) {
       return validateDatesStep();
     }
 
-    if (stepNumber === 3) {
+    if (stepNumber === 2) {
       if (!pricingState) {
         priceError.textContent = 'Please load the booking price before continuing.';
         return false;
@@ -685,7 +666,7 @@ function initBookingModal() {
       return true;
     }
 
-    if (stepNumber === 4) {
+    if (stepNumber === 3) {
       const requiredFields = [fullNameInput, phoneInput];
       const areFieldsValid = requiredFields.every((field) => field.reportValidity());
       return areFieldsValid && Boolean(getSelectedPaymentMethod());
@@ -695,7 +676,7 @@ function initBookingModal() {
   }
 
   async function goToStep(stepNumber) {
-    if (stepNumber === 3) {
+    if (stepNumber === 2) {
       const loaded = await loadPricing(true);
       if (!loaded) {
         return;
@@ -711,7 +692,6 @@ function initBookingModal() {
     roomsInput.value = '1';
     guestsInput.value = '1';
     result.textContent = '';
-    stayError.textContent = '';
     selectedCheckIn = null;
     selectedCheckOut = null;
     clearDatesError();
@@ -741,32 +721,6 @@ function initBookingModal() {
 
   modal.querySelectorAll('[data-booking-close]').forEach((element) => {
     element.addEventListener('click', closeModal);
-  });
-
-  document.querySelectorAll('[data-stepper-button]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const targetName = button.dataset.stepperTarget;
-      const delta = Number(button.dataset.stepperDelta || 0);
-      const target = form.querySelector(`[name="${targetName}"]`);
-      if (!target) {
-        return;
-      }
-
-      const maxValue = targetName === 'rooms_count' ? totalRooms : null;
-      target.value = String(clampValue(Number(target.value || 0) + delta, 1, maxValue));
-
-      if (targetName === 'rooms_count') {
-        await fetchAvailability();
-      }
-    });
-  });
-
-  roomsInput.addEventListener('input', async () => {
-    await fetchAvailability();
-  });
-
-  guestsInput.addEventListener('input', () => {
-    syncStayCounts();
   });
 
   paymentMethodInputs.forEach((input) => {
@@ -799,16 +753,16 @@ function initBookingModal() {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (submitPending || currentStep !== 4) {
+    if (submitPending || currentStep !== 3) {
       return;
     }
-    if (!validateStep(4)) {
+    if (!validateStep(3)) {
       return;
     }
 
     const priceLoaded = await loadPricing(true);
     if (!priceLoaded) {
-      await goToStep(3);
+      await goToStep(2);
       return;
     }
 
@@ -830,7 +784,7 @@ function initBookingModal() {
       const data = await parseJsonResponse(response);
       if (response.ok && data.success) {
         renderSuccess(data);
-        currentStep = 5;
+        currentStep = 4;
         updateProgress();
         await fetchAvailability();
         return;
