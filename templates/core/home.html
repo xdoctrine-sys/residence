@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<main class="relative h-[100dvh] overflow-hidden">
+<main data-hero-slider class="relative h-[100dvh] overflow-hidden">
   <div class="absolute inset-0">
     {% if slides %}
       {% for slide in slides %}
@@ -45,9 +45,30 @@
 
     <div class="mt-auto max-w-2xl pb-10">
       {% if slides|length > 1 %}
-        <div class="mb-6 flex gap-2">
+        <div class="mb-6 flex gap-3 overflow-x-auto pb-2 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {% for slide in slides %}
-            <button class="hero-dot h-2.5 w-8 rounded-full {% if forloop.first %}bg-limeglow{% else %}bg-white/20{% endif %}" data-dot-index="{{ forloop.counter0 }}"></button>
+            <button
+              type="button"
+              class="hero-dot group relative h-16 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-white/10 transition md:h-20 md:w-24 {% if forloop.first %}ring-2 ring-limeglow ring-offset-2 ring-offset-transparent{% else %}opacity-70{% endif %}"
+              data-dot-index="{{ forloop.counter0 }}"
+              aria-label="Show slide {{ forloop.counter }}"
+            >
+              {% if slide.image %}
+                <img
+                  src="{{ slide.image.url }}"
+                  alt="{{ slide.title|default:site_settings.residence_name }}"
+                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  loading="lazy"
+                >
+              {% else %}
+                <div class="flex h-full w-full items-center justify-center bg-[linear-gradient(180deg,rgba(10,16,29,.82),rgba(15,26,42,.96))] text-center">
+                  <span class="px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                    {% if slide.video_file or slide.video_url %}Video{% else %}Slide{% endif %}
+                  </span>
+                </div>
+              {% endif %}
+              <div class="absolute inset-0 bg-black/20 transition group-hover:bg-black/5"></div>
+            </button>
           {% endfor %}
         </div>
       {% endif %}
