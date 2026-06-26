@@ -4,7 +4,8 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'vendor/vanilla-calendar-pro/index.css' %}?v=20260624-inline-custom1">
-  <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260624-inline-custom1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25/build/css/intlTelInput.css">
+  <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260626-phone-library1">
 {% endblock %}
 
 {% block content %}
@@ -94,5 +95,6 @@
   <script src="{% static 'vendor/lodash/lodash.min.js' %}"></script>
   <script src="{% static 'vendor/vanilla-calendar-pro/index.js' %}"></script>
   <script src="{% static 'vendor/preline/preline.js' %}"></script>
-  <script src="{% static 'public/js/booking-modal.js' %}?v=20260626-phone-country-premium1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25/build/js/intlTelInput.min.js" defer></script>
+  <script src="{% static 'public/js/booking-modal.js' %}?v=20260626-phone-library1" defer></script>
 {% endblock %}
