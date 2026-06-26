@@ -201,28 +201,41 @@ body.booking-modal-open {
 .booking-phone-field .iti {
   display: block;
   width: 100%;
+  --iti-border-color: var(--booking-border);
+  --iti-dropdown-bg: var(--booking-surface);
+  --iti-hover-color: rgba(255, 255, 255, 0.06);
+  --iti-dialcode-color: rgba(255, 255, 255, 0.55);
+  --iti-search-icon-color: rgba(255, 255, 255, 0.45);
+  --iti-arrow-color: rgba(255, 255, 255, 0.62);
+  --iti-spacer-horizontal: 10px;
+  --iti-arrow-padding: 8px;
 }
 
 .booking-phone-field .iti__tel-input {
   width: 100%;
-  min-height: var(--booking-input-height);
+  min-height: 54px;
   border: 1px solid var(--booking-border);
-  background: var(--booking-card);
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.98), rgba(12, 19, 33, 0.98));
   color: var(--booking-text);
-  border-radius: calc(var(--booking-radius) - 2px);
-  padding-top: 10px;
-  padding-bottom: 10px;
-  padding-right: 14px;
+  border-radius: 22px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-right: 18px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .booking-phone-field .iti__tel-input:focus {
   outline: none;
   border-color: var(--booking-accent);
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.08);
 }
 
 .booking-phone-field .iti--allow-dropdown .iti__tel-input,
 .booking-phone-field .iti--separate-dial-code .iti__tel-input {
-  padding-left: 120px;
+  padding-left: 136px;
 }
 
 .booking-phone-field .iti__country-container {
@@ -231,8 +244,8 @@ body.booking-modal-open {
 
 .booking-phone-field .iti__selected-country {
   height: 100%;
-  padding: 0 12px 0 14px;
-  border-radius: calc(var(--booking-radius) - 2px);
+  padding: 0 10px 0 12px;
+  border-radius: 22px;
   color: var(--booking-text);
   background: transparent;
 }
@@ -242,40 +255,110 @@ body.booking-modal-open {
   background: rgba(255, 255, 255, 0.04);
 }
 
+.booking-phone-field .iti__selected-country-primary {
+  gap: 10px;
+  padding: 0 8px 0 10px;
+}
+
+.booking-phone-field .iti__flag {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 .booking-phone-field .iti__selected-dial-code,
 .booking-phone-field .iti__arrow {
   color: rgba(255, 255, 255, 0.62);
 }
 
-.booking-phone-field .iti__country-list {
-  width: min(360px, calc(100vw - 40px));
-  max-height: 280px;
+.booking-phone-field .iti__selected-dial-code {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.booking-phone-field .iti__dropdown-content {
+  width: min(320px, calc(100vw - 40px));
+  overflow: hidden;
   border: 1px solid var(--booking-border);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--booking-surface);
-  color: var(--booking-text);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
+.booking-phone-field .iti__country-list {
+  width: 100%;
+  max-height: 236px;
+  background: transparent;
+  color: var(--booking-text);
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.booking-phone-field .iti__search-input-wrapper {
+  padding: 8px;
+  background: var(--booking-surface);
+}
+
 .booking-phone-field .iti__search-input {
-  width: calc(100% - 16px);
-  margin: 8px;
+  width: 100%;
+  margin: 0;
   border: 1px solid var(--booking-border);
-  border-radius: 16px;
+  min-height: 44px;
+  border-radius: 14px;
   background: var(--booking-card);
   color: var(--booking-text);
+  box-shadow: none;
+  font-size: 15px;
+}
+
+.booking-phone-field .iti__search-input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.booking-phone-field .iti__search-clear {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.booking-phone-field .iti__search-clear:hover,
+.booking-phone-field .iti__search-clear:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.booking-phone-field .iti__search-input + .iti__country-list {
+  border-top: 1px solid var(--booking-border);
 }
 
 .booking-phone-field .iti__country {
-  padding: 10px 12px;
+  padding: 9px 12px;
+  gap: 10px;
+  font-size: 15px;
 }
 
 .booking-phone-field .iti__country.iti__highlight {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.booking-phone-field .iti__country.iti__selected {
+  background: rgba(255, 255, 255, 0.09);
+}
+
 .booking-phone-field .iti__dial-code {
   color: rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+}
+
+.booking-phone-field .iti__country-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.booking-phone-field .iti__country-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.booking-phone-field .iti__country-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  background-clip: padding-box;
 }
 
 .booking-payment-card {
@@ -472,11 +555,46 @@ body.booking-modal-open {
 
   .booking-phone-field .iti--allow-dropdown .iti__tel-input,
   .booking-phone-field .iti--separate-dial-code .iti__tel-input {
-    padding-left: 112px;
+    min-height: 50px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    padding-left: 118px;
+    padding-right: 16px;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+
+  .booking-phone-field .iti__dropdown-content {
+    width: min(300px, calc(100vw - 32px));
   }
 
   .booking-phone-field .iti__country-list {
-    width: min(320px, calc(100vw - 32px));
+    width: 100%;
+    max-height: 220px;
+  }
+
+  .booking-phone-field .iti__selected-country {
+    padding: 0 8px 0 10px;
+    border-radius: 20px;
+  }
+
+  .booking-phone-field .iti__selected-country-primary {
+    gap: 8px;
+    padding: 0 6px 0 8px;
+  }
+
+  .booking-phone-field .iti__selected-dial-code {
+    font-size: 14px;
+  }
+
+  .booking-phone-field .iti__search-input {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .booking-phone-field .iti__country {
+    padding: 8px 10px;
+    font-size: 14px;
   }
 
   .booking-dates-panel {
