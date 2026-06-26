@@ -9,6 +9,16 @@ function initBookingModal() {
   const guestsInput = form.querySelector('[name="guests_count"]');
   const fullNameInput = form.querySelector('[name="full_name"]');
   const phoneInput = form.querySelector('[name="phone"]');
+  const phoneCountryCodeInput = document.getElementById('booking-phone-country-code');
+  const phoneCountryButton = document.getElementById('booking-phone-country-button');
+  const phoneCountryPanel = document.getElementById('booking-phone-country-panel');
+  const phoneCountrySearchInput = document.getElementById('booking-phone-country-search');
+  const phoneCountryResults = document.getElementById('booking-phone-country-results');
+  const phoneCountryFlag = document.getElementById('booking-phone-country-flag');
+  const phoneCountryName = document.getElementById('booking-phone-country-name');
+  const phoneCountryDial = document.getElementById('booking-phone-country-dial');
+  const phoneCountryHint = document.getElementById('booking-phone-country-hint');
+  const phoneNumberInput = document.getElementById('booking-phone-number');
   const paymentMethodInputs = Array.from(form.querySelectorAll('[name="payment_method"]'));
   const paymentCards = Array.from(form.querySelectorAll('[data-payment-card]'));
   const totalRooms = Number(modal.dataset.totalRooms || 1);
@@ -43,12 +53,37 @@ function initBookingModal() {
   const successTotal = document.getElementById('booking-success-total');
   const successPayment = document.getElementById('booking-success-payment');
   const successPaymentNote = document.getElementById('booking-success-payment-note');
+  const phoneCountries = [
+    { code: 'MA', name: 'Maroc', flag: '🇲🇦', dial: '+212', search: 'maroc morocco المغرب' },
+    { code: 'FR', name: 'France', flag: '🇫🇷', dial: '+33', search: 'france francais french' },
+    { code: 'BE', name: 'Belgique', flag: '🇧🇪', dial: '+32', search: 'belgique belgium belge' },
+    { code: 'CH', name: 'Suisse', flag: '🇨🇭', dial: '+41', search: 'suisse switzerland swiss' },
+    { code: 'ES', name: 'Espagne', flag: '🇪🇸', dial: '+34', search: 'espagne spain espana' },
+    { code: 'IT', name: 'Italie', flag: '🇮🇹', dial: '+39', search: 'italie italy italia' },
+    { code: 'DE', name: 'Allemagne', flag: '🇩🇪', dial: '+49', search: 'allemagne germany deutschland' },
+    { code: 'NL', name: 'Pays-Bas', flag: '🇳🇱', dial: '+31', search: 'pays bas netherlands holland' },
+    { code: 'GB', name: 'Royaume-Uni', flag: '🇬🇧', dial: '+44', search: 'uk united kingdom angleterre britain' },
+    { code: 'PT', name: 'Portugal', flag: '🇵🇹', dial: '+351', search: 'portugal portugues' },
+    { code: 'US', name: 'Etats-Unis', flag: '🇺🇸', dial: '+1', search: 'usa us united states amerique america' },
+    { code: 'CA', name: 'Canada', flag: '🇨🇦', dial: '+1', search: 'canada canadian' },
+    { code: 'TR', name: 'Turquie', flag: '🇹🇷', dial: '+90', search: 'turquie turkey turkiye' },
+    { code: 'AE', name: 'Emirats arabes unis', flag: '🇦🇪', dial: '+971', search: 'uae emirats dubai abu dhabi' },
+    { code: 'SA', name: 'Arabie saoudite', flag: '🇸🇦', dial: '+966', search: 'arabie saudi saudi arabia ksa' },
+    { code: 'QA', name: 'Qatar', flag: '🇶🇦', dial: '+974', search: 'qatar doha' },
+    { code: 'KW', name: 'Koweit', flag: '🇰🇼', dial: '+965', search: 'koweit kuwait' },
+    { code: 'DZ', name: 'Algerie', flag: '🇩🇿', dial: '+213', search: 'algerie algeria dz' },
+    { code: 'TN', name: 'Tunisie', flag: '🇹🇳', dial: '+216', search: 'tunisie tunisia tn' },
+    { code: 'EG', name: 'Egypte', flag: '🇪🇬', dial: '+20', search: 'egypte egypt cairo' },
+    { code: 'SN', name: 'Senegal', flag: '🇸🇳', dial: '+221', search: 'senegal dakar' },
+    { code: 'CI', name: 'Cote d Ivoire', flag: '🇨🇮', dial: '+225', search: 'cote ivoire ivory coast abidjan' },
+  ];
 
   let blockedRanges = [];
   let unavailableDates = new Set();
   let currentStep = 1;
   let pricingState = null;
   let submitPending = false;
+  let selectedPhoneCountry = null;
   let selectedCheckIn = checkInInput?.value || null;
   let selectedCheckOut = checkOutInput?.value || null;
 
@@ -96,6 +131,236 @@ function initBookingModal() {
 
   function getPaymentMethodLabel(value) {
     return value === 'online' ? 'Online payment' : 'Cash payment';
+  }
+
+  function getPhoneCountryByCode(code) {
+    return phoneCountries.find((country) => country.code === code) || phoneCountries[0];
+  }
+
+  function extractRegionFromLocale(locale) {
+    const match = String(locale || '').match(/[-_]([A-Za-z]{2})\b/);
+    return match ? match[1].toUpperCase() : '';
+  }
+
+  function detectPhoneCountryCode() {
+    const localeCandidates = [
+      ...(Array.isArray(navigator.languages) ? navigator.languages : []),
+      navigator.language,
+      document.documentElement?.lang,
+    ];
+
+    for (const locale of localeCandidates) {
+      const region = extractRegionFromLocale(locale);
+      if (region && phoneCountries.some((country) => country.code === region)) {
+        return region;
+      }
+    }
+
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const timeZoneMap = {
+      'Africa/Casablanca': 'MA',
+      'Europe/Paris': 'FR',
+      'Europe/Madrid': 'ES',
+      'Europe/Brussels': 'BE',
+      'Europe/London': 'GB',
+      'Europe/Rome': 'IT',
+      'Europe/Berlin': 'DE',
+      'Europe/Amsterdam': 'NL',
+      'Europe/Lisbon': 'PT',
+      'Europe/Zurich': 'CH',
+      'Africa/Algiers': 'DZ',
+      'Africa/Tunis': 'TN',
+      'Africa/Cairo': 'EG',
+      'Europe/Istanbul': 'TR',
+      'Asia/Dubai': 'AE',
+      'Asia/Riyadh': 'SA',
+      'America/Toronto': 'CA',
+      'America/New_York': 'US',
+    };
+
+    return timeZoneMap[timeZone] || 'MA';
+  }
+
+  function normalizePhoneNumber(value) {
+    return String(value || '')
+      .replace(/\D/g, '')
+      .replace(/^0+/, '');
+  }
+
+  function updatePhoneCountryUI(country, source = 'manual') {
+    if (!country) {
+      return;
+    }
+
+    if (phoneCountryCodeInput) {
+      phoneCountryCodeInput.value = country.code;
+    }
+    if (phoneCountryFlag) {
+      phoneCountryFlag.textContent = country.flag;
+    }
+    if (phoneCountryName) {
+      phoneCountryName.textContent = country.name;
+    }
+    if (phoneCountryDial) {
+      phoneCountryDial.textContent = country.dial;
+    }
+    if (phoneCountryHint) {
+      phoneCountryHint.textContent = source === 'auto'
+        ? `Pays detecte automatiquement: ${country.name}`
+        : `Indicatif selectionne: ${country.dial}`;
+    }
+  }
+
+  function getPhoneSearchTerm() {
+    return String(phoneCountrySearchInput?.value || '').trim().toLowerCase();
+  }
+
+  function getFilteredPhoneCountries(term = getPhoneSearchTerm()) {
+    if (!term) {
+      return phoneCountries;
+    }
+
+    return phoneCountries.filter((country) => {
+      const haystack = `${country.name} ${country.code} ${country.dial} ${country.search}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  }
+
+  function renderPhoneCountryResults() {
+    if (!phoneCountryResults) {
+      return;
+    }
+
+    const filteredCountries = getFilteredPhoneCountries();
+    if (!filteredCountries.length) {
+      phoneCountryResults.innerHTML = '<p class="px-3 py-4 text-sm text-white/55">Aucun pays trouve.</p>';
+      return;
+    }
+
+    phoneCountryResults.innerHTML = filteredCountries.map((country) => {
+      const isSelected = selectedPhoneCountry?.code === country.code;
+      const selectedClasses = isSelected
+        ? 'border-[var(--booking-accent)] bg-[var(--booking-card)] text-white'
+        : 'border-transparent bg-transparent text-white/80 hover:border-white/10 hover:bg-white/5';
+
+      return `
+        <button
+          type="button"
+          class="mb-1 flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-3 text-left transition ${selectedClasses}"
+          data-phone-country-option="${country.code}"
+          role="option"
+          aria-selected="${isSelected ? 'true' : 'false'}"
+        >
+          <span class="flex min-w-0 items-center gap-3">
+            <span class="text-xl leading-none">${country.flag}</span>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium">${country.name}</span>
+              <span class="block text-xs text-white/45">${country.code}</span>
+            </span>
+          </span>
+          <span class="text-sm font-medium">${country.dial}</span>
+        </button>
+      `;
+    }).join('');
+
+    phoneCountryResults.querySelectorAll('[data-phone-country-option]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const nextCountry = getPhoneCountryByCode(button.dataset.phoneCountryOption);
+        selectedPhoneCountry = nextCountry;
+        updatePhoneCountryUI(nextCountry, 'manual');
+        syncPhoneField();
+        closePhoneCountryPanel();
+      });
+    });
+  }
+
+  function openPhoneCountryPanel() {
+    if (!phoneCountryPanel || !phoneCountryButton) {
+      return;
+    }
+
+    phoneCountryPanel.classList.remove('hidden');
+    phoneCountryButton.setAttribute('aria-expanded', 'true');
+    renderPhoneCountryResults();
+    window.setTimeout(() => {
+      phoneCountrySearchInput?.focus();
+      phoneCountrySearchInput?.select();
+    }, 0);
+  }
+
+  function closePhoneCountryPanel() {
+    if (!phoneCountryPanel || !phoneCountryButton) {
+      return;
+    }
+
+    phoneCountryPanel.classList.add('hidden');
+    phoneCountryButton.setAttribute('aria-expanded', 'false');
+    if (phoneCountrySearchInput) {
+      phoneCountrySearchInput.value = '';
+    }
+    renderPhoneCountryResults();
+  }
+
+  function togglePhoneCountryPanel() {
+    if (!phoneCountryPanel) {
+      return;
+    }
+
+    if (phoneCountryPanel.classList.contains('hidden')) {
+      openPhoneCountryPanel();
+      return;
+    }
+    closePhoneCountryPanel();
+  }
+
+  function initializePhoneCountry(source = 'auto') {
+    const preferredCode = source === 'auto'
+      ? detectPhoneCountryCode()
+      : (phoneCountryCodeInput?.value || detectPhoneCountryCode());
+    selectedPhoneCountry = getPhoneCountryByCode(preferredCode);
+    updatePhoneCountryUI(selectedPhoneCountry, source);
+    renderPhoneCountryResults();
+    syncPhoneField();
+  }
+
+  function syncPhoneField() {
+    if (!phoneInput || !selectedPhoneCountry || !phoneNumberInput) {
+      return '';
+    }
+
+    const localNumber = normalizePhoneNumber(phoneNumberInput.value);
+    const fullPhone = localNumber ? `${selectedPhoneCountry.dial}${localNumber}` : '';
+    phoneInput.value = fullPhone;
+    return fullPhone;
+  }
+
+  function clearPhoneValidation() {
+    if (!phoneNumberInput) {
+      return;
+    }
+    phoneNumberInput.setCustomValidity('');
+  }
+
+  function validatePhoneField() {
+    if (!phoneNumberInput || !selectedPhoneCountry) {
+      return true;
+    }
+
+    const fullPhone = syncPhoneField();
+    const localNumber = normalizePhoneNumber(phoneNumberInput.value);
+    let errorMessage = '';
+
+    if (!localNumber) {
+      errorMessage = 'Please enter your mobile number.';
+    } else if (localNumber.length < 6) {
+      errorMessage = 'Please enter a valid mobile number.';
+    } else if (!fullPhone.startsWith(selectedPhoneCountry.dial)) {
+      errorMessage = 'Please choose a valid country code.';
+    }
+
+    phoneNumberInput.setCustomValidity(errorMessage);
+    phoneNumberInput.reportValidity();
+    return !errorMessage;
   }
 
   function updatePaymentCards() {
@@ -594,6 +859,7 @@ function initBookingModal() {
     modal.classList.add('pointer-events-none', 'opacity-0');
     modal.classList.remove('opacity-100');
     lockPageScroll(false);
+    closePhoneCountryPanel();
     if (currentStep === 4) {
       window.setTimeout(() => {
         resetFlow();
@@ -667,9 +933,9 @@ function initBookingModal() {
     }
 
     if (stepNumber === 3) {
-      const requiredFields = [fullNameInput, phoneInput];
-      const areFieldsValid = requiredFields.every((field) => field.reportValidity());
-      return areFieldsValid && Boolean(getSelectedPaymentMethod());
+      clearPhoneValidation();
+      const areFieldsValid = [fullNameInput].every((field) => field.reportValidity());
+      return areFieldsValid && validatePhoneField() && Boolean(getSelectedPaymentMethod());
     }
 
     return true;
@@ -710,6 +976,10 @@ function initBookingModal() {
     submitPending = false;
     submitButton.disabled = false;
     submitButton.textContent = 'Submit request';
+    closePhoneCountryPanel();
+    initializePhoneCountry('auto');
+    clearPhoneValidation();
+    syncPhoneField();
     syncCalendarCursorToSelection();
     renderInlineBookingCalendar();
     updateProgress();
@@ -725,6 +995,38 @@ function initBookingModal() {
 
   paymentMethodInputs.forEach((input) => {
     input.addEventListener('change', updatePaymentCards);
+  });
+
+  phoneCountryButton?.addEventListener('click', () => {
+    togglePhoneCountryPanel();
+  });
+
+  phoneCountrySearchInput?.addEventListener('input', () => {
+    renderPhoneCountryResults();
+  });
+
+  phoneNumberInput?.addEventListener('input', () => {
+    clearPhoneValidation();
+    syncPhoneField();
+  });
+
+  phoneNumberInput?.addEventListener('blur', () => {
+    const normalizedNumber = normalizePhoneNumber(phoneNumberInput.value);
+    if (normalizedNumber) {
+      phoneNumberInput.value = normalizedNumber;
+    }
+    syncPhoneField();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (
+      phoneCountryPanel
+      && !phoneCountryPanel.classList.contains('hidden')
+      && !phoneCountryPanel.contains(event.target)
+      && !phoneCountryButton?.contains(event.target)
+    ) {
+      closePhoneCountryPanel();
+    }
   });
 
   clearDatesButton?.addEventListener('click', () => {
@@ -746,6 +1048,12 @@ function initBookingModal() {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && phoneCountryPanel && !phoneCountryPanel.classList.contains('hidden')) {
+      closePhoneCountryPanel();
+      phoneCountryButton?.focus();
+      return;
+    }
+
     if (event.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
       closeModal();
     }
@@ -808,6 +1116,8 @@ function initBookingModal() {
   });
 
   syncCalendarCursorToSelection();
+  initializePhoneCountry('auto');
+  syncPhoneField();
   updateSelectedDatesUI();
   resetPricingSummary();
   clearDatesError();

@@ -131,8 +131,38 @@
             </div>
 
             <div>
-              <label for="booking-phone" class="mb-2 block text-sm font-medium text-white/80">Phone</label>
-              <input id="booking-phone" type="text" name="phone" required class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+              <label class="mb-2 block text-sm font-medium text-white/80">Phone</label>
+              <input id="booking-phone" type="hidden" name="phone" value="">
+              <div class="grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <div class="relative">
+                  <label for="booking-phone-country-button" class="mb-2 block text-xs font-medium uppercase tracking-[0.2em] text-white/45">Country</label>
+                  <input id="booking-phone-country-code" type="hidden" value="">
+                  <button id="booking-phone-country-button" type="button" aria-haspopup="listbox" aria-expanded="false" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-left text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+                    <span class="flex min-w-0 items-center gap-3">
+                      <span id="booking-phone-country-flag" class="text-xl leading-none">🇲🇦</span>
+                      <span class="min-w-0">
+                        <span id="booking-phone-country-name" class="block truncate text-sm font-medium">Maroc</span>
+                        <span id="booking-phone-country-dial" class="block text-xs text-white/45">+212</span>
+                      </span>
+                    </span>
+                    <span class="text-sm text-white/45">▼</span>
+                  </button>
+                  <div id="booking-phone-country-panel" class="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-20 hidden overflow-hidden rounded-3xl border border-[var(--booking-border)] bg-[var(--booking-surface)] shadow-2xl backdrop-blur">
+                    <div class="border-b border-[var(--booking-border)] p-3">
+                      <input id="booking-phone-country-search" type="search" autocomplete="off" placeholder="Rechercher un pays ou un indicatif" class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-3 text-sm text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+                    </div>
+                    <div id="booking-phone-country-results" class="max-h-72 overflow-y-auto p-2"></div>
+                  </div>
+                </div>
+                <div>
+                  <label for="booking-phone-number" class="mb-2 block text-xs font-medium uppercase tracking-[0.2em] text-white/45">Mobile number</label>
+                  <input id="booking-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="6 12 34 56 78" class="w-full rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-card)] px-4 py-4 text-[var(--booking-text)] outline-none transition focus:border-[var(--booking-accent)]">
+                </div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--booking-muted)]">
+                <p>Choisissez le pays puis tapez votre numero mobile sans l'indicatif.</p>
+                <span id="booking-phone-country-hint" class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/60">Auto-detection active</span>
+              </div>
             </div>
 
             <div>

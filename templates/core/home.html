@@ -73,15 +73,15 @@
         </div>
       {% endif %}
       <p class="mb-3 text-xs uppercase tracking-[0.45em] text-limeglow">{{ site_settings.hero_label }}</p>
-      <h1 class="text-5xl font-semibold leading-tight md:text-7xl">{{ site_settings.hero_title }}</h1>
+      <!-- <h1 class="text-5xl font-semibold leading-tight md:text-7xl">{{ site_settings.hero_title }}</h1> -->
       <p class="mt-5 max-w-xl text-lg text-premium">{{ site_settings.hero_subtitle }}</p>
       <div class="mt-8 flex flex-col gap-4 sm:flex-row">
         <button type="button" class="js-open-booking inline-flex items-center justify-center rounded-full bg-limeglow px-8 py-4 text-base font-semibold text-night shadow-neon">
           Book Now
         </button>
-        <a href="{% url 'core:contact' %}" class="inline-flex items-center justify-center rounded-full border border-white/15 px-8 py-4 text-base font-medium text-white/80 backdrop-blur">
+        <!-- <a href="{% url 'core:contact' %}" class="inline-flex items-center justify-center rounded-full border border-white/15 px-8 py-4 text-base font-medium text-white/80 backdrop-blur">
           Contact Us
-        </a>
+        </a> -->
       </div>
     </div>
   </div>
@@ -94,5 +94,5 @@
   <script src="{% static 'vendor/lodash/lodash.min.js' %}"></script>
   <script src="{% static 'vendor/vanilla-calendar-pro/index.js' %}"></script>
   <script src="{% static 'vendor/preline/preline.js' %}"></script>
-  <script src="{% static 'public/js/booking-modal.js' %}?v=20260624-no-step11" defer></script>
+  <script src="{% static 'public/js/booking-modal.js' %}?v=20260626-phone-country-premium1" defer></script>
 {% endblock %}
