@@ -39,6 +39,8 @@ function initHeroSlider() {
   const sliderRoot = document.querySelector('[data-hero-slider]');
   const slides = document.querySelectorAll('.js-hero-slide');
   const dots = document.querySelectorAll('.hero-dot');
+  const prevButton = sliderRoot?.querySelector('[data-hero-prev]');
+  const nextButton = sliderRoot?.querySelector('[data-hero-next]');
   if (!slides.length || !sliderRoot) return;
 
   let current = 0;
@@ -102,6 +104,14 @@ function initHeroSlider() {
 
   dots.forEach((dot) => {
     dot.addEventListener('click', () => activate(Number(dot.dataset.dotIndex)));
+  });
+
+  prevButton?.addEventListener('click', () => {
+    activate(current - 1);
+  });
+
+  nextButton?.addEventListener('click', () => {
+    activate(current + 1);
   });
 
   sliderRoot.style.touchAction = 'pan-y';
