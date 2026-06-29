@@ -6,63 +6,469 @@
   <link rel="stylesheet" href="{% static 'vendor/vanilla-calendar-pro/index.css' %}?v=20260624-inline-custom1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25/build/css/intlTelInput.css">
   <link rel="stylesheet" href="{% static 'public/css/booking-modal.css' %}?v=20260626-phone-library3">
+  <style>
+    body.gallery-open {
+      overflow: hidden;
+    }
+
+    .public-hero {
+      position: relative;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: #050816;
+    }
+
+    .hero-carousel {
+      position: relative;
+      background: #000;
+    }
+
+    .hero-slide-main {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      cursor: default;
+    }
+
+    .hero-slide[data-gallery-src] {
+      cursor: zoom-in;
+    }
+
+    .hero-slide-image,
+    .hero-slide-video,
+    .hero-slide-fallback {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-slide-fallback {
+      background: radial-gradient(circle at top, #111827, #020617 60%);
+    }
+
+    .hero-carousel-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.15), rgba(2, 6, 23, 0.92));
+    }
+
+    .public-mobile-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 40px 14px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
+      pointer-events: auto;
+    }
+
+    .public-brand {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .public-mobile-nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .public-mobile-nav a,
+    .public-mobile-nav button {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .hero-carousel-arrow {
+      position: absolute;
+      top: 50%;
+      z-index: 20;
+      width: 48px;
+      height: 48px;
+      transform: translateY(-50%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.24);
+      color: #fff;
+      font-size: 34px;
+      line-height: 1;
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-carousel-arrow.prev {
+      left: 20px;
+    }
+
+    .hero-carousel-arrow.next {
+      right: 20px;
+    }
+
+    .hero-content-shell {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      min-height: 100dvh;
+      flex-direction: column;
+      padding: 0 40px 40px;
+    }
+
+    .hero-content {
+      margin-top: auto;
+      max-width: 42rem;
+    }
+
+    .hero-thumbnails {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 0 0 8px;
+      margin: 0 0 22px;
+      scrollbar-width: none;
+    }
+
+    .hero-thumbnails::-webkit-scrollbar {
+      display: none;
+    }
+
+    .hero-thumb {
+      flex: 0 0 96px;
+      height: 64px;
+      padding: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      transition: border-color 220ms ease, opacity 220ms ease, transform 220ms ease, padding 220ms ease;
+    }
+
+    .hero-thumb:hover {
+      transform: translateY(-1px);
+    }
+
+    .hero-thumb.is-active {
+      border: 2px solid #a3f02a;
+      padding: 2px;
+      opacity: 1;
+    }
+
+    .hero-thumb-media,
+    .hero-thumb-fallback {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      object-fit: cover;
+    }
+
+    .hero-thumb-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(10, 16, 29, 0.82), rgba(15, 26, 42, 0.96));
+      color: rgba(255, 255, 255, 0.84);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .hero-eyebrow {
+      margin: 0 0 12px;
+      color: #a3e635;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+    }
+
+    .hero-description {
+      max-width: 34rem;
+      margin: 0 0 22px;
+      color: #d4d4d8;
+      font-size: 18px;
+      line-height: 1.45;
+    }
+
+    .book-now-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+      border-radius: 999px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .fullscreen-gallery {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .fullscreen-gallery[hidden] {
+      display: none !important;
+    }
+
+    .fullscreen-gallery-stage {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fullscreen-gallery-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transform-origin: center center;
+      will-change: transform;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .fullscreen-gallery-close {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      right: 16px;
+      z-index: 10001;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 28px;
+    }
+
+    .fullscreen-gallery-nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10001;
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 34px;
+    }
+
+    .fullscreen-gallery-nav.prev {
+      left: 14px;
+    }
+
+    .fullscreen-gallery-nav.next {
+      right: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .public-hero,
+      .hero-carousel,
+      .hero-slide-main {
+        width: 100vw;
+        max-width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+      }
+
+      .hero-slide-main {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        height: 58vh;
+        min-height: 430px;
+        max-height: 620px;
+        border-radius: 0 0 28px 28px;
+      }
+
+      .hero-slide-image,
+      .hero-slide-video,
+      .hero-slide-fallback {
+        width: 100%;
+        height: 58vh;
+        min-height: 430px;
+        max-height: 620px;
+        object-fit: cover;
+        border-radius: 0 0 28px 28px;
+        display: block;
+      }
+
+      .hero-carousel-overlay {
+        background: linear-gradient(180deg, rgba(2, 6, 23, 0.12), rgba(2, 6, 23, 0.42));
+      }
+
+      .public-mobile-header {
+        padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+      }
+
+      .public-brand {
+        font-size: clamp(13px, 3.8vw, 18px);
+        letter-spacing: 0.22em;
+        white-space: nowrap;
+      }
+
+      .public-mobile-nav {
+        gap: 18px;
+      }
+
+      .public-mobile-nav .book-link {
+        display: none !important;
+      }
+
+      .hero-carousel-arrow {
+        width: 52px;
+        height: 52px;
+        background: rgba(0, 0, 0, 0.32);
+      }
+
+      .hero-carousel-arrow.prev {
+        left: 18px;
+      }
+
+      .hero-carousel-arrow.next {
+        right: 18px;
+      }
+
+      .hero-content-shell {
+        min-height: auto;
+        padding: 0;
+      }
+
+      .hero-content {
+        padding: 18px 20px 24px;
+      }
+
+      .hero-thumbnails {
+        gap: 10px;
+        padding: 8px 20px;
+        margin: 12px 0 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .hero-thumb {
+        flex: 0 0 96px;
+        height: 58px;
+        padding: 3px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .hero-thumb-media,
+      .hero-thumb-fallback {
+        border-radius: 13px;
+      }
+
+      .hero-eyebrow {
+        margin-top: 18px;
+        margin-bottom: 12px;
+      }
+
+      .hero-description {
+        font-size: 20px;
+        line-height: 1.45;
+        margin-bottom: 20px;
+      }
+
+      .book-now-btn {
+        width: 100%;
+      }
+    }
+  </style>
 {% endblock %}
 
 {% block content %}
-<main data-hero-slider class="relative min-h-[100dvh] overflow-x-hidden bg-night md:h-[100dvh] md:overflow-hidden">
-  <div class="relative mx-3 mt-3 h-[70dvh] overflow-hidden rounded-[2rem] border border-white/10 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:absolute md:inset-0 md:m-0 md:h-auto md:rounded-none md:border-0 md:bg-transparent md:shadow-none">
+<main data-hero-slider class="public-hero">
+  <div class="hero-carousel hero-slide-main">
     {% if slides %}
       {% for slide in slides %}
-        <div class="js-hero-slide absolute inset-0 {% if not forloop.first %}hidden{% endif %}" data-slide-index="{{ forloop.counter0 }}">
+        <div
+          class="js-hero-slide hero-slide {% if not forloop.first %}hidden{% endif %}"
+          data-slide-index="{{ forloop.counter0 }}"
+          {% if slide.image %}
+            data-gallery-src="{{ slide.image.url }}"
+            data-gallery-alt="{{ slide.title|default:site_settings.residence_name }}"
+          {% endif %}
+        >
           {% if slide.video_file %}
-            <video class="absolute inset-0 h-full w-full object-cover" autoplay muted loop playsinline>
+            <video class="hero-slide-video" autoplay muted loop playsinline>
               <source src="{{ slide.video_file.url }}">
             </video>
           {% elif slide.video_url %}
-            <video class="absolute inset-0 h-full w-full object-cover" autoplay muted loop playsinline>
+            <video class="hero-slide-video" autoplay muted loop playsinline>
               <source src="{{ slide.video_url }}">
             </video>
           {% elif slide.image %}
-            <img src="{{ slide.image.url }}" alt="{{ slide.title|default:site_settings.residence_name }}" class="absolute inset-0 h-full w-full object-cover" loading="eager">
+            <img src="{{ slide.image.url }}" alt="{{ slide.title|default:site_settings.residence_name }}" class="hero-slide-image" loading="eager">
           {% else %}
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,#111827,#020617_60%)]"></div>
+            <div class="hero-slide-fallback"></div>
           {% endif %}
         </div>
       {% endfor %}
     {% else %}
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,#111827,#020617_60%)]"></div>
+      <div class="hero-slide-fallback"></div>
     {% endif %}
-    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,.08),rgba(2,6,23,.38))] md:bg-[linear-gradient(180deg,rgba(2,6,23,.15),rgba(2,6,23,.92))]"></div>
+    <div class="hero-carousel-overlay"></div>
 
-    {% if slides|length > 1 %}
-      <div class="pointer-events-none absolute inset-y-0 left-0 right-0 z-20 flex items-center justify-between px-3 md:px-6">
-        <button type="button" data-hero-prev aria-label="Previous slide" class="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/30 text-[2.6rem] leading-none text-white/95 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-md transition hover:bg-black/45 md:h-11 md:w-11 md:text-3xl md:shadow-none">
-          &#8249;
-        </button>
-        <button type="button" data-hero-next aria-label="Next slide" class="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/30 text-[2.6rem] leading-none text-white/95 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-md transition hover:bg-black/45 md:h-11 md:w-11 md:text-3xl md:shadow-none">
-          &#8250;
-        </button>
-      </div>
-    {% endif %}
-  </div>
-
-  <div class="relative z-10 flex min-h-[calc(30dvh-0.75rem)] flex-col px-4 pb-8 pt-5 md:h-[100dvh] md:px-10 md:pb-0 md:pt-6">
-    <header class="flex items-center justify-between px-1 md:px-0">
-      <a href="/" class="text-sm font-semibold tracking-[0.35em] text-white/90">{{ site_settings.residence_name }}</a>
-      <nav class="flex items-center gap-4 text-sm text-white/70">
-        <button type="button" class="js-open-booking">Book</button>
+    <header class="public-mobile-header">
+      <a href="/" class="public-brand">{{ site_settings.residence_name }}</a>
+      <nav class="public-mobile-nav">
+        <button type="button" class="book-link js-open-booking">Book</button>
         <a href="{% url 'core:contact' %}">Contact</a>
       </nav>
     </header>
 
-    <div class="mt-5 max-w-2xl md:mt-auto md:pb-10">
+    {% if slides|length > 1 %}
+        <button type="button" data-hero-prev aria-label="Previous slide" class="hero-carousel-arrow prev">
+          &#8249;
+        </button>
+        <button type="button" data-hero-next aria-label="Next slide" class="hero-carousel-arrow next">
+          &#8250;
+        </button>
+    {% endif %}
+  </div>
+
+  <div class="hero-content-shell">
+    <div class="hero-content">
       {% if slides|length > 1 %}
-        <div class="mb-5 overflow-hidden rounded-[1.7rem] border border-white/10 bg-white/[0.04] p-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] backdrop-blur-sm md:mb-6 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-0">
-          <div class="flex gap-3 overflow-x-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div class="hero-thumbnails">
           {% for slide in slides %}
             <button
               type="button"
-              class="hero-dot group relative h-16 w-28 shrink-0 overflow-hidden rounded-[1.15rem] border border-white/10 bg-white/10 transition duration-300 md:h-20 md:w-24 md:rounded-2xl {% if forloop.first %}ring-2 ring-limeglow ring-offset-2 ring-offset-transparent{% else %}opacity-70{% endif %}"
+              class="hero-dot hero-thumb {% if forloop.first %}is-active{% else %}opacity-70{% endif %}"
               data-dot-index="{{ forloop.counter0 }}"
               aria-label="Show slide {{ forloop.counter }}"
             >
@@ -70,36 +476,36 @@
                 <img
                   src="{{ slide.image.url }}"
                   alt="{{ slide.title|default:site_settings.residence_name }}"
-                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  class="hero-thumb-media"
                   loading="lazy"
                 >
               {% else %}
-                <div class="flex h-full w-full items-center justify-center bg-[linear-gradient(180deg,rgba(10,16,29,.82),rgba(15,26,42,.96))] text-center">
-                  <span class="px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
-                    {% if slide.video_file or slide.video_url %}Video{% else %}Slide{% endif %}
-                  </span>
-                </div>
+                <div class="hero-thumb-fallback">{% if slide.video_file or slide.video_url %}Video{% else %}Slide{% endif %}</div>
               {% endif %}
-              <div class="absolute inset-0 bg-black/20 transition group-hover:bg-black/5"></div>
             </button>
           {% endfor %}
-          </div>
         </div>
       {% endif %}
-      <p class="mb-2 text-[11px] uppercase tracking-[0.4em] text-limeglow md:mb-3 md:text-xs md:tracking-[0.45em]">{{ site_settings.hero_label }}</p>
+      <p class="hero-eyebrow">{{ site_settings.hero_label }}</p>
       <!-- <h1 class="text-5xl font-semibold leading-tight md:text-7xl">{{ site_settings.hero_title }}</h1> -->
-      <p class="mt-3 max-w-[34rem] text-[15px] leading-7 text-premium md:mt-5 md:max-w-xl md:text-lg">{{ site_settings.hero_subtitle }}</p>
-      <div class="mt-5 flex flex-col gap-3 sm:flex-row md:mt-8 md:gap-4">
-        <button type="button" class="js-open-booking inline-flex w-full items-center justify-center rounded-full bg-limeglow px-8 py-4 text-base font-semibold text-night shadow-neon sm:w-auto">
+      <p class="hero-description">{{ site_settings.hero_subtitle }}</p>
+      <div class="flex flex-col gap-3 sm:flex-row md:gap-4">
+        <button type="button" class="book-now-btn js-open-booking rounded-full bg-limeglow px-8 py-4 text-night shadow-neon sm:w-auto">
           Book Now
         </button>
-        <!-- <a href="{% url 'core:contact' %}" class="inline-flex items-center justify-center rounded-full border border-white/15 px-8 py-4 text-base font-medium text-white/80 backdrop-blur">
-          Contact Us
-        </a> -->
       </div>
     </div>
   </div>
 </main>
+
+<div id="fullscreenGallery" class="fullscreen-gallery" hidden>
+  <button type="button" class="fullscreen-gallery-close" data-gallery-close>&times;</button>
+  <button type="button" class="fullscreen-gallery-nav prev" data-gallery-prev>&lsaquo;</button>
+  <div class="fullscreen-gallery-stage" data-gallery-stage>
+    <img id="fullscreenGalleryImage" src="" alt="">
+  </div>
+  <button type="button" class="fullscreen-gallery-nav next" data-gallery-next>&rsaquo;</button>
+</div>
 
 {% include "includes/public_booking_modal.html" %}
 {% endblock %}

@@ -21,6 +21,9 @@ function preventMobileZoom() {
   let lastTouchEnd = 0;
 
   document.addEventListener('touchend', (event) => {
+    if (document.body.classList.contains('gallery-open') || event.target.closest('#fullscreenGallery')) {
+      return;
+    }
     const now = Date.now();
     if (now - lastTouchEnd <= 300) {
       event.preventDefault();
@@ -30,6 +33,9 @@ function preventMobileZoom() {
 
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((eventName) => {
     document.addEventListener(eventName, (event) => {
+      if (document.body.classList.contains('gallery-open') || event.target.closest('#fullscreenGallery')) {
+        return;
+      }
       event.preventDefault();
     }, { passive: false });
   });
@@ -41,6 +47,12 @@ function initHeroSlider() {
   const dots = document.querySelectorAll('.hero-dot');
   const prevButton = sliderRoot?.querySelector('[data-hero-prev]');
   const nextButton = sliderRoot?.querySelector('[data-hero-next]');
+  const fullscreenGallery = document.getElementById('fullscreenGallery');
+  const fullscreenGalleryImage = document.getElementById('fullscreenGalleryImage');
+  const fullscreenGalleryStage = fullscreenGallery?.querySelector('[data-gallery-stage]');
+  const fullscreenCloseButton = fullscreenGallery?.querySelector('[data-gallery-close]');
+  const fullscreenPrevButton = fullscreenGallery?.querySelector('[data-gallery-prev]');
+  const fullscreenNextButton = fullscreenGallery?.querySelector('[data-gallery-next]');
   if (!slides.length || !sliderRoot) return;
 
   let current = 0;
@@ -50,6 +62,25 @@ function initHeroSlider() {
   let touchDeltaX = 0;
   let swipeLocked = false;
   let swipeDirection = null;
+  const galleryItems = Array.from(slides)
+    .map((slide, index) => {
+      if (!slide.dataset.gallerySrc) {
+        return null;
+      }
+      return {
+        slideIndex: index,
+        src: slide.dataset.gallerySrc,
+        alt: slide.dataset.galleryAlt || '',
+      };
+    })
+    .filter(Boolean);
+  let galleryIndex = 0;
+  let galleryScale = 1;
+  let lastGalleryTapAt = 0;
+  let galleryPinchDistance = 0;
+  let galleryPinchStartScale = 1;
+  let gallerySwipeStartX = 0;
+  let gallerySwipeDeltaX = 0;
 
   function setSlideTransition(enabled) {
     slides.forEach((slide) => {
@@ -70,14 +101,9 @@ function initHeroSlider() {
     });
 
     dots.forEach((dot, idx) => {
-      dot.classList.toggle('ring-2', idx === current);
-      dot.classList.toggle('ring-limeglow', idx === current);
-      dot.classList.toggle('ring-offset-2', idx === current);
-      dot.classList.toggle('ring-offset-transparent', idx === current);
+      dot.classList.toggle('is-active', idx === current);
       dot.classList.toggle('opacity-100', idx === current);
       dot.classList.toggle('opacity-70', idx !== current);
-      dot.classList.toggle('border-white/35', idx === current);
-      dot.classList.toggle('border-white/15', idx !== current);
     });
   }
 
@@ -102,6 +128,82 @@ function initHeroSlider() {
     startAutoplay();
   }
 
+  function getCurrentGalleryItemIndex() {
+    const src = slides[current]?.dataset.gallerySrc;
+    if (!src) {
+      return -1;
+    }
+    return galleryItems.findIndex((item) => item.src === src && item.slideIndex === current);
+  }
+
+  function renderGalleryTransform() {
+    if (!fullscreenGalleryImage) {
+      return;
+    }
+    fullscreenGalleryImage.style.transform = `scale(${galleryScale})`;
+  }
+
+  function resetGalleryZoom() {
+    galleryScale = 1;
+    galleryPinchDistance = 0;
+    galleryPinchStartScale = 1;
+    renderGalleryTransform();
+  }
+
+  function showGalleryImage(nextIndex) {
+    if (!galleryItems.length || !fullscreenGalleryImage) {
+      return;
+    }
+
+    galleryIndex = (nextIndex + galleryItems.length) % galleryItems.length;
+    const item = galleryItems[galleryIndex];
+    fullscreenGalleryImage.src = item.src;
+    fullscreenGalleryImage.alt = item.alt;
+    resetGalleryZoom();
+  }
+
+  function openFullscreenGallery(index) {
+    if (!fullscreenGallery || !galleryItems.length) {
+      return;
+    }
+
+    galleryIndex = (index + galleryItems.length) % galleryItems.length;
+    showGalleryImage(galleryIndex);
+    fullscreenGallery.hidden = false;
+    document.body.classList.add('gallery-open');
+    stopAutoplay();
+  }
+
+  function closeFullscreenGallery() {
+    if (!fullscreenGallery || !fullscreenGalleryImage) {
+      return;
+    }
+
+    fullscreenGallery.hidden = true;
+    fullscreenGalleryImage.src = '';
+    fullscreenGalleryImage.alt = '';
+    resetGalleryZoom();
+    document.body.classList.remove('gallery-open');
+    startAutoplay();
+  }
+
+  function openGalleryFromCurrentSlide() {
+    const nextGalleryIndex = getCurrentGalleryItemIndex();
+    if (nextGalleryIndex === -1) {
+      return;
+    }
+    openFullscreenGallery(nextGalleryIndex);
+  }
+
+  function getTouchDistance(touches) {
+    if (!touches || touches.length < 2) {
+      return 0;
+    }
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
   dots.forEach((dot) => {
     dot.addEventListener('click', () => activate(Number(dot.dataset.dotIndex)));
   });
@@ -112,6 +214,81 @@ function initHeroSlider() {
 
   nextButton?.addEventListener('click', () => {
     activate(current + 1);
+  });
+
+  slides.forEach((slide, index) => {
+    slide.addEventListener('click', (event) => {
+      if (event.target.closest('[data-hero-prev], [data-hero-next]')) {
+        return;
+      }
+      if (!slide.dataset.gallerySrc || index !== current) {
+        return;
+      }
+      openGalleryFromCurrentSlide();
+    });
+  });
+
+  fullscreenCloseButton?.addEventListener('click', closeFullscreenGallery);
+  fullscreenPrevButton?.addEventListener('click', () => showGalleryImage(galleryIndex - 1));
+  fullscreenNextButton?.addEventListener('click', () => showGalleryImage(galleryIndex + 1));
+
+  fullscreenGallery?.addEventListener('click', (event) => {
+    if (event.target === fullscreenGallery) {
+      closeFullscreenGallery();
+    }
+  });
+
+  fullscreenGalleryImage?.addEventListener('dblclick', () => {
+    galleryScale = galleryScale === 1 ? 2 : 1;
+    renderGalleryTransform();
+  });
+
+  fullscreenGalleryStage?.addEventListener('touchstart', (event) => {
+    if (event.touches.length === 2) {
+      galleryPinchDistance = getTouchDistance(event.touches);
+      galleryPinchStartScale = galleryScale;
+      return;
+    }
+
+    if (event.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastGalleryTapAt < 280) {
+        galleryScale = galleryScale === 1 ? 2 : 1;
+        renderGalleryTransform();
+      }
+      lastGalleryTapAt = now;
+      gallerySwipeStartX = event.touches[0].clientX;
+      gallerySwipeDeltaX = 0;
+    }
+  }, { passive: true });
+
+  fullscreenGalleryStage?.addEventListener('touchmove', (event) => {
+    if (event.touches.length === 2) {
+      const nextDistance = getTouchDistance(event.touches);
+      if (!galleryPinchDistance) {
+        galleryPinchDistance = nextDistance;
+        galleryPinchStartScale = galleryScale;
+        return;
+      }
+      const ratio = nextDistance / galleryPinchDistance;
+      galleryScale = Math.min(4, Math.max(1, galleryPinchStartScale * ratio));
+      renderGalleryTransform();
+      event.preventDefault();
+      return;
+    }
+
+    if (event.touches.length === 1 && galleryScale === 1) {
+      gallerySwipeDeltaX = event.touches[0].clientX - gallerySwipeStartX;
+    }
+  }, { passive: false });
+
+  fullscreenGalleryStage?.addEventListener('touchend', () => {
+    if (galleryScale === 1 && Math.abs(gallerySwipeDeltaX) > 50) {
+      showGalleryImage(gallerySwipeDeltaX < 0 ? galleryIndex + 1 : galleryIndex - 1);
+    }
+    galleryPinchDistance = 0;
+    galleryPinchStartScale = galleryScale;
+    gallerySwipeDeltaX = 0;
   });
 
   sliderRoot.style.touchAction = 'pan-y';
@@ -195,6 +372,22 @@ function initHeroSlider() {
     swipeDirection = null;
     touchDeltaX = 0;
     startAutoplay();
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (fullscreenGallery?.hidden === false) {
+      if (event.key === 'Escape') {
+        closeFullscreenGallery();
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        showGalleryImage(galleryIndex - 1);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        showGalleryImage(galleryIndex + 1);
+      }
+    }
   });
 }
 
