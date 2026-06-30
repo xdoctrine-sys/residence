@@ -20,6 +20,7 @@ urlpatterns = [
     path('slides/add/', views.slide_form, name='slide_add'),
     path('slides/<int:pk>/edit/', views.slide_form, name='slide_edit'),
     path('slides/<int:pk>/delete/', views.slide_delete, name='slide_delete'),
+    path('slides/reorder/', views.slides_reorder_api, name='slides_reorder'),
     path('settings/', views.settings_view, name='settings'),
     path('settings/notifications/', views.notification_settings_view, name='notification_settings'),
     path('api/calendar/', views.calendar_api, name='api_calendar'),

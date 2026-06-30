@@ -57,6 +57,8 @@ function initHeroSlider() {
 
   let current = 0;
   let autoplayId = null;
+  const isTouchLike = window.matchMedia('(max-width: 1024px)').matches || 'ontouchstart' in window;
+  let autoplayDisabledByUser = false;
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDeltaX = 0;
@@ -115,10 +117,21 @@ function initHeroSlider() {
   }
 
   function startAutoplay() {
+    if (autoplayDisabledByUser) {
+      return;
+    }
     stopAutoplay();
     autoplayId = window.setInterval(() => {
       activate((current + 1) % slides.length);
     }, 5000);
+  }
+
+  function markUserInteracted() {
+    if (!isTouchLike) {
+      return;
+    }
+    autoplayDisabledByUser = true;
+    stopAutoplay();
   }
 
   function activate(index) {
@@ -205,14 +218,19 @@ function initHeroSlider() {
   }
 
   dots.forEach((dot) => {
-    dot.addEventListener('click', () => activate(Number(dot.dataset.dotIndex)));
+    dot.addEventListener('click', () => {
+      markUserInteracted();
+      activate(Number(dot.dataset.dotIndex));
+    });
   });
 
   prevButton?.addEventListener('click', () => {
+    markUserInteracted();
     activate(current - 1);
   });
 
   nextButton?.addEventListener('click', () => {
+    markUserInteracted();
     activate(current + 1);
   });
 
@@ -353,6 +371,7 @@ function initHeroSlider() {
     setSlideTransition(true);
 
     if (Math.abs(touchDeltaX) > swipeThreshold) {
+      markUserInteracted();
       current = touchDeltaX < 0
         ? (current + 1) % slides.length
         : (current - 1 + slides.length) % slides.length;

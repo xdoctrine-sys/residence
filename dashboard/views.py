@@ -2,6 +2,7 @@
 import json
 
 from django.contrib import messages
+from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -230,6 +231,44 @@ def slide_delete(request, pk):
     slide.delete()
     messages.success(request, 'Slide deleted successfully.')
     return redirect('dashboard:slides_list')
+
+
+@dashboard_user_required
+@require_POST
+def slides_reorder_api(request):
+    try:
+        data = json.loads(request.body.decode('utf-8') or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+
+    raw_ids = data.get('ordered_ids') or data.get('ids') or []
+    if not isinstance(raw_ids, list):
+        return JsonResponse({'success': False, 'error': 'ordered_ids must be a list.'}, status=400)
+
+    ordered_ids = []
+    seen = set()
+    for value in raw_ids:
+        try:
+            slide_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if slide_id in seen:
+            continue
+        seen.add(slide_id)
+        ordered_ids.append(slide_id)
+
+    if not ordered_ids:
+        return JsonResponse({'success': False, 'error': 'No slide ids provided.'}, status=400)
+
+    slide_map = HomeSlide.objects.in_bulk(ordered_ids)
+    if len(slide_map) != len(ordered_ids):
+        return JsonResponse({'success': False, 'error': 'One or more slide ids are invalid.'}, status=400)
+
+    with transaction.atomic():
+        for index, slide_id in enumerate(ordered_ids):
+            HomeSlide.objects.filter(pk=slide_id).update(sort_order=index)
+
+    return JsonResponse({'success': True, 'ordered_ids': ordered_ids})
 
 
 @dashboard_user_required
