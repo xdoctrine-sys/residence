@@ -24,6 +24,18 @@ class HomeSlide(models.Model):
     def __str__(self):
         return self.title or f'Slide #{self.pk}'
 
+    @property
+    def video_mime_type(self):
+        if not self.video_file:
+            return ''
+
+        extension = self.video_file.name.rsplit('.', 1)[-1].lower() if '.' in self.video_file.name else ''
+        return {
+            'mp4': 'video/mp4',
+            'webm': 'video/webm',
+            'mov': 'video/quicktime',
+        }.get(extension, '')
+
     def clean(self):
         has_media = bool(self.image) or bool(self.video_file) or bool(self.video_url)
         if not has_media:

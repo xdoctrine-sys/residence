@@ -424,12 +424,14 @@
           {% endif %}
         >
           {% if slide.video_file %}
-            <video class="hero-slide-video" autoplay muted loop playsinline>
-              <source src="{{ slide.video_file.url }}">
+            <video class="hero-slide-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" {% if slide.image %}poster="{{ slide.image.url }}"{% endif %}>
+              <source src="{{ slide.video_file.url }}" {% if slide.video_mime_type %}type="{{ slide.video_mime_type }}"{% endif %}>
+              Your browser does not support this video format.
             </video>
           {% elif slide.video_url %}
-            <video class="hero-slide-video" autoplay muted loop playsinline>
+            <video class="hero-slide-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" {% if slide.image %}poster="{{ slide.image.url }}"{% endif %}>
               <source src="{{ slide.video_url }}">
+              Your browser does not support this video format.
             </video>
           {% elif slide.image %}
             <img src="{{ slide.image.url }}" alt="{{ slide.title|default:site_settings.residence_name }}" class="hero-slide-image" loading="eager">

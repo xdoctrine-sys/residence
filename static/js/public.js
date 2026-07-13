@@ -107,6 +107,30 @@ function initHeroSlider() {
       dot.classList.toggle('opacity-100', idx === current);
       dot.classList.toggle('opacity-70', idx !== current);
     });
+
+    syncActiveSlideMedia();
+  }
+
+  function syncActiveSlideMedia() {
+    slides.forEach((slide, idx) => {
+      const video = slide.querySelector('video');
+      if (!video) {
+        return;
+      }
+
+      if (idx === current) {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+        return;
+      }
+
+      video.pause();
+      try {
+        video.currentTime = 0;
+      } catch (error) {}
+    });
   }
 
   function stopAutoplay() {
