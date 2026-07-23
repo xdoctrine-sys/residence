@@ -41,6 +41,20 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', default='localhost,127.0.0.1')
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', default='')
 SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
 RAILWAY_PUBLIC_DOMAIN = config('RAILWAY_PUBLIC_DOMAIN', default='')
+R2_ENABLED = config('R2_ENABLED', default=False, cast=bool)
+R2_ACCOUNT_ID = config('R2_ACCOUNT_ID', default='')
+R2_BUCKET_NAME = config('R2_BUCKET_NAME', default='')
+R2_ACCESS_KEY_ID = config('R2_ACCESS_KEY_ID', default='')
+R2_SECRET_ACCESS_KEY = config('R2_SECRET_ACCESS_KEY', default='')
+R2_PUBLIC_BASE_URL = config('R2_PUBLIC_BASE_URL', default='')
+
+USE_R2_STORAGE = bool(
+    R2_ENABLED
+    and R2_ACCOUNT_ID
+    and R2_BUCKET_NAME
+    and R2_ACCESS_KEY_ID
+    and R2_SECRET_ACCESS_KEY
+)
 
 derived_allowed_hosts: list[str] = []
 derived_trusted_origins: list[str] = []
@@ -64,6 +78,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.sitemaps',
+    'storages',
     'core',
     'accounts',
     'bookings',
@@ -147,6 +162,26 @@ else:
     STORAGES = {
         'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
         'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    }
+
+if USE_R2_STORAGE:
+    AWS_ACCESS_KEY_ID = R2_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY = R2_SECRET_ACCESS_KEY
+    AWS_STORAGE_BUCKET_NAME = R2_BUCKET_NAME
+    AWS_S3_REGION_NAME = 'auto'
+    AWS_S3_ENDPOINT_URL = f'https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com'
+    AWS_S3_ADDRESSING_STYLE = 'path'
+    AWS_DEFAULT_ACL = None
+    AWS_QUERYSTRING_AUTH = False
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+
+    if R2_PUBLIC_BASE_URL:
+        AWS_S3_CUSTOM_DOMAIN = R2_PUBLIC_BASE_URL.replace('https://', '').replace('http://', '').rstrip('/')
+        MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/media/'
+
+    STORAGES['default'] = {
+        'BACKEND': 'config.storage_backends.R2MediaStorage',
     }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
