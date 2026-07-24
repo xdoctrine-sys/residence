@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_date
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
@@ -40,11 +41,26 @@ def home(request):
 @dashboard_user_required
 def bookings_list(request):
     bookings = Booking.objects.all()
-    if request.GET.get('status'):
-        bookings = bookings.filter(status=request.GET['status'])
+    status = (request.GET.get('status') or '').strip()
+    mobile = (request.GET.get('mobile') or '').strip()
+    specific_date_raw = (request.GET.get('specific_date') or '').strip()
+    specific_date = parse_date(specific_date_raw) if specific_date_raw else None
+
+    if status:
+        bookings = bookings.filter(status=status)
+    if mobile:
+        bookings = bookings.filter(phone__icontains=mobile)
+    if specific_date:
+        bookings = bookings.filter(check_in__lte=specific_date, check_out__gte=specific_date)
+
     return render(request, 'dashboard/bookings/list.html', {
         'bookings': bookings,
         'status_choices': Booking.Status.choices,
+        'filters': {
+            'status': status,
+            'mobile': mobile,
+            'specific_date': specific_date_raw,
+        },
     })
 
 

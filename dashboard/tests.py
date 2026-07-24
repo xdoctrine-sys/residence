@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from bookings.models import SpecialPrice
+from bookings.models import Booking, SpecialPrice
 
 
 class DashboardAccessTests(TestCase):
@@ -172,3 +172,66 @@ class DashboardSpecialPriceTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn('Active special prices cannot overlap another active special price.', str(response.json()['errors']))
         self.assertEqual(SpecialPrice.objects.count(), 1)
+
+
+class DashboardBookingFilterTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.staff_user = self.user_model.objects.create_user(
+            username='bookingadmin',
+            password='testpass123',
+            is_staff=True,
+        )
+        self.client.login(username='bookingadmin', password='testpass123')
+
+        self.matching_booking = Booking.objects.create(
+            full_name='Alice Example',
+            phone='+212611223344',
+            email='alice@example.com',
+            rooms_count=1,
+            guests_count=2,
+            check_in='2026-08-10',
+            check_out='2026-08-14',
+            nights_count=4,
+            price_per_night_snapshot='1200.00',
+            total_price='4800.00',
+            status=Booking.Status.CONFIRMED,
+        )
+        self.other_booking = Booking.objects.create(
+            full_name='Bob Example',
+            phone='+33123456789',
+            email='bob@example.com',
+            rooms_count=1,
+            guests_count=2,
+            check_in='2026-08-20',
+            check_out='2026-08-22',
+            nights_count=2,
+            price_per_night_snapshot='1300.00',
+            total_price='2600.00',
+            status=Booking.Status.PENDING,
+        )
+
+    def test_bookings_list_filters_by_mobile_number(self):
+        response = self.client.get(reverse('dashboard:bookings_list'), {'mobile': '2233'})
+
+        self.assertEqual(response.status_code, 200)
+        bookings = list(response.context['bookings'])
+        self.assertEqual(bookings, [self.matching_booking])
+
+    def test_bookings_list_filters_by_specific_stay_date(self):
+        response = self.client.get(reverse('dashboard:bookings_list'), {'specific_date': '2026-08-12'})
+
+        self.assertEqual(response.status_code, 200)
+        bookings = list(response.context['bookings'])
+        self.assertEqual(bookings, [self.matching_booking])
+
+    def test_bookings_list_combines_filters(self):
+        response = self.client.get(reverse('dashboard:bookings_list'), {
+            'status': Booking.Status.CONFIRMED,
+            'mobile': '+2126',
+            'specific_date': '2026-08-11',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        bookings = list(response.context['bookings'])
+        self.assertEqual(bookings, [self.matching_booking])
