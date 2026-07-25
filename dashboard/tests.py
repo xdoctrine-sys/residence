@@ -1,8 +1,11 @@
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from decimal import Decimal
 
 from bookings.models import Booking, SpecialPrice
+from dashboard.models import CashMovement, ExpenseCategory, ExpenseRecord, TreasuryAccount
 
 
 class DashboardAccessTests(TestCase):
@@ -235,3 +238,96 @@ class DashboardBookingFilterTests(TestCase):
         self.assertEqual(response.status_code, 200)
         bookings = list(response.context['bookings'])
         self.assertEqual(bookings, [self.matching_booking])
+
+
+class DashboardFinanceTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.staff_user = self.user_model.objects.create_user(
+            username='financeadmin',
+            password='testpass123',
+            is_staff=True,
+        )
+        self.client.login(username='financeadmin', password='testpass123')
+
+    def test_finance_overview_bootstraps_defaults(self):
+        response = self.client.get(reverse('dashboard:finance'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(ExpenseCategory.objects.filter(name='Housekeeping').exists())
+        self.assertTrue(TreasuryAccount.objects.filter(name='Main cash desk').exists())
+
+    def test_staff_can_create_expense_with_receipt(self):
+        self.client.get(reverse('dashboard:finance'))
+        category = ExpenseCategory.objects.get(name='Housekeeping')
+        account = TreasuryAccount.objects.get(name='Main cash desk')
+
+        response = self.client.post(
+            reverse('dashboard:finance_expenses'),
+            {
+                'title': 'Laundry service',
+                'category': category.pk,
+                'vendor_name': 'Clean Co',
+                'amount': '320.00',
+                'spent_on': '2026-07-10',
+                'status': ExpenseRecord.Status.PAID,
+                'payment_method': ExpenseRecord.PaymentMethod.CASH,
+                'paid_from_account': account.pk,
+                'reference_code': 'INV-320',
+                'notes': 'Weekly linen cleaning',
+                'receipt': SimpleUploadedFile('invoice.pdf', b'%PDF-1.4 test file', content_type='application/pdf'),
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        expense = ExpenseRecord.objects.get(title='Laundry service')
+        self.assertEqual(expense.vendor_name, 'Clean Co')
+        self.assertTrue(bool(expense.receipt))
+
+    def test_staff_can_create_treasury_movement_and_balance_is_computed(self):
+        self.client.get(reverse('dashboard:finance'))
+        account = TreasuryAccount.objects.get(name='Main cash desk')
+
+        response = self.client.post(reverse('dashboard:finance_treasury'), {
+            'title': 'Booking cash payment',
+            'account': account.pk,
+            'direction': CashMovement.Direction.INFLOW,
+            'origin': CashMovement.Origin.BOOKING,
+            'amount': '1500.00',
+            'occurred_on': '2026-07-11',
+            'payment_method': CashMovement.PaymentMethod.CASH,
+            'counterparty': 'Walk-in guest',
+            'reference_code': 'CASH-001',
+            'notes': 'Front desk payment',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        account.refresh_from_db()
+        self.assertEqual(account.current_balance, Decimal('1500.00'))
+
+    def test_expense_filter_by_receipt(self):
+        self.client.get(reverse('dashboard:finance'))
+        category = ExpenseCategory.objects.get(name='Housekeeping')
+        expense_with_file = ExpenseRecord.objects.create(
+            title='Amenities refill',
+            category=category,
+            amount='150.00',
+            spent_on='2026-07-12',
+            status=ExpenseRecord.Status.PAID,
+            payment_method=ExpenseRecord.PaymentMethod.CASH,
+            receipt=SimpleUploadedFile('proof.pdf', b'%PDF file', content_type='application/pdf'),
+        )
+        ExpenseRecord.objects.create(
+            title='Light bulbs',
+            category=category,
+            amount='80.00',
+            spent_on='2026-07-13',
+            status=ExpenseRecord.Status.DUE,
+            payment_method=ExpenseRecord.PaymentMethod.CASH,
+        )
+
+        response = self.client.get(reverse('dashboard:finance_expenses'), {'has_receipt': 'yes'})
+
+        self.assertEqual(response.status_code, 200)
+        expenses = list(response.context['expenses'])
+        self.assertEqual(expenses, [expense_with_file])

@@ -7,6 +7,13 @@ app_name = 'dashboard'
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('finance/', views.finance_overview, name='finance'),
+    path('finance/expenses/', views.finance_expenses, name='finance_expenses'),
+    path('finance/expenses/<int:pk>/edit/', views.finance_expenses, name='finance_expense_edit'),
+    path('finance/expenses/<int:pk>/delete/', views.finance_expense_delete, name='finance_expense_delete'),
+    path('finance/treasury/', views.finance_treasury, name='finance_treasury'),
+    path('finance/treasury/<int:pk>/edit/', views.finance_treasury, name='finance_treasury_edit'),
+    path('finance/treasury/<int:pk>/delete/', views.finance_treasury_delete, name='finance_treasury_delete'),
     path('bookings/', views.bookings_list, name='bookings_list'),
     path('bookings/add/', views.booking_manual_create, name='booking_add'),
     path('bookings/<int:pk>/', views.booking_detail, name='booking_detail'),

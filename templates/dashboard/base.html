@@ -46,6 +46,10 @@
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <span>Prices</span>
         </a>
+        <a class="dashboard-nav-link {% if '/dashboard/finance/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:finance' %}">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h16"/><path d="M6 15V9"/><path d="M12 15V5"/><path d="M18 15v-3"/></svg>
+          <span>Finance</span>
+        </a>
         <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:slides_list' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 13 2.5-3 2 2 3.5-4L19 13"/></svg>
           <span>Home slides</span>
@@ -87,6 +91,7 @@
         <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:bookings_list' %}">Bookings</a>
         <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:calendar' %}">Calendar</a>
         <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:prices' %}">Prices</a>
+        <a class="dashboard-nav-link {% if '/dashboard/finance/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:finance' %}">Finance</a>
         <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:slides_list' %}">Home slides</a>
         <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:settings' %}">Site settings</a>
         <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:notification_settings' %}">Notifications</a>

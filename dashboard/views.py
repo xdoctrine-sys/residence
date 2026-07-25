@@ -1,25 +1,40 @@
-
 import json
+from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.dateparse import parse_date
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST
 
-from dashboard.access import dashboard_user_required
 from bookings.forms import BlockedDateForm, BookingRequestForm, SpecialPriceForm
 from bookings.models import BlockedDate, Booking, SpecialPrice
 from bookings.services import get_dashboard_calendar_events, get_day_availability
 from core.forms import SiteSettingsForm
 from core.models import SiteSettings
+from dashboard.access import dashboard_user_required
+from dashboard.forms import CashMovementForm, ExpenseCategoryForm, ExpenseRecordForm, TreasuryAccountForm
+from dashboard.models import CashMovement, ExpenseCategory, ExpenseRecord, TreasuryAccount, ensure_finance_defaults
 from media_gallery.forms import HomeSlideForm
 from media_gallery.models import HomeSlide
 from notifications.forms import NotificationPreferenceForm
 from notifications.models import NotificationPreference
 from notifications.services import save_admin_notification_token, save_subscription
+
+
+ZERO_DECIMAL = Decimal('0.00')
+
+
+def amount_sum(queryset):
+    return queryset.aggregate(total=Sum('amount'))['total'] or ZERO_DECIMAL
+
+
+def movement_sum(queryset, directions):
+    return queryset.filter(direction__in=directions).aggregate(total=Sum('amount'))['total'] or ZERO_DECIMAL
 
 
 @dashboard_user_required
@@ -36,6 +51,251 @@ def home(request):
         'availability_today': today_availability.available_for_confirmed,
     }
     return render(request, 'dashboard/home.html', context)
+
+
+@dashboard_user_required
+def finance_overview(request):
+    ensure_finance_defaults()
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
+    month_start = today.replace(day=1)
+
+    if request.method == 'POST':
+        form_kind = (request.POST.get('form_kind') or '').strip()
+        if form_kind == 'category':
+            category_form = ExpenseCategoryForm(request.POST, prefix='category')
+            account_form = TreasuryAccountForm(prefix='account')
+            if category_form.is_valid():
+                category_form.save()
+                messages.success(request, 'Expense category added successfully.')
+                return redirect('dashboard:finance')
+        elif form_kind == 'account':
+            category_form = ExpenseCategoryForm(prefix='category')
+            account_form = TreasuryAccountForm(request.POST, prefix='account')
+            if account_form.is_valid():
+                account_form.save()
+                messages.success(request, 'Treasury account added successfully.')
+                return redirect('dashboard:finance')
+        else:
+            category_form = ExpenseCategoryForm(prefix='category')
+            account_form = TreasuryAccountForm(prefix='account')
+    else:
+        category_form = ExpenseCategoryForm(prefix='category')
+        account_form = TreasuryAccountForm(prefix='account')
+
+    expenses = ExpenseRecord.objects.select_related('category', 'paid_from_account', 'related_booking')
+    movements = CashMovement.objects.select_related('account', 'linked_expense', 'related_booking')
+    accounts = list(TreasuryAccount.objects.all())
+    active_categories = ExpenseCategory.objects.filter(is_active=True)
+
+    month_paid_expenses = amount_sum(expenses.filter(status=ExpenseRecord.Status.PAID, spent_on__range=(month_start, today)))
+    week_paid_expenses = amount_sum(expenses.filter(status=ExpenseRecord.Status.PAID, spent_on__range=(week_start, today)))
+    outstanding_expenses = amount_sum(expenses.filter(status__in=[ExpenseRecord.Status.DRAFT, ExpenseRecord.Status.DUE]))
+    month_inflow = movement_sum(
+        movements.filter(occurred_on__range=(month_start, today)),
+        [CashMovement.Direction.INFLOW, CashMovement.Direction.TRANSFER_IN, CashMovement.Direction.ADJUSTMENT_PLUS],
+    )
+    month_outflow = movement_sum(
+        movements.filter(occurred_on__range=(month_start, today)),
+        [CashMovement.Direction.OUTFLOW, CashMovement.Direction.TRANSFER_OUT, CashMovement.Direction.ADJUSTMENT_MINUS],
+    )
+    current_balance = sum((account.current_balance for account in accounts), ZERO_DECIMAL)
+
+    context = {
+        'expense_count': expenses.count(),
+        'movement_count': movements.count(),
+        'account_count': len(accounts),
+        'category_count': active_categories.count(),
+        'month_paid_expenses': month_paid_expenses,
+        'week_paid_expenses': week_paid_expenses,
+        'outstanding_expenses': outstanding_expenses,
+        'month_inflow': month_inflow,
+        'month_outflow': month_outflow,
+        'net_cashflow': month_inflow - month_outflow,
+        'current_balance': current_balance,
+        'recent_expenses': expenses[:6],
+        'recent_movements': movements[:6],
+        'accounts': accounts,
+        'categories': ExpenseCategory.objects.all(),
+        'category_form': category_form,
+        'account_form': account_form,
+        'today': today,
+        'week_start': week_start,
+        'month_start': month_start,
+    }
+    return render(request, 'dashboard/finance/overview.html', context)
+
+
+@dashboard_user_required
+def finance_expenses(request, pk=None):
+    ensure_finance_defaults()
+    expense_obj = get_object_or_404(ExpenseRecord, pk=pk) if pk else None
+    expenses = ExpenseRecord.objects.select_related('category', 'paid_from_account', 'related_booking')
+
+    status = (request.GET.get('status') or '').strip()
+    category_id = (request.GET.get('category') or '').strip()
+    payment_method = (request.GET.get('payment_method') or '').strip()
+    account_id = (request.GET.get('account') or '').strip()
+    query = (request.GET.get('query') or '').strip()
+    date_from = (request.GET.get('date_from') or '').strip()
+    date_to = (request.GET.get('date_to') or '').strip()
+    has_receipt = (request.GET.get('has_receipt') or '').strip()
+
+    if status:
+        expenses = expenses.filter(status=status)
+    if category_id.isdigit():
+        expenses = expenses.filter(category_id=int(category_id))
+    if payment_method:
+        expenses = expenses.filter(payment_method=payment_method)
+    if account_id.isdigit():
+        expenses = expenses.filter(paid_from_account_id=int(account_id))
+    if query:
+        expenses = expenses.filter(
+            Q(title__icontains=query)
+            | Q(vendor_name__icontains=query)
+            | Q(reference_code__icontains=query)
+        )
+    if date_from:
+        expenses = expenses.filter(spent_on__gte=parse_date(date_from))
+    if date_to:
+        expenses = expenses.filter(spent_on__lte=parse_date(date_to))
+    if has_receipt == 'yes':
+        expenses = expenses.exclude(Q(receipt='') | Q(receipt__isnull=True))
+    elif has_receipt == 'no':
+        expenses = expenses.filter(Q(receipt='') | Q(receipt__isnull=True))
+
+    if request.method == 'POST':
+        form = ExpenseRecordForm(request.POST, request.FILES, instance=expense_obj)
+        if form.is_valid():
+            expense = form.save(commit=False)
+            expense.created_by = expense.created_by or request.user
+            expense.save()
+            messages.success(request, 'Expense saved successfully.')
+            return redirect('dashboard:finance_expenses')
+    else:
+        form = ExpenseRecordForm(instance=expense_obj)
+
+    context = {
+        'expenses': expenses,
+        'form': form,
+        'editing_expense': expense_obj,
+        'categories': ExpenseCategory.objects.filter(is_active=True),
+        'accounts': TreasuryAccount.objects.filter(is_active=True),
+        'status_choices': ExpenseRecord.Status.choices,
+        'payment_method_choices': ExpenseRecord.PaymentMethod.choices,
+        'filters': {
+            'status': status,
+            'category': category_id,
+            'payment_method': payment_method,
+            'account': account_id,
+            'query': query,
+            'date_from': date_from,
+            'date_to': date_to,
+            'has_receipt': has_receipt,
+        },
+        'total_paid': amount_sum(expenses.filter(status=ExpenseRecord.Status.PAID)),
+        'total_outstanding': amount_sum(expenses.filter(status__in=[ExpenseRecord.Status.DRAFT, ExpenseRecord.Status.DUE])),
+        'receipt_count': expenses.exclude(Q(receipt='') | Q(receipt__isnull=True)).count(),
+    }
+    return render(request, 'dashboard/finance/expenses.html', context)
+
+
+@dashboard_user_required
+@require_POST
+def finance_expense_delete(request, pk):
+    expense = get_object_or_404(ExpenseRecord, pk=pk)
+    expense.delete()
+    messages.success(request, 'Expense deleted successfully.')
+    return redirect('dashboard:finance_expenses')
+
+
+@dashboard_user_required
+def finance_treasury(request, pk=None):
+    ensure_finance_defaults()
+    movement_obj = get_object_or_404(CashMovement, pk=pk) if pk else None
+    movements = CashMovement.objects.select_related('account', 'linked_expense', 'related_booking')
+
+    direction = (request.GET.get('direction') or '').strip()
+    origin = (request.GET.get('origin') or '').strip()
+    account_id = (request.GET.get('account') or '').strip()
+    query = (request.GET.get('query') or '').strip()
+    date_from = (request.GET.get('date_from') or '').strip()
+    date_to = (request.GET.get('date_to') or '').strip()
+    with_attachment = (request.GET.get('with_attachment') or '').strip()
+
+    if direction:
+        movements = movements.filter(direction=direction)
+    if origin:
+        movements = movements.filter(origin=origin)
+    if account_id.isdigit():
+        movements = movements.filter(account_id=int(account_id))
+    if query:
+        movements = movements.filter(
+            Q(title__icontains=query)
+            | Q(counterparty__icontains=query)
+            | Q(reference_code__icontains=query)
+        )
+    if date_from:
+        movements = movements.filter(occurred_on__gte=parse_date(date_from))
+    if date_to:
+        movements = movements.filter(occurred_on__lte=parse_date(date_to))
+    if with_attachment == 'yes':
+        movements = movements.exclude(Q(attachment='') | Q(attachment__isnull=True))
+    elif with_attachment == 'no':
+        movements = movements.filter(Q(attachment='') | Q(attachment__isnull=True))
+
+    if request.method == 'POST':
+        form = CashMovementForm(request.POST, request.FILES, instance=movement_obj)
+        if form.is_valid():
+            movement = form.save(commit=False)
+            movement.created_by = movement.created_by or request.user
+            movement.save()
+            messages.success(request, 'Treasury movement saved successfully.')
+            return redirect('dashboard:finance_treasury')
+    else:
+        form = CashMovementForm(instance=movement_obj)
+
+    inflow_total = movement_sum(
+        movements,
+        [CashMovement.Direction.INFLOW, CashMovement.Direction.TRANSFER_IN, CashMovement.Direction.ADJUSTMENT_PLUS],
+    )
+    outflow_total = movement_sum(
+        movements,
+        [CashMovement.Direction.OUTFLOW, CashMovement.Direction.TRANSFER_OUT, CashMovement.Direction.ADJUSTMENT_MINUS],
+    )
+
+    context = {
+        'movements': movements,
+        'form': form,
+        'editing_movement': movement_obj,
+        'accounts': TreasuryAccount.objects.filter(is_active=True),
+        'direction_choices': CashMovement.Direction.choices,
+        'origin_choices': CashMovement.Origin.choices,
+        'filters': {
+            'direction': direction,
+            'origin': origin,
+            'account': account_id,
+            'query': query,
+            'date_from': date_from,
+            'date_to': date_to,
+            'with_attachment': with_attachment,
+        },
+        'inflow_total': inflow_total,
+        'outflow_total': outflow_total,
+        'net_total': inflow_total - outflow_total,
+        'attachment_count': movements.exclude(Q(attachment='') | Q(attachment__isnull=True)).count(),
+        'account_balances': TreasuryAccount.objects.filter(is_active=True),
+    }
+    return render(request, 'dashboard/finance/treasury.html', context)
+
+
+@dashboard_user_required
+@require_POST
+def finance_treasury_delete(request, pk):
+    movement = get_object_or_404(CashMovement, pk=pk)
+    movement.delete()
+    messages.success(request, 'Treasury movement deleted successfully.')
+    return redirect('dashboard:finance_treasury')
 
 
 @dashboard_user_required

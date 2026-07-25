@@ -1,0 +1,202 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Finance{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+{% block page_description %}Register supplier costs, staff expenses and operating purchases with invoice or screenshot proof.{% endblock %}
+{% block page_action %}
+  <div class="flex flex-wrap gap-3">
+    <a href="{% url 'dashboard:finance' %}" class="btn-secondary">Finance overview</a>
+    <a href="#expense-form" class="btn-primary">{% if editing_expense %}Update expense{% else %}Add expense{% endif %}</a>
+  </div>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid gap-4 md:grid-cols-3">
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Paid expenses</p>
+    <p class="mt-3 text-3xl font-semibold text-white">{{ total_paid }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">Filtered paid total.</p>
+  </div>
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Outstanding</p>
+    <p class="mt-3 text-3xl font-semibold text-amber-300">{{ total_outstanding }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">Draft or due supplier amounts.</p>
+  </div>
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Proof attached</p>
+    <p class="mt-3 text-3xl font-semibold text-white">{{ receipt_count }}</p>
+    <p class="mt-2 text-sm text-slate-500">Expense records with invoice or screenshot.</p>
+  </div>
+</div>
+
+<form method="get" class="dashboard-form glass-card mt-6 grid gap-4 rounded-2xl p-4 md:grid-cols-2 xl:grid-cols-4">
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Search</span>
+    <input type="search" name="query" value="{{ filters.query }}" placeholder="Vendor, title or ref" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 shadow-sm focus:border-lime-400 focus:ring-lime-400">
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Status</span>
+    <select name="status" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Category</span>
+    <select name="category" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category.pk }}" {% if filters.category == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Payment</span>
+    <select name="payment_method" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
+      <option value="">All methods</option>
+      {% for value, label in payment_method_choices %}
+        <option value="{{ value }}" {% if filters.payment_method == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Account</span>
+    <select name="account" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
+      <option value="">All accounts</option>
+      {% for account in accounts %}
+        <option value="{{ account.pk }}" {% if filters.account == account.pk|stringformat:"s" %}selected{% endif %}>{{ account.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">From</span>
+    <input type="date" name="date_from" value="{{ filters.date_from }}" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white shadow-sm focus:border-lime-400 focus:ring-lime-400">
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">To</span>
+    <input type="date" name="date_to" value="{{ filters.date_to }}" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white shadow-sm focus:border-lime-400 focus:ring-lime-400">
+  </label>
+  <label class="block">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Proof</span>
+    <select name="has_receipt" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
+      <option value="">All</option>
+      <option value="yes" {% if filters.has_receipt == 'yes' %}selected{% endif %}>With proof</option>
+      <option value="no" {% if filters.has_receipt == 'no' %}selected{% endif %}>Without proof</option>
+    </select>
+  </label>
+  <div class="flex flex-wrap items-end gap-3">
+    <button class="btn-primary">Filter</button>
+    <a href="{% url 'dashboard:finance_expenses' %}" class="btn-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+  <div class="space-y-6">
+    <div class="glass-card hidden overflow-x-auto rounded-2xl lg:block">
+      <table class="min-w-full text-left text-sm">
+        <thead class="border-b border-slate-800 bg-slate-950/50 text-xs uppercase tracking-[0.18em] text-slate-400">
+          <tr>
+            <th class="px-6 py-4 font-medium">Expense</th>
+            <th class="px-6 py-4 font-medium">Category</th>
+            <th class="px-6 py-4 font-medium">Amount</th>
+            <th class="px-6 py-4 font-medium">Date</th>
+            <th class="px-6 py-4 font-medium">Status</th>
+            <th class="px-6 py-4 font-medium">Proof</th>
+            <th class="px-6 py-4 text-right font-medium">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800">
+          {% for expense in expenses %}
+            <tr class="align-top transition hover:bg-slate-900/40">
+              <td class="px-6 py-4">
+                <p class="font-semibold text-white">{{ expense.title }}</p>
+                <p class="mt-1 text-slate-400">{{ expense.vendor_name|default:"No vendor" }}</p>
+                {% if expense.paid_from_account %}<p class="mt-1 text-xs text-slate-500">{{ expense.paid_from_account.name }}</p>{% endif %}
+              </td>
+              <td class="px-6 py-4 text-slate-300">{{ expense.category.name }}</td>
+              <td class="px-6 py-4 font-semibold text-white">{{ expense.amount }} {{ site_settings.currency }}</td>
+              <td class="px-6 py-4 text-slate-300">{{ expense.spent_on }}</td>
+              <td class="px-6 py-4">
+                <span class="status-badge {% if expense.status == 'paid' %}status-confirmed{% elif expense.status == 'cancelled' %}status-cancelled{% else %}status-pending{% endif %}">{{ expense.get_status_display }}</span>
+              </td>
+              <td class="px-6 py-4">
+                {% if expense.receipt %}
+                  <a href="{{ expense.receipt.url }}" target="_blank" rel="noopener" class="text-sm font-medium text-lime-300 hover:text-lime-200">Open proof</a>
+                {% else %}
+                  <span class="text-slate-500">No file</span>
+                {% endif %}
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex justify-end gap-2">
+                  <a href="{% url 'dashboard:finance_expense_edit' expense.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+                  <form method="post" action="{% url 'dashboard:finance_expense_delete' expense.pk %}">
+                    {% csrf_token %}
+                    <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="px-6 py-10 text-center text-slate-400">No expenses found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid gap-4 lg:hidden">
+      {% for expense in expenses %}
+        <article class="glass-card rounded-2xl p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">{{ expense.title }}</h2>
+              <p class="mt-1 text-sm text-slate-400">{{ expense.category.name }}{% if expense.vendor_name %} · {{ expense.vendor_name }}{% endif %}</p>
+            </div>
+            <span class="status-badge {% if expense.status == 'paid' %}status-confirmed{% elif expense.status == 'cancelled' %}status-cancelled{% else %}status-pending{% endif %}">{{ expense.get_status_display }}</span>
+          </div>
+          <p class="mt-4 text-xl font-semibold text-white">{{ expense.amount }} {{ site_settings.currency }}</p>
+          <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
+            <span>{{ expense.spent_on }}</span>
+            {% if expense.paid_from_account %}<span>{{ expense.paid_from_account.name }}</span>{% endif %}
+            <span>{{ expense.get_payment_method_display }}</span>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="{% url 'dashboard:finance_expense_edit' expense.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+            {% if expense.receipt %}
+              <a href="{{ expense.receipt.url }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-xs">Open proof</a>
+            {% endif %}
+            <form method="post" action="{% url 'dashboard:finance_expense_delete' expense.pk %}">
+              {% csrf_token %}
+              <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <div class="glass-card rounded-2xl p-5 text-slate-400">No expenses found.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="expense-form" class="glass-card rounded-2xl p-6">
+    <h2 class="text-xl font-semibold text-white">{% if editing_expense %}Edit expense{% else %}Add expense{% endif %}</h2>
+    <p class="mt-1 text-sm text-slate-400">Keep a clean trace for purchases, supplier invoices and screenshots from the field.</p>
+    <form method="post" enctype="multipart/form-data" class="dashboard-form mt-5 space-y-5">
+      {% csrf_token %}
+      {% for field in form %}
+        {% if field.name == 'receipt' %}
+          {% include "dashboard/includes/file_field.html" with field=field current_file=editing_expense.receipt clear_field=form.remove_receipt is_image=False media_kind="invoice or screenshot" %}
+        {% elif field.name != 'remove_receipt' %}
+          {% include "dashboard/includes/field.html" with field=field %}
+        {% endif %}
+      {% endfor %}
+      <div class="flex flex-wrap gap-3">
+        <button class="btn-primary">{% if editing_expense %}Update expense{% else %}Create expense{% endif %}</button>
+        {% if editing_expense %}
+          <a href="{% url 'dashboard:finance_expenses' %}" class="btn-secondary">Cancel edit</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

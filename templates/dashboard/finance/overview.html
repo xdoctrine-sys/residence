@@ -1,0 +1,200 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_eyebrow %}Finance{% endblock %}
+{% block page_title %}Finance overview{% endblock %}
+{% block page_description %}Track operating expenses, treasury balance, invoices and daily cashflow from one place built for residence operations.{% endblock %}
+{% block page_action %}
+  <div class="flex flex-wrap gap-3">
+    <a href="{% url 'dashboard:finance_expenses' %}" class="btn-primary">Manage expenses</a>
+    <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary">Manage treasury</a>
+  </div>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Current balance</p>
+    <p class="mt-3 text-4xl font-semibold text-white">{{ current_balance }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">{{ account_count }} treasury account{{ account_count|pluralize }} tracked.</p>
+  </div>
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Monthly inflow</p>
+    <p class="mt-3 text-4xl font-semibold text-emerald-300">{{ month_inflow }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">Cash in since {{ month_start }}.</p>
+  </div>
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Monthly outflow</p>
+    <p class="mt-3 text-4xl font-semibold text-amber-300">{{ month_outflow }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">Paid treasury out since {{ month_start }}.</p>
+  </div>
+  <div class="glass-card rounded-2xl p-6">
+    <p class="text-sm text-slate-400">Outstanding expenses</p>
+    <p class="mt-3 text-4xl font-semibold text-white">{{ outstanding_expenses }} {{ site_settings.currency }}</p>
+    <p class="mt-2 text-sm text-slate-500">Draft and due supplier costs still open.</p>
+  </div>
+</div>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+  <div class="space-y-6">
+    <div class="glass-card rounded-2xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-semibold text-white">Operations snapshot</h2>
+          <p class="mt-1 text-sm text-slate-400">Quick visibility into the finance rhythm of the residence.</p>
+        </div>
+      </div>
+      <div class="mt-5 grid gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+          <p class="text-xs uppercase tracking-[0.22em] text-slate-500">Week paid expenses</p>
+          <p class="mt-3 text-2xl font-semibold text-white">{{ week_paid_expenses }} {{ site_settings.currency }}</p>
+          <p class="mt-2 text-sm text-slate-500">Supplier, staff and daily operation costs since {{ week_start }}.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+          <p class="text-xs uppercase tracking-[0.22em] text-slate-500">Month paid expenses</p>
+          <p class="mt-3 text-2xl font-semibold text-white">{{ month_paid_expenses }} {{ site_settings.currency }}</p>
+          <p class="mt-2 text-sm text-slate-500">{{ expense_count }} recorded expense{{ expense_count|pluralize }} with proof support.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+          <p class="text-xs uppercase tracking-[0.22em] text-slate-500">Net cashflow</p>
+          <p class="mt-3 text-2xl font-semibold {% if net_cashflow < 0 %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ net_cashflow }} {{ site_settings.currency }}</p>
+          <p class="mt-2 text-sm text-slate-500">{{ movement_count }} treasury movement{{ movement_count|pluralize }} logged.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+          <p class="text-xs uppercase tracking-[0.22em] text-slate-500">Expense categories</p>
+          <p class="mt-3 text-2xl font-semibold text-white">{{ category_count }}</p>
+          <p class="mt-2 text-sm text-slate-500">Preloaded for residence operations and expandable from here.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6">
+      <div class="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-semibold text-white">Treasury accounts</h2>
+          <p class="mt-1 text-sm text-slate-400">Use separate balances for main cash, bank and reserve funds.</p>
+        </div>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        {% for account in accounts %}
+          <article class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="font-semibold text-white">{{ account.name }}</h3>
+                <p class="mt-1 text-sm text-slate-400">{{ account.get_account_type_display }}</p>
+              </div>
+              <span class="status-badge {% if account.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">{% if account.is_active %}Active{% else %}Inactive{% endif %}</span>
+            </div>
+            <p class="mt-4 text-2xl font-semibold text-white">{{ account.current_balance }} {{ site_settings.currency }}</p>
+            <p class="mt-2 text-sm text-slate-500">Opening balance: {{ account.opening_balance }} {{ site_settings.currency }}</p>
+          </article>
+        {% empty %}
+          <p class="text-slate-400">No treasury accounts yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="glass-card rounded-2xl p-6">
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-semibold text-white">Recent expenses</h2>
+            <p class="mt-1 text-sm text-slate-400">Invoices and screenshots remain attached to the record.</p>
+          </div>
+          <a href="{% url 'dashboard:finance_expenses' %}" class="btn-secondary px-3 py-2 text-xs">View all</a>
+        </div>
+        <div class="space-y-3">
+          {% for expense in recent_expenses %}
+            <article class="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-white">{{ expense.title }}</p>
+                  <p class="mt-1 text-sm text-slate-400">{{ expense.category.name }}{% if expense.vendor_name %} · {{ expense.vendor_name }}{% endif %}</p>
+                </div>
+                <span class="status-badge {% if expense.status == 'paid' %}status-confirmed{% elif expense.status == 'cancelled' %}status-cancelled{% else %}status-pending{% endif %}">{{ expense.get_status_display }}</span>
+              </div>
+              <p class="mt-3 text-lg font-semibold text-white">{{ expense.amount }} {{ site_settings.currency }}</p>
+              <div class="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
+                <span>{{ expense.spent_on }}</span>
+                {% if expense.paid_from_account %}<span>{{ expense.paid_from_account.name }}</span>{% endif %}
+                {% if expense.has_receipt %}<span>Invoice attached</span>{% endif %}
+              </div>
+            </article>
+          {% empty %}
+            <p class="text-slate-400">No expenses recorded yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6">
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-semibold text-white">Recent treasury moves</h2>
+            <p class="mt-1 text-sm text-slate-400">Cash in, cash out and transfer evidence in one audit trail.</p>
+          </div>
+          <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary px-3 py-2 text-xs">View all</a>
+        </div>
+        <div class="space-y-3">
+          {% for movement in recent_movements %}
+            <article class="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-white">{{ movement.title }}</p>
+                  <p class="mt-1 text-sm text-slate-400">{{ movement.account.name }} · {{ movement.get_origin_display }}</p>
+                </div>
+                <span class="text-sm font-semibold {% if movement.signed_amount < 0 %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ movement.signed_amount }} {{ site_settings.currency }}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
+                <span>{{ movement.occurred_on }}</span>
+                <span>{{ movement.get_direction_display }}</span>
+                {% if movement.has_attachment %}<span>Proof attached</span>{% endif %}
+              </div>
+            </article>
+          {% empty %}
+            <p class="text-slate-400">No treasury movement recorded yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold text-white">Add expense category</h2>
+      <p class="mt-1 text-sm text-slate-400">Create categories matching the way the establishment spends money.</p>
+      <form method="post" class="dashboard-form mt-5 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="form_kind" value="category">
+        {% for field in category_form %}
+          {% include "dashboard/includes/field.html" with field=field %}
+        {% endfor %}
+        <button class="btn-primary">Add category</button>
+      </form>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold text-white">Add treasury account</h2>
+      <p class="mt-1 text-sm text-slate-400">Separate cash desk, bank, petty cash or reserve balances for cleaner control.</p>
+      <form method="post" class="dashboard-form mt-5 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="form_kind" value="account">
+        {% for field in account_form %}
+          {% include "dashboard/includes/field.html" with field=field %}
+        {% endfor %}
+        <button class="btn-primary">Add account</button>
+      </form>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6">
+      <h2 class="text-xl font-semibold text-white">Default finance structure</h2>
+      <p class="mt-1 text-sm text-slate-400">Preloaded categories help start quickly, and you can keep adding your own structure any time.</p>
+      <div class="mt-5 flex flex-wrap gap-2">
+        {% for category in categories %}
+          <span class="rounded-full border border-slate-700 bg-slate-950/60 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">{{ category.name }}</span>
+        {% empty %}
+          <span class="text-sm text-slate-400">No categories available.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
