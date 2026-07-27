@@ -22,6 +22,20 @@ class NotificationPreferenceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        labels = {
+            'notification_provider': 'مزود الإشعارات',
+            'enable_dashboard_sound_alerts': 'تفعيل التنبيهات الصوتية داخل اللوحة',
+            'sound_alert_loop': 'تكرار الصوت بشكل مستمر',
+            'sound_alert_volume': 'مستوى الصوت',
+            'polling_interval_seconds': 'فاصل التحقق بالثواني',
+            'firebase_api_key': 'مفتاح API لـ Firebase',
+            'firebase_project_id': 'معرف مشروع Firebase',
+            'firebase_messaging_sender_id': 'معرف مرسل المراسلة في Firebase',
+            'firebase_app_id': 'معرف تطبيق Firebase',
+            'firebase_vapid_key': 'مفتاح VAPID لـ Firebase',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
+        self.fields['sound_alert_volume'].help_text = 'من 0.00 إلى 1.00'
+        self.fields['polling_interval_seconds'].help_text = 'الحد الأدنى المقترح: 10 ثوانٍ'
         apply_widget_classes(self)
-        self.fields['sound_alert_volume'].help_text = '0.00 to 1.00'
-        self.fields['polling_interval_seconds'].help_text = 'Recommended minimum: 10 seconds'

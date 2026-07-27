@@ -5,8 +5,8 @@ from django.db import models
 
 class SiteSettings(models.Model):
     class BookingMode(models.TextChoices):
-        REQUEST_ONLY = 'request_only', 'Request only'
-        INSTANT_CONFIRM = 'instant_confirm', 'Instant confirm'
+        REQUEST_ONLY = 'request_only', 'طلب فقط'
+        INSTANT_CONFIRM = 'instant_confirm', 'تأكيد فوري'
 
     residence_name = models.CharField(max_length=200, default='Azure Crest Residence')
     site_name = models.CharField(max_length=200, default='Azure Crest Residence')

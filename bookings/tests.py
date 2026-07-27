@@ -218,4 +218,4 @@ class BookingPricingTests(TestCase):
             for errors in payload['errors'].values()
             for item in errors
         )
-        self.assertIn('Selected dates are no longer available.', joined_errors)
+        self.assertIn('التواريخ المحددة لم تعد متاحة.', joined_errors)

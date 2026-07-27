@@ -1,12 +1,12 @@
 
 {% load static l10n %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="ar" dir="rtl">
 <head>
   <!-- DASHBOARD_BASE_VERSION_2026_06_FIX -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | {{ site_settings.residence_name }}</title>
+  <title>لوحة التحكم | {{ site_settings.residence_name }}</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="{% url 'pwa:manifest' %}">
   <meta name="theme-color" content="#2563eb">
@@ -23,7 +23,7 @@
           <span class="dashboard-brand-icon">R</span>
           <span>
             <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
-            <span class="dashboard-brand-subtitle">Back-office</span>
+            <span class="dashboard-brand-subtitle">الإدارة الداخلية</span>
           </span>
         </a>
       </div>
@@ -31,43 +31,43 @@
       <nav class="dashboard-nav">
         <a class="dashboard-nav-link {% if request.path == '/dashboard/' %}is-active{% endif %}" href="{% url 'dashboard:home' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10.5V20h14v-9.5"/></svg>
-          <span>Dashboard</span>
+          <span>لوحة التحكم</span>
         </a>
         <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:bookings_list' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-          <span>Bookings</span>
+          <span>الحجوزات</span>
           <span class="notification-badge ms-auto" data-notification-count hidden>0</span>
         </a>
         <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:calendar' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/></svg>
-          <span>Calendar</span>
+          <span>التقويم</span>
         </a>
         <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:prices' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>Prices</span>
+          <span>الأسعار</span>
         </a>
         <a class="dashboard-nav-link {% if '/dashboard/finance/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:finance' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h16"/><path d="M6 15V9"/><path d="M12 15V5"/><path d="M18 15v-3"/></svg>
-          <span>Finance</span>
+          <span>المالية</span>
         </a>
         <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" href="{% url 'dashboard:slides_list' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 13 2.5-3 2 2 3.5-4L19 13"/></svg>
-          <span>Home slides</span>
+          <span>شرائح الواجهة</span>
         </a>
         <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" href="{% url 'dashboard:settings' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.96 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.92a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 8.92V9c0 .7.42 1.33 1.06 1.6.16.07.33.1.5.1H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-          <span>Site settings</span>
+          <span>إعدادات الموقع</span>
         </a>
         <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" href="{% url 'dashboard:notification_settings' %}">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17h5l-1.4-1.4a2 2 0 0 1-.6-1.42V11a6 6 0 1 0-12 0v3.18a2 2 0 0 1-.59 1.42L4 17h5"/><path d="M10 17a2 2 0 1 0 4 0"/></svg>
-          <span>Notifications</span>
+          <span>الإشعارات</span>
         </a>
       </nav>
 
       <div class="dashboard-sidebar-actions">
-        <button id="enable-sound-alerts" type="button" class="btn-primary w-full justify-center">Enable sound alerts</button>
-        <button id="enable-push" type="button" class="btn-secondary w-full justify-center">Enable push or FCM</button>
-        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">Logout</a>
+        <button id="enable-sound-alerts" type="button" class="btn-primary w-full justify-center">تفعيل التنبيهات الصوتية</button>
+        <button id="enable-push" type="button" class="btn-secondary w-full justify-center">تفعيل الإشعارات أو FCM</button>
+        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">تسجيل الخروج</a>
       </div>
     </aside>
 
@@ -78,29 +78,29 @@
           <span class="dashboard-brand-icon">R</span>
           <span>
             <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
-            <span class="dashboard-brand-subtitle">Back-office</span>
+            <span class="dashboard-brand-subtitle">الإدارة الداخلية</span>
           </span>
         </a>
-        <button type="button" class="dashboard-icon-button" data-dashboard-close-menu aria-label="Close menu">
+        <button type="button" class="dashboard-icon-button" data-dashboard-close-menu aria-label="إغلاق القائمة">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
         </button>
       </div>
 
       <nav class="dashboard-mobile-sidebar-nav">
-        <a class="dashboard-nav-link {% if request.path == '/dashboard/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:home' %}">Dashboard</a>
-        <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:bookings_list' %}">Bookings</a>
-        <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:calendar' %}">Calendar</a>
-        <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:prices' %}">Prices</a>
-        <a class="dashboard-nav-link {% if '/dashboard/finance/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:finance' %}">Finance</a>
-        <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:slides_list' %}">Home slides</a>
-        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:settings' %}">Site settings</a>
-        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:notification_settings' %}">Notifications</a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:home' %}">لوحة التحكم</a>
+        <a class="dashboard-nav-link {% if '/dashboard/bookings/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:bookings_list' %}">الحجوزات</a>
+        <a class="dashboard-nav-link {% if '/dashboard/calendar/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:calendar' %}">التقويم</a>
+        <a class="dashboard-nav-link {% if '/dashboard/prices/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:prices' %}">الأسعار</a>
+        <a class="dashboard-nav-link {% if '/dashboard/finance/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:finance' %}">المالية</a>
+        <a class="dashboard-nav-link {% if '/dashboard/slides/' in request.path %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:slides_list' %}">شرائح الواجهة</a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:settings' %}">إعدادات الموقع</a>
+        <a class="dashboard-nav-link {% if request.path == '/dashboard/settings/notifications/' %}is-active{% endif %}" data-dashboard-nav-link href="{% url 'dashboard:notification_settings' %}">الإشعارات</a>
       </nav>
 
       <div class="dashboard-mobile-sidebar-actions">
-        <button id="enable-sound-alerts-mobile" type="button" class="btn-primary w-full justify-center">Enable sound alerts</button>
-        <button id="enable-push-mobile" type="button" class="btn-secondary w-full justify-center">Enable push or FCM</button>
-        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">Logout</a>
+        <button id="enable-sound-alerts-mobile" type="button" class="btn-primary w-full justify-center">تفعيل التنبيهات الصوتية</button>
+        <button id="enable-push-mobile" type="button" class="btn-secondary w-full justify-center">تفعيل الإشعارات أو FCM</button>
+        <a href="{% url 'accounts:logout' %}" class="btn-secondary w-full justify-center">تسجيل الخروج</a>
       </div>
     </aside>
 
@@ -108,18 +108,18 @@
       <header class="dashboard-topbar">
         <div class="dashboard-topbar-row">
           <div class="dashboard-topbar-brand lg:hidden">
-            <button type="button" id="dashboard-mobile-menu-toggle" class="dashboard-icon-button" aria-label="Open menu">
+            <button type="button" id="dashboard-mobile-menu-toggle" class="dashboard-icon-button" aria-label="فتح القائمة">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
             </button>
             <a href="{% url 'dashboard:home' %}" class="dashboard-brand-mark">
               <span>
                 <span class="dashboard-brand-title">{{ site_settings.residence_name }}</span>
-                <span class="dashboard-brand-subtitle">Back-office</span>
+                <span class="dashboard-brand-subtitle">الإدارة الداخلية</span>
               </span>
             </a>
           </div>
           <form class="dashboard-search hidden md:block" action="{% url 'dashboard:bookings_list' %}" method="get">
-            <input type="search" name="search" placeholder="Search bookings, guests or pages" aria-label="Search dashboard">
+            <input type="search" name="search" placeholder="ابحث في الحجوزات أو الصفحات" aria-label="البحث داخل لوحة التحكم">
           </form>
           <div class="dashboard-topbar-actions">
             <button type="button" class="dashboard-icon-button">
@@ -146,9 +146,9 @@
 
         <section class="dashboard-page-header">
           <div>
-            <p class="dashboard-page-eyebrow">{% block page_eyebrow %}Dashboard{% endblock %}</p>
-            <h1 class="dashboard-page-title">{% block page_title %}Owner dashboard{% endblock %}</h1>
-            <p class="dashboard-page-description">{% block page_description %}Manage bookings, slides and availability from one clear workspace.{% endblock %}</p>
+            <p class="dashboard-page-eyebrow">{% block page_eyebrow %}لوحة التحكم{% endblock %}</p>
+            <h1 class="dashboard-page-title">{% block page_title %}لوحة إدارة المنشأة{% endblock %}</h1>
+            <p class="dashboard-page-description">{% block page_description %}إدارة الحجوزات والشرائح والتوفر من مساحة عمل واضحة وسريعة.{% endblock %}</p>
           </div>
           <div class="dashboard-page-actions">
             {% block page_action %}{% endblock %}
@@ -163,17 +163,17 @@
   <section id="dashboard-notification-panel" class="dashboard-notification-panel p-4" hidden>
     <div class="flex items-start justify-between gap-4">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.32em] text-red-500">New booking alert</p>
-        <h2 class="mt-2 text-lg font-semibold">Pending bookings need attention</h2>
-        <p id="notification-sound-state" class="mt-1 text-sm text-slate-500">Enable sound alerts once to allow continuous playback in this browser.</p>
+        <p class="text-xs font-semibold uppercase tracking-[0.32em] text-red-500">تنبيه حجز جديد</p>
+        <h2 class="mt-2 text-lg font-semibold">هناك حجوزات معلقة تحتاج متابعة</h2>
+        <p id="notification-sound-state" class="mt-1 text-sm text-slate-500">فعّل التنبيهات الصوتية مرة واحدة للسماح بالتشغيل المستمر في هذا المتصفح.</p>
       </div>
-      <button id="close-notification-panel" type="button" class="btn-secondary px-3 py-2 text-xs">Hide</button>
+      <button id="close-notification-panel" type="button" class="btn-secondary px-3 py-2 text-xs">إخفاء</button>
     </div>
     <div id="dashboard-notification-list" class="mt-4 space-y-3"></div>
     <div class="dashboard-alert-actions mt-4 flex flex-wrap gap-3">
-      <a id="notification-open-booking" href="{% url 'dashboard:bookings_list' %}" class="btn-primary px-4 py-3 text-sm">Open booking</a>
-      <button id="notification-acknowledge" type="button" class="btn-secondary px-4 py-3 text-sm">Acknowledge</button>
-      <button id="notification-stop-sound" type="button" class="btn-danger px-4 py-3 text-sm">Stop sound</button>
+      <a id="notification-open-booking" href="{% url 'dashboard:bookings_list' %}" class="btn-primary px-4 py-3 text-sm">فتح الحجز</a>
+      <button id="notification-acknowledge" type="button" class="btn-secondary px-4 py-3 text-sm">تمت المراجعة</button>
+      <button id="notification-stop-sound" type="button" class="btn-danger px-4 py-3 text-sm">إيقاف الصوت</button>
     </div>
   </section>
 
@@ -285,7 +285,7 @@
       function updateEnableSoundButton() {
         [enableSoundButton, enableSoundButtonMobile].forEach((button) => {
           if (button) {
-            button.textContent = soundEnabled ? 'Sound alerts enabled' : 'Enable sound alerts';
+            button.textContent = soundEnabled ? 'التنبيهات الصوتية مفعلة' : 'تفعيل التنبيهات الصوتية';
           }
         });
       }
@@ -297,12 +297,12 @@
         try {
           audio.currentTime = 0;
           await audio.play();
-          updateSoundStateLabel('Looping sound is active until you acknowledge or stop it.');
+          updateSoundStateLabel('التنبيه الصوتي يعمل بشكل متواصل حتى تقوم بالمراجعة أو الإيقاف.');
         } catch (error) {
           soundEnabled = false;
           window.localStorage.setItem(soundEnabledKey, 'false');
           updateEnableSoundButton();
-          updateSoundStateLabel('Browser blocked autoplay. Click "Enable sound alerts" again to unlock audio.');
+          updateSoundStateLabel('المتصفح منع التشغيل التلقائي. اضغط تفعيل التنبيهات الصوتية مرة أخرى للسماح بالصوت.');
         }
       }
 
@@ -330,10 +330,10 @@
           <article class="dashboard-notification-item p-4">
             <div class="flex items-center justify-between gap-3">
               <p class="font-semibold text-slate-900">${booking.full_name}</p>
-              <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">Pending</span>
+              <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">معلق</span>
             </div>
-            <p class="mt-2 text-sm text-slate-700">${booking.check_in} to ${booking.check_out}</p>
-            <p class="mt-1 text-sm text-slate-500">${booking.rooms_count} room(s) requested</p>
+            <p class="mt-2 text-sm text-slate-700">${booking.check_in} إلى ${booking.check_out}</p>
+            <p class="mt-1 text-sm text-slate-500">عدد الغرف المطلوبة: ${booking.rooms_count}</p>
           </article>
         `).join('');
         openBookingLink.href = bookings[0].booking_url || notificationConfig.bookingListUrl;
@@ -378,7 +378,7 @@
         stopSound();
         renderPanel([]);
         updateBadges(0);
-        updateSoundStateLabel('Alerts acknowledged. New pending bookings will trigger again.');
+        updateSoundStateLabel('تمت مراجعة التنبيهات. أي حجز معلق جديد سيظهر مجددًا.');
       }
 
       function silenceCurrent() {
@@ -389,7 +389,7 @@
         currentActionable.forEach((booking) => silenced.add(booking.id));
         setSilencedIds(Array.from(silenced));
         stopSound();
-        updateSoundStateLabel('Sound stopped for current pending bookings. A new booking will trigger again.');
+        updateSoundStateLabel('تم إيقاف الصوت للحجوزات الحالية. أي حجز جديد سيعيد التنبيه.');
       }
 
       async function pollPendingBookings() {
@@ -412,7 +412,7 @@
           if (!currentActionable.length) {
             stopSound();
             setSilencedIds([]);
-            updateSoundStateLabel('No pending booking alert right now.');
+            updateSoundStateLabel('لا توجد تنبيهات حجوزات معلقة حاليًا.');
             return;
           }
           if (shouldRing) {
@@ -425,7 +425,7 @@
         soundEnabled = true;
         window.localStorage.setItem(soundEnabledKey, 'true');
         updateEnableSoundButton();
-        updateSoundStateLabel('Sound alerts enabled for this browser session.');
+        updateSoundStateLabel('تم تفعيل التنبيهات الصوتية لهذا المتصفح.');
         await startSound();
       }
 
@@ -473,13 +473,13 @@
       async function handlePushSubscription(triggerButton) {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
-          triggerButton.textContent = 'Permission denied';
+          triggerButton.textContent = 'تم رفض الإذن';
           return;
         }
         try {
           if (notificationConfig.provider === 'firebase_fcm') {
             if (!notificationConfig.firebase.isConfigured) {
-              triggerButton.textContent = 'Firebase not configured';
+              triggerButton.textContent = 'فايربيس غير مهيأ';
               return;
             }
             const registration = await navigator.serviceWorker.register('{% static "firebase/firebase-messaging-sw.js" %}', { scope: '/' });
@@ -499,7 +499,7 @@
               serviceWorkerRegistration: registration
             });
             if (!token) {
-              triggerButton.textContent = 'FCM token missing';
+              triggerButton.textContent = 'رمز FCM غير متوفر';
               return;
             }
             await fetch(notificationConfig.firebaseRegisterEndpoint, {
@@ -510,17 +510,17 @@
               },
               body: JSON.stringify({ token })
             });
-            triggerButton.textContent = 'FCM ready';
+            triggerButton.textContent = 'تم تفعيل FCM';
             return;
           }
 
           if (!('PushManager' in window)) {
-            triggerButton.textContent = 'Push unsupported';
+            triggerButton.textContent = 'الإشعارات غير مدعومة';
             return;
           }
           const registration = await navigator.serviceWorker.ready;
           if (!'{{ webpush_public_key|default:"" }}') {
-            triggerButton.textContent = 'Push keys missing';
+            triggerButton.textContent = 'مفاتيح الإشعارات غير متوفرة';
             return;
           }
           let subscription = await registration.pushManager.getSubscription();
@@ -538,7 +538,7 @@
             },
             body: JSON.stringify(subscription.toJSON())
           });
-          triggerButton.textContent = 'Notifications ready';
+          triggerButton.textContent = 'تم تفعيل الإشعارات';
         } catch (error) {}
       }
 

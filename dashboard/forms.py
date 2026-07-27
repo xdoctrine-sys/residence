@@ -19,6 +19,11 @@ class ExpenseCategoryForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['name'].label = 'اسم الفئة'
+        self.fields['kind'].label = 'نوع الفئة'
+        self.fields['description'].label = 'الوصف'
+        self.fields['sort_order'].label = 'ترتيب الظهور'
+        self.fields['is_active'].label = 'تفعيل الفئة'
         apply_widget_classes(self)
 
 
@@ -32,11 +37,17 @@ class TreasuryAccountForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['name'].label = 'اسم الحساب'
+        self.fields['account_type'].label = 'نوع الحساب'
+        self.fields['opening_balance'].label = 'الرصيد الافتتاحي'
+        self.fields['description'].label = 'الوصف'
+        self.fields['sort_order'].label = 'ترتيب الظهور'
+        self.fields['is_active'].label = 'تفعيل الحساب'
         apply_widget_classes(self)
 
 
 class ExpenseRecordForm(forms.ModelForm):
-    remove_receipt = forms.BooleanField(required=False, label='Remove current invoice')
+    remove_receipt = forms.BooleanField(required=False, label='حذف الفاتورة الحالية')
 
     class Meta:
         model = ExpenseRecord
@@ -62,13 +73,24 @@ class ExpenseRecordForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['receipt'].label = 'Invoice or screenshot'
-        self.fields['receipt'].help_text = 'Upload a PDF invoice or screenshot proof.'
+        self.fields['title'].label = 'عنوان المصروف'
+        self.fields['category'].label = 'الفئة'
+        self.fields['vendor_name'].label = 'اسم المورد'
+        self.fields['amount'].label = 'المبلغ'
+        self.fields['spent_on'].label = 'تاريخ الصرف'
+        self.fields['status'].label = 'الحالة'
+        self.fields['payment_method'].label = 'طريقة الدفع'
+        self.fields['paid_from_account'].label = 'الحساب المدفوع منه'
+        self.fields['related_booking'].label = 'الحجز المرتبط'
+        self.fields['reference_code'].label = 'المرجع'
+        self.fields['notes'].label = 'ملاحظات'
+        self.fields['receipt'].label = 'فاتورة أو لقطة شاشة'
+        self.fields['receipt'].help_text = 'ارفع ملف PDF أو صورة تثبت العملية.'
         self.fields['related_booking'].queryset = Booking.objects.all()
         self.fields['related_booking'].required = False
-        self.fields['related_booking'].empty_label = 'Not linked to a booking'
+        self.fields['related_booking'].empty_label = 'بدون ربط بحجز'
         self.fields['paid_from_account'].required = False
-        self.fields['paid_from_account'].empty_label = 'No treasury account'
+        self.fields['paid_from_account'].empty_label = 'بدون حساب خزينة'
         apply_widget_classes(self)
 
     def save(self, commit=True):
@@ -82,7 +104,7 @@ class ExpenseRecordForm(forms.ModelForm):
 
 
 class CashMovementForm(forms.ModelForm):
-    remove_attachment = forms.BooleanField(required=False, label='Remove current document')
+    remove_attachment = forms.BooleanField(required=False, label='حذف المستند الحالي')
 
     class Meta:
         model = CashMovement
@@ -109,12 +131,24 @@ class CashMovementForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['attachment'].label = 'Receipt, screenshot or proof'
-        self.fields['attachment'].help_text = 'Attach a PDF, invoice or screenshot for traceability.'
+        self.fields['title'].label = 'عنوان الحركة'
+        self.fields['account'].label = 'الحساب'
+        self.fields['direction'].label = 'اتجاه الحركة'
+        self.fields['origin'].label = 'المصدر'
+        self.fields['amount'].label = 'المبلغ'
+        self.fields['occurred_on'].label = 'تاريخ الحركة'
+        self.fields['payment_method'].label = 'طريقة الدفع'
+        self.fields['linked_expense'].label = 'المصروف المرتبط'
+        self.fields['related_booking'].label = 'الحجز المرتبط'
+        self.fields['counterparty'].label = 'الطرف المقابل'
+        self.fields['reference_code'].label = 'المرجع'
+        self.fields['notes'].label = 'ملاحظات'
+        self.fields['attachment'].label = 'إثبات أو لقطة شاشة أو مستند'
+        self.fields['attachment'].help_text = 'أرفق PDF أو صورة كمرجع للحركة.'
         self.fields['linked_expense'].required = False
-        self.fields['linked_expense'].empty_label = 'No linked expense'
+        self.fields['linked_expense'].empty_label = 'بدون مصروف مرتبط'
         self.fields['related_booking'].required = False
-        self.fields['related_booking'].empty_label = 'No linked booking'
+        self.fields['related_booking'].empty_label = 'بدون حجز مرتبط'
         self.fields['linked_expense'].queryset = ExpenseRecord.objects.select_related('category').all()
         self.fields['related_booking'].queryset = Booking.objects.all()
         apply_widget_classes(self)

@@ -18,9 +18,9 @@ class WebPushSubscription(models.Model):
 
 class NotificationPreference(models.Model):
     class Provider(models.TextChoices):
-        NONE = 'none', 'None'
-        WEB_PUSH = 'web_push', 'Web Push'
-        FIREBASE_FCM = 'firebase_fcm', 'Firebase FCM'
+        NONE = 'none', 'بدون'
+        WEB_PUSH = 'web_push', 'ويب بوش'
+        FIREBASE_FCM = 'firebase_fcm', 'فايربيس FCM'
 
     notification_provider = models.CharField(max_length=30, choices=Provider.choices, default=Provider.WEB_PUSH)
     enable_dashboard_sound_alerts = models.BooleanField(default=True)
@@ -41,8 +41,8 @@ class NotificationPreference(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = 'Notification preference'
-        verbose_name_plural = 'Notification preferences'
+        verbose_name = 'تفضيل الإشعارات'
+        verbose_name_plural = 'تفضيلات الإشعارات'
 
     @classmethod
     def load(cls):
@@ -89,7 +89,7 @@ class NotificationPreference(models.Model):
 
 class AdminNotificationToken(models.Model):
     class Provider(models.TextChoices):
-        FIREBASE_FCM = 'firebase_fcm', 'Firebase FCM'
+        FIREBASE_FCM = 'firebase_fcm', 'فايربيس FCM'
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='notification_tokens', on_delete=models.CASCADE)
     provider = models.CharField(max_length=30, choices=Provider.choices, default=Provider.FIREBASE_FCM)

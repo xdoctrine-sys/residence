@@ -7,40 +7,40 @@ from django.db.models import Q, Sum
 
 
 DEFAULT_EXPENSE_CATEGORIES = (
-    {'name': 'Housekeeping', 'kind': 'operating', 'sort_order': 10},
-    {'name': 'Maintenance', 'kind': 'maintenance', 'sort_order': 20},
-    {'name': 'Utilities', 'kind': 'utilities', 'sort_order': 30},
-    {'name': 'Supplies', 'kind': 'operating', 'sort_order': 40},
-    {'name': 'Laundry', 'kind': 'operating', 'sort_order': 50},
-    {'name': 'Staff', 'kind': 'staff', 'sort_order': 60},
-    {'name': 'Amenities', 'kind': 'guest_experience', 'sort_order': 70},
-    {'name': 'Platform fees', 'kind': 'fees', 'sort_order': 80},
-    {'name': 'Taxes & licenses', 'kind': 'taxes', 'sort_order': 90},
-    {'name': 'Marketing', 'kind': 'marketing', 'sort_order': 100},
-    {'name': 'Transport', 'kind': 'operating', 'sort_order': 110},
-    {'name': 'Security', 'kind': 'operating', 'sort_order': 120},
-    {'name': 'Other', 'kind': 'other', 'sort_order': 999},
+    {'name': 'التدبير المنزلي', 'legacy_name': 'Housekeeping', 'kind': 'operating', 'sort_order': 10},
+    {'name': 'الصيانة', 'legacy_name': 'Maintenance', 'kind': 'maintenance', 'sort_order': 20},
+    {'name': 'المرافق', 'legacy_name': 'Utilities', 'kind': 'utilities', 'sort_order': 30},
+    {'name': 'المستلزمات', 'legacy_name': 'Supplies', 'kind': 'operating', 'sort_order': 40},
+    {'name': 'الغسيل', 'legacy_name': 'Laundry', 'kind': 'operating', 'sort_order': 50},
+    {'name': 'الطاقم', 'legacy_name': 'Staff', 'kind': 'staff', 'sort_order': 60},
+    {'name': 'مستلزمات النزلاء', 'legacy_name': 'Amenities', 'kind': 'guest_experience', 'sort_order': 70},
+    {'name': 'رسوم المنصات', 'legacy_name': 'Platform fees', 'kind': 'fees', 'sort_order': 80},
+    {'name': 'الضرائب والتراخيص', 'legacy_name': 'Taxes & licenses', 'kind': 'taxes', 'sort_order': 90},
+    {'name': 'التسويق', 'legacy_name': 'Marketing', 'kind': 'marketing', 'sort_order': 100},
+    {'name': 'النقل', 'legacy_name': 'Transport', 'kind': 'operating', 'sort_order': 110},
+    {'name': 'الأمن', 'legacy_name': 'Security', 'kind': 'operating', 'sort_order': 120},
+    {'name': 'أخرى', 'legacy_name': 'Other', 'kind': 'other', 'sort_order': 999},
 )
 
 DEFAULT_TREASURY_ACCOUNTS = (
-    {'name': 'Main cash desk', 'account_type': 'cashbox', 'sort_order': 10},
-    {'name': 'Primary bank account', 'account_type': 'bank', 'sort_order': 20},
-    {'name': 'Petty cash', 'account_type': 'petty_cash', 'sort_order': 30},
-    {'name': 'Reserve fund', 'account_type': 'reserve', 'sort_order': 40},
+    {'name': 'الصندوق الرئيسي', 'legacy_name': 'Main cash desk', 'account_type': 'cashbox', 'sort_order': 10},
+    {'name': 'الحساب البنكي الرئيسي', 'legacy_name': 'Primary bank account', 'account_type': 'bank', 'sort_order': 20},
+    {'name': 'العهدة الصغيرة', 'legacy_name': 'Petty cash', 'account_type': 'petty_cash', 'sort_order': 30},
+    {'name': 'صندوق الاحتياطي', 'legacy_name': 'Reserve fund', 'account_type': 'reserve', 'sort_order': 40},
 )
 
 
 class ExpenseCategory(models.Model):
     class Kind(models.TextChoices):
-        OPERATING = 'operating', 'Operating'
-        MAINTENANCE = 'maintenance', 'Maintenance'
-        UTILITIES = 'utilities', 'Utilities'
-        STAFF = 'staff', 'Staff'
-        GUEST_EXPERIENCE = 'guest_experience', 'Guest experience'
-        FEES = 'fees', 'Fees'
-        TAXES = 'taxes', 'Taxes'
-        MARKETING = 'marketing', 'Marketing'
-        OTHER = 'other', 'Other'
+        OPERATING = 'operating', 'تشغيل'
+        MAINTENANCE = 'maintenance', 'صيانة'
+        UTILITIES = 'utilities', 'مرافق'
+        STAFF = 'staff', 'طاقم العمل'
+        GUEST_EXPERIENCE = 'guest_experience', 'تجربة النزيل'
+        FEES = 'fees', 'رسوم'
+        TAXES = 'taxes', 'ضرائب'
+        MARKETING = 'marketing', 'تسويق'
+        OTHER = 'other', 'أخرى'
 
     name = models.CharField(max_length=120, unique=True)
     kind = models.CharField(max_length=30, choices=Kind.choices, default=Kind.OPERATING)
@@ -59,12 +59,12 @@ class ExpenseCategory(models.Model):
 
 class TreasuryAccount(models.Model):
     class AccountType(models.TextChoices):
-        CASHBOX = 'cashbox', 'Cash desk'
-        PETTY_CASH = 'petty_cash', 'Petty cash'
-        BANK = 'bank', 'Bank account'
-        MOBILE_WALLET = 'mobile_wallet', 'Mobile wallet'
-        RESERVE = 'reserve', 'Reserve fund'
-        OTHER = 'other', 'Other'
+        CASHBOX = 'cashbox', 'صندوق نقدي'
+        PETTY_CASH = 'petty_cash', 'عهدة صغيرة'
+        BANK = 'bank', 'حساب بنكي'
+        MOBILE_WALLET = 'mobile_wallet', 'محفظة إلكترونية'
+        RESERVE = 'reserve', 'احتياطي'
+        OTHER = 'other', 'أخرى'
 
     name = models.CharField(max_length=120, unique=True)
     account_type = models.CharField(max_length=30, choices=AccountType.choices, default=AccountType.CASHBOX)
@@ -108,18 +108,18 @@ class TreasuryAccount(models.Model):
 
 class ExpenseRecord(models.Model):
     class Status(models.TextChoices):
-        DRAFT = 'draft', 'Draft'
-        DUE = 'due', 'Due'
-        PAID = 'paid', 'Paid'
-        CANCELLED = 'cancelled', 'Cancelled'
+        DRAFT = 'draft', 'مسودة'
+        DUE = 'due', 'مستحق'
+        PAID = 'paid', 'مدفوع'
+        CANCELLED = 'cancelled', 'ملغي'
 
     class PaymentMethod(models.TextChoices):
-        CASH = 'cash', 'Cash'
-        BANK_TRANSFER = 'bank_transfer', 'Bank transfer'
-        CARD = 'card', 'Card'
-        ONLINE = 'online', 'Online payment'
-        CHEQUE = 'cheque', 'Cheque'
-        OTHER = 'other', 'Other'
+        CASH = 'cash', 'نقدًا'
+        BANK_TRANSFER = 'bank_transfer', 'تحويل بنكي'
+        CARD = 'card', 'بطاقة'
+        ONLINE = 'online', 'دفع إلكتروني'
+        CHEQUE = 'cheque', 'شيك'
+        OTHER = 'other', 'أخرى'
 
     title = models.CharField(max_length=160)
     category = models.ForeignKey(ExpenseCategory, on_delete=models.PROTECT, related_name='expenses')
@@ -173,31 +173,31 @@ class ExpenseRecord(models.Model):
 
 class CashMovement(models.Model):
     class Direction(models.TextChoices):
-        INFLOW = 'inflow', 'Cash in'
-        OUTFLOW = 'outflow', 'Cash out'
-        TRANSFER_IN = 'transfer_in', 'Transfer in'
-        TRANSFER_OUT = 'transfer_out', 'Transfer out'
-        ADJUSTMENT_PLUS = 'adjustment_plus', 'Positive adjustment'
-        ADJUSTMENT_MINUS = 'adjustment_minus', 'Negative adjustment'
+        INFLOW = 'inflow', 'دخول نقدي'
+        OUTFLOW = 'outflow', 'خروج نقدي'
+        TRANSFER_IN = 'transfer_in', 'تحويل وارد'
+        TRANSFER_OUT = 'transfer_out', 'تحويل صادر'
+        ADJUSTMENT_PLUS = 'adjustment_plus', 'تعديل موجب'
+        ADJUSTMENT_MINUS = 'adjustment_minus', 'تعديل سالب'
 
     class Origin(models.TextChoices):
-        BOOKING = 'booking', 'Booking payment'
-        OWNER = 'owner', 'Owner contribution'
-        EXPENSE = 'expense', 'Expense settlement'
-        OPERATIONS = 'operations', 'Operations'
-        REFUND = 'refund', 'Refund'
-        SALARY = 'salary', 'Salary'
-        PURCHASE = 'purchase', 'Purchase'
-        OTHER = 'other', 'Other'
+        BOOKING = 'booking', 'دفعة حجز'
+        OWNER = 'owner', 'إيداع المالك'
+        EXPENSE = 'expense', 'تسوية مصروف'
+        OPERATIONS = 'operations', 'تشغيل'
+        REFUND = 'refund', 'استرجاع'
+        SALARY = 'salary', 'راتب'
+        PURCHASE = 'purchase', 'شراء'
+        OTHER = 'other', 'أخرى'
 
     class PaymentMethod(models.TextChoices):
-        CASH = 'cash', 'Cash'
-        BANK_TRANSFER = 'bank_transfer', 'Bank transfer'
-        CARD = 'card', 'Card'
-        ONLINE = 'online', 'Online payment'
-        CHEQUE = 'cheque', 'Cheque'
-        INTERNAL = 'internal', 'Internal transfer'
-        OTHER = 'other', 'Other'
+        CASH = 'cash', 'نقدًا'
+        BANK_TRANSFER = 'bank_transfer', 'تحويل بنكي'
+        CARD = 'card', 'بطاقة'
+        ONLINE = 'online', 'دفع إلكتروني'
+        CHEQUE = 'cheque', 'شيك'
+        INTERNAL = 'internal', 'تحويل داخلي'
+        OTHER = 'other', 'أخرى'
 
     title = models.CharField(max_length=160)
     account = models.ForeignKey(TreasuryAccount, on_delete=models.PROTECT, related_name='cash_movements')
@@ -262,19 +262,51 @@ class CashMovement(models.Model):
 
 def ensure_finance_defaults():
     for category in DEFAULT_EXPENSE_CATEGORIES:
-        ExpenseCategory.objects.get_or_create(
+        category_obj = ExpenseCategory.objects.filter(
+            name__in=[category['name'], category['legacy_name']]
+        ).first()
+        if category_obj:
+            updated_fields = []
+            if category_obj.name != category['name']:
+                category_obj.name = category['name']
+                updated_fields.append('name')
+            if category_obj.kind != category['kind']:
+                category_obj.kind = category['kind']
+                updated_fields.append('kind')
+            if category_obj.sort_order != category['sort_order']:
+                category_obj.sort_order = category['sort_order']
+                updated_fields.append('sort_order')
+            if updated_fields:
+                category_obj.save(update_fields=updated_fields)
+            continue
+
+        ExpenseCategory.objects.create(
             name=category['name'],
-            defaults={
-                'kind': category['kind'],
-                'sort_order': category['sort_order'],
-            },
+            kind=category['kind'],
+            sort_order=category['sort_order'],
         )
 
     for account in DEFAULT_TREASURY_ACCOUNTS:
-        TreasuryAccount.objects.get_or_create(
+        account_obj = TreasuryAccount.objects.filter(
+            name__in=[account['name'], account['legacy_name']]
+        ).first()
+        if account_obj:
+            updated_fields = []
+            if account_obj.name != account['name']:
+                account_obj.name = account['name']
+                updated_fields.append('name')
+            if account_obj.account_type != account['account_type']:
+                account_obj.account_type = account['account_type']
+                updated_fields.append('account_type')
+            if account_obj.sort_order != account['sort_order']:
+                account_obj.sort_order = account['sort_order']
+                updated_fields.append('sort_order')
+            if updated_fields:
+                account_obj.save(update_fields=updated_fields)
+            continue
+
+        TreasuryAccount.objects.create(
             name=account['name'],
-            defaults={
-                'account_type': account['account_type'],
-                'sort_order': account['sort_order'],
-            },
+            account_type=account['account_type'],
+            sort_order=account['sort_order'],
         )

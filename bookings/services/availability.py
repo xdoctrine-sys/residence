@@ -112,26 +112,26 @@ def validate_booking_request(check_in: date, check_out: date, guests_count: int,
     today = timezone.localdate()
     settings = SiteSettings.load()
     if not check_in:
-        errors.append('Check-in is required.')
+        errors.append('تاريخ الدخول مطلوب.')
     if not check_out:
-        errors.append('Check-out is required.')
+        errors.append('تاريخ الخروج مطلوب.')
     if check_in and check_in < today:
-        errors.append('Check-in cannot be in the past.')
+        errors.append('لا يمكن أن يكون تاريخ الدخول في الماضي.')
     if check_in and check_out and check_out <= check_in:
-        errors.append('Check-out must be after check-in.')
+        errors.append('يجب أن يكون تاريخ الخروج بعد تاريخ الدخول.')
     if guests_count <= 0:
-        errors.append('Guests count must be positive.')
+        errors.append('يجب أن يكون عدد النزلاء أكبر من صفر.')
     if rooms_count <= 0:
-        errors.append('Rooms count must be positive.')
+        errors.append('يجب أن يكون عدد الغرف أكبر من صفر.')
     if rooms_count > settings.total_rooms:
-        errors.append('Requested rooms exceed total available rooms.')
+        errors.append('عدد الغرف المطلوبة يتجاوز إجمالي الغرف المتاحة.')
     if check_in and check_out and rooms_count > 0:
         include_pending = settings.pending_blocks_public
         availability_map = build_availability_map(check_in, check_out, include_pending=include_pending)
         for availability in availability_map.values():
             available = availability.available_with_pending if include_pending else availability.available_for_confirmed
             if available < rooms_count:
-                errors.append('Selected dates are no longer available.')
+                errors.append('التواريخ المحددة لم تعد متاحة.')
                 break
     return errors
 
@@ -149,7 +149,7 @@ def get_public_availability_events(requested_rooms_count: int) -> list[dict]:
         if not blocks:
             continue
         events.append({
-            'title': 'Full',
+            'title': 'ممتلئ',
             'start': day.isoformat(),
             'end': (day + timedelta(days=1)).isoformat(),
             'color': '#ef4444',
@@ -174,7 +174,7 @@ def get_dashboard_calendar_events() -> list[dict]:
 
     for booking in Booking.objects.all().order_by('-created_at')[:500]:
         events.append({
-            'title': f'{booking.full_name} · {booking.rooms_count} rooms',
+            'title': f'{booking.full_name} · {booking.rooms_count} غرف',
             'start': booking.check_in.isoformat(),
             'end': booking.check_out.isoformat(),
             'color': colors[booking.status],
@@ -184,7 +184,7 @@ def get_dashboard_calendar_events() -> list[dict]:
 
     for blocked in BlockedDate.objects.all():
         events.append({
-            'title': blocked.reason or 'Blocked',
+            'title': blocked.reason or 'محجوب',
             'start': blocked.start_date.isoformat(),
             'end': (blocked.end_date + timedelta(days=1)).isoformat(),
             'color': '#64748b',
@@ -194,7 +194,7 @@ def get_dashboard_calendar_events() -> list[dict]:
 
     for special_price in SpecialPrice.objects.filter(is_active=True):
         events.append({
-            'title': f'Special price · {special_price.price_per_night}',
+            'title': f'سعر خاص · {special_price.price_per_night}',
             'start': special_price.start_date.isoformat(),
             'end': (special_price.end_date + timedelta(days=1)).isoformat(),
             'color': '#0ea5e9',
@@ -212,7 +212,7 @@ def get_dashboard_calendar_events() -> list[dict]:
     for day, availability in availability_map.items():
         if availability.available_for_confirmed <= 0:
             events.append({
-                'title': 'Full',
+                'title': 'ممتلئ',
                 'start': day.isoformat(),
                 'end': (day + timedelta(days=1)).isoformat(),
                 'color': '#ef4444',

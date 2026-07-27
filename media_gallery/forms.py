@@ -6,11 +6,22 @@ from media_gallery.models import HomeSlide
 
 
 class HomeSlideForm(forms.ModelForm):
-    remove_image = forms.BooleanField(required=False, label="Remove current image")
-    remove_video_file = forms.BooleanField(required=False, label="Remove current video")
+    remove_image = forms.BooleanField(required=False, label="حذف الصورة الحالية")
+    remove_video_file = forms.BooleanField(required=False, label="حذف الفيديو الحالي")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        labels = {
+            'title': 'العنوان',
+            'subtitle': 'العنوان الفرعي',
+            'image': 'الصورة',
+            'video_file': 'ملف الفيديو',
+            'video_url': 'رابط الفيديو',
+            'sort_order': 'الترتيب',
+            'is_active': 'تفعيل الشريحة',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
         apply_widget_classes(self)
 
     def save(self, commit=True):

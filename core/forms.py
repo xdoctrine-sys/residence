@@ -6,11 +6,33 @@ from core.models import SiteSettings
 
 
 class SiteSettingsForm(forms.ModelForm):
-    remove_logo = forms.BooleanField(required=False, label="Remove current logo")
-    remove_og_image = forms.BooleanField(required=False, label="Remove current Open Graph image")
+    remove_logo = forms.BooleanField(required=False, label="حذف الشعار الحالي")
+    remove_og_image = forms.BooleanField(required=False, label="حذف صورة Open Graph الحالية")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        labels = {
+            'residence_name': 'اسم الإقامة',
+            'logo': 'الشعار',
+            'phone': 'رقم الهاتف',
+            'whatsapp_number': 'رقم واتساب',
+            'email': 'البريد الإلكتروني',
+            'address': 'العنوان',
+            'google_map_url': 'رابط خرائط Google',
+            'currency': 'العملة',
+            'price_per_night': 'سعر الليلة',
+            'total_rooms': 'إجمالي الغرف',
+            'booking_mode': 'وضع الحجز',
+            'pending_blocks_public': 'اعتبار الحجوزات المعلقة حاجزة للتوفر العام',
+            'hero_label': 'وسم الواجهة',
+            'hero_title': 'عنوان الواجهة',
+            'hero_subtitle': 'وصف الواجهة',
+            'seo_meta_title': 'عنوان SEO',
+            'seo_meta_description': 'وصف SEO',
+            'og_image': 'صورة Open Graph',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
         apply_widget_classes(self)
 
     def save(self, commit=True):

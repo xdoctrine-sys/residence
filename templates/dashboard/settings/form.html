@@ -1,16 +1,16 @@
 
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Settings{% endblock %}
-{% block page_title %}Site settings{% endblock %}
-{% block page_description %}Update branding, booking configuration, contact channels and SEO defaults without touching the backend logic.{% endblock %}
+{% block page_eyebrow %}الإعدادات{% endblock %}
+{% block page_title %}إعدادات الموقع{% endblock %}
+{% block page_description %}حدّث الهوية وإعدادات الحجز ووسائل التواصل وإعدادات SEO دون المساس بمنطق النظام الداخلي.{% endblock %}
 {% block page_action %}
   <a href="{% url 'dashboard:notification_settings' %}" class="btn-secondary">
-    Notifications
+    الإشعارات
   </a>
   <button type="submit" form="settings-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>
-    Save settings
+    حفظ الإعدادات
   </button>
 {% endblock %}
 
@@ -23,8 +23,8 @@
   {% endif %}
   <div class="space-y-6">
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Branding</h2>
-      <p class="mt-1 text-sm text-slate-400">Control the residence identity and homepage copy shown to guests.</p>
+      <h2 class="text-lg font-semibold text-white">الهوية</h2>
+      <p class="mt-1 text-sm text-slate-400">تحكم في هوية الإقامة والنصوص الظاهرة للنزلاء في الواجهة الرئيسية.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.residence_name %}
         {% include "dashboard/includes/file_field.html" with field=form.logo clear_field=form.remove_logo current_file=object.logo label="Logo" media_kind="image" is_image=True %}
@@ -37,8 +37,8 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Booking</h2>
-      <p class="mt-1 text-sm text-slate-400">Configure capacity, nightly rate and public booking behavior.</p>
+      <h2 class="text-lg font-semibold text-white">الحجز</h2>
+      <p class="mt-1 text-sm text-slate-400">اضبط السعة وسعر الليلة وطريقة عمل الحجز العام.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.currency %}
         {% include "dashboard/includes/field.html" with field=form.price_per_night %}
@@ -51,8 +51,8 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Contact</h2>
-      <p class="mt-1 text-sm text-slate-400">Set the contact details exposed on the public contact screen.</p>
+      <h2 class="text-lg font-semibold text-white">التواصل</h2>
+      <p class="mt-1 text-sm text-slate-400">حدّد بيانات التواصل الظاهرة في شاشة الاتصال العامة.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.phone %}
         {% include "dashboard/includes/field.html" with field=form.whatsapp_number %}
@@ -65,21 +65,21 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">SEO</h2>
-      <p class="mt-1 text-sm text-slate-400">Optional metadata for sharing and search results.</p>
+      <h2 class="text-lg font-semibold text-white">تحسين الظهور SEO</h2>
+      <p class="mt-1 text-sm text-slate-400">بيانات اختيارية للمشاركة ونتائج البحث.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.seo_meta_title %}
         <div class="md:col-span-2">
           {% include "dashboard/includes/field.html" with field=form.seo_meta_description %}
         </div>
         <div class="md:col-span-2">
-          {% include "dashboard/includes/file_field.html" with field=form.og_image clear_field=form.remove_og_image current_file=object.og_image label="Open Graph image" media_kind="image" is_image=True %}
+          {% include "dashboard/includes/file_field.html" with field=form.og_image clear_field=form.remove_og_image current_file=object.og_image label="صورة Open Graph" media_kind="صورة" is_image=True %}
         </div>
       </div>
     </section>
   </div>
   <div class="flex justify-end">
-    <button type="submit" class="btn-primary">Save settings</button>
+    <button type="submit" class="btn-primary">حفظ الإعدادات</button>
   </div>
 </form>
 </div>

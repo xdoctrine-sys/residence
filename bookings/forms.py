@@ -35,6 +35,19 @@ class BookingRequestForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['rooms_count'].initial = self.fields['rooms_count'].initial or 1
+        labels = {
+            'check_in': 'تاريخ الدخول',
+            'check_out': 'تاريخ الخروج',
+            'rooms_count': 'عدد الغرف',
+            'guests_count': 'عدد النزلاء',
+            'full_name': 'الاسم الكامل',
+            'phone': 'رقم الهاتف',
+            'email': 'البريد الإلكتروني',
+            'payment_method': 'طريقة الدفع',
+            'customer_message': 'رسالة العميل',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
         apply_widget_classes(self)
 
     def clean(self):
@@ -74,6 +87,14 @@ class BookingRequestForm(forms.ModelForm):
 class BlockedDateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        labels = {
+            'start_date': 'تاريخ البداية',
+            'end_date': 'تاريخ النهاية',
+            'rooms_count': 'عدد الغرف المحجوبة',
+            'reason': 'سبب الحجب',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
         apply_widget_classes(self)
 
     class Meta:
@@ -86,7 +107,7 @@ class BlockedDateForm(forms.ModelForm):
         start_date = cleaned_data.get('start_date')
         end_date = cleaned_data.get('end_date')
         if start_date and end_date and end_date < start_date:
-            self.add_error('end_date', 'End date must be after or equal to start date.')
+            self.add_error('end_date', 'يجب أن يكون تاريخ النهاية بعد أو مساويًا لتاريخ البداية.')
         return cleaned_data
 
 
@@ -102,4 +123,14 @@ class SpecialPriceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        labels = {
+            'name': 'اسم السعر الخاص',
+            'start_date': 'تاريخ البداية',
+            'end_date': 'تاريخ النهاية',
+            'price_per_night': 'سعر الليلة',
+            'notes': 'ملاحظات',
+            'is_active': 'تفعيل السعر',
+        }
+        for field_name, label in labels.items():
+            self.fields[field_name].label = label
         apply_widget_classes(self)

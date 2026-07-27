@@ -1,11 +1,11 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Notifications{% endblock %}
-{% block page_title %}Notification settings{% endblock %}
-{% block page_description %}Configure dashboard sound alerts, polling cadence, Web Push fallback and optional Firebase FCM credentials.{% endblock %}
+{% block page_eyebrow %}الإشعارات{% endblock %}
+{% block page_title %}إعدادات الإشعارات{% endblock %}
+{% block page_description %}اضبط تنبيهات الصوت داخل اللوحة وفاصل التحقق وخيارات ويب بوش وفايربيس FCM الاختيارية.{% endblock %}
 {% block page_action %}
-  <a href="{% url 'dashboard:settings' %}" class="btn-secondary">Back to settings</a>
-  <button type="submit" form="notification-settings-form" class="btn-primary">Save notifications</button>
+  <a href="{% url 'dashboard:settings' %}" class="btn-secondary">العودة إلى الإعدادات</a>
+  <button type="submit" form="notification-settings-form" class="btn-primary">حفظ الإشعارات</button>
 {% endblock %}
 
 {% block dashboard_content %}
@@ -17,38 +17,38 @@
     {% endif %}
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Provider</h2>
-      <p class="mt-1 text-sm text-slate-400">Choose the notification provider for browser-closed alerts. Dashboard-open polling and sound alerts stay available as fallback.</p>
+      <h2 class="text-lg font-semibold text-white">المزوّد</h2>
+      <p class="mt-1 text-sm text-slate-400">اختر مزود الإشعارات عند إغلاق المتصفح. يبقى التحقق الدوري والصوت داخل اللوحة متاحين كخطة بديلة.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.notification_provider %}
         {% include "dashboard/includes/field.html" with field=form.polling_interval_seconds %}
       </div>
       <div class="mt-4 grid gap-4 md:grid-cols-3">
         <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">Web Push</p>
+          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">ويب بوش</p>
           <p class="mt-2 text-sm font-semibold {% if webpush_is_configured %}text-lime-300{% else %}text-amber-300{% endif %}">
-            {% if webpush_is_configured %}Configured{% else %}Missing VAPID keys{% endif %}
+            {% if webpush_is_configured %}مهيأ{% else %}مفاتيح VAPID غير موجودة{% endif %}
           </p>
-          <p class="mt-2 text-sm text-slate-400">Public key and admin email are environment-driven. Private key stays hidden in `.env` only.</p>
+          <p class="mt-2 text-sm text-slate-400">المفتاح العام وبريد الإدارة يتم ضبطهما من البيئة. المفتاح الخاص يبقى مخفيًا داخل `.env` فقط.</p>
         </div>
         <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">Firebase FCM</p>
+          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">فايربيس FCM</p>
           <p class="mt-2 text-sm font-semibold {% if firebase_is_configured %}text-lime-300{% else %}text-amber-300{% endif %}">
-            {% if firebase_is_configured %}Configured{% else %}Firebase not configured{% endif %}
+            {% if firebase_is_configured %}مهيأ{% else %}فايربيس غير مهيأ{% endif %}
           </p>
-          <p class="mt-2 text-sm text-slate-400">If incomplete, the dashboard keeps using polling plus optional Web Push fallback.</p>
+          <p class="mt-2 text-sm text-slate-400">إذا كانت البيانات ناقصة فستستمر اللوحة باستخدام التحقق الدوري مع ويب بوش كخيار بديل.</p>
         </div>
         <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">Dashboard sound</p>
-          <p class="mt-2 text-sm font-semibold text-lime-300">{% if object.enable_dashboard_sound_alerts %}Enabled{% else %}Disabled{% endif %}</p>
-          <p class="mt-2 text-sm text-slate-400">Admins still need one browser interaction on the dashboard to allow continuous audio playback.</p>
+          <p class="text-xs uppercase tracking-[0.25em] text-slate-500">صوت اللوحة</p>
+          <p class="mt-2 text-sm font-semibold text-lime-300">{% if object.enable_dashboard_sound_alerts %}مفعل{% else %}معطل{% endif %}</p>
+          <p class="mt-2 text-sm text-slate-400">ما زال المدير يحتاج إلى تفاعل واحد داخل اللوحة للسماح بالتشغيل الصوتي المستمر.</p>
         </div>
       </div>
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Dashboard sound</h2>
-      <p class="mt-1 text-sm text-slate-400">Control sound playback when the dashboard is open and a new pending booking arrives.</p>
+      <h2 class="text-lg font-semibold text-white">الصوت داخل اللوحة</h2>
+      <p class="mt-1 text-sm text-slate-400">تحكم في تشغيل الصوت عندما تكون اللوحة مفتوحة ويصل حجز معلق جديد.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.enable_dashboard_sound_alerts %}
         {% include "dashboard/includes/field.html" with field=form.sound_alert_loop %}
@@ -57,8 +57,8 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Firebase FCM</h2>
-      <p class="mt-1 text-sm text-slate-400">Optional browser-closed notification provider. Leave empty to keep the fallback behavior.</p>
+      <h2 class="text-lg font-semibold text-white">فايربيس FCM</h2>
+      <p class="mt-1 text-sm text-slate-400">مزود اختياري للإشعارات عند إغلاق المتصفح. اتركه فارغًا للحفاظ على السلوك البديل.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.firebase_api_key %}
         {% include "dashboard/includes/field.html" with field=form.firebase_project_id %}
@@ -71,18 +71,18 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <h2 class="text-lg font-semibold text-white">Environment notes</h2>
+      <h2 class="text-lg font-semibold text-white">ملاحظات البيئة</h2>
       <div class="grid gap-4 md:grid-cols-2">
         <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">
-          <p class="font-semibold text-white">Web Push VAPID</p>
-          <p class="mt-2 text-slate-400">`WEBPUSH_VAPID_PUBLIC_KEY` is used client-side.</p>
-          <p class="mt-1 text-slate-400">`WEBPUSH_VAPID_PRIVATE_KEY` remains environment-only and is never exposed in the dashboard.</p>
-          <p class="mt-1 text-slate-400">`WEBPUSH_VAPID_ADMIN_EMAIL` is required for actual Web Push delivery.</p>
+          <p class="font-semibold text-white">مفاتيح VAPID الخاصة بويب بوش</p>
+          <p class="mt-2 text-slate-400">يتم استخدام `WEBPUSH_VAPID_PUBLIC_KEY` في الواجهة العميلة.</p>
+          <p class="mt-1 text-slate-400">يبقى `WEBPUSH_VAPID_PRIVATE_KEY` داخل البيئة فقط ولا يظهر أبدًا في اللوحة.</p>
+          <p class="mt-1 text-slate-400">المتغير `WEBPUSH_VAPID_ADMIN_EMAIL` مطلوب للإرسال الفعلي عبر ويب بوش.</p>
         </div>
         <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">
-          <p class="font-semibold text-white">Firebase readiness</p>
-          <p class="mt-2 text-slate-400">The dashboard can register a browser token when Firebase credentials are complete and the provider is set to `firebase_fcm`.</p>
-          <p class="mt-1 text-slate-400">Server-side delivery is prepared defensively: if Firebase is incomplete, the dashboard does not break and polling stays active.</p>
+          <p class="font-semibold text-white">جاهزية فايربيس</p>
+          <p class="mt-2 text-slate-400">يمكن للوحة تسجيل رمز المتصفح عندما تكون بيانات فايربيس مكتملة ويكون المزود مضبوطًا على `firebase_fcm`.</p>
+          <p class="mt-1 text-slate-400">المنظومة مهيأة بشكل آمن: إذا كانت بيانات فايربيس ناقصة فلن تتعطل اللوحة وسيبقى التحقق الدوري فعالًا.</p>
         </div>
       </div>
     </section>

@@ -1,12 +1,12 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Prices{% endblock %}
-{% block page_title %}Special prices{% endblock %}
-{% block page_description %}Manage seasonal pricing without changing the default nightly price used everywhere else.{% endblock %}
+{% block page_eyebrow %}الأسعار{% endblock %}
+{% block page_title %}الأسعار الخاصة{% endblock %}
+{% block page_description %}أدر الأسعار الموسمية دون تغيير سعر الليلة الافتراضي المستخدم في باقي النظام.{% endblock %}
 {% block page_action %}
   <a href="#special-price-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-    Add special price
+    إضافة سعر خاص
   </a>
 {% endblock %}
 
@@ -16,19 +16,19 @@
     <div class="glass-card hidden rounded-2xl p-6 lg:block">
       <div class="flex items-center justify-between gap-4">
         <div>
-          <h2 class="text-xl font-semibold text-white">Active and archived ranges</h2>
-          <p class="mt-1 text-sm text-slate-400">The default price in site settings is used whenever no active special price covers the night.</p>
+          <h2 class="text-xl font-semibold text-white">الفترات المفعلة والمؤرشفة</h2>
+          <p class="mt-1 text-sm text-slate-400">يتم استخدام السعر الافتراضي من إعدادات الموقع عندما لا يغطي أي سعر خاص مفعل تلك الليلة.</p>
         </div>
       </div>
       <div class="mt-6 overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-800 text-sm">
           <thead>
-            <tr class="text-left text-slate-400">
-              <th class="pb-3 pr-4 font-medium">Name</th>
-              <th class="pb-3 pr-4 font-medium">Dates</th>
-              <th class="pb-3 pr-4 font-medium">Price</th>
-              <th class="pb-3 pr-4 font-medium">Status</th>
-              <th class="pb-3 font-medium text-right">Actions</th>
+            <tr class="text-right text-slate-400">
+              <th class="pb-3 pr-4 font-medium">الاسم</th>
+              <th class="pb-3 pr-4 font-medium">التواريخ</th>
+              <th class="pb-3 pr-4 font-medium">السعر</th>
+              <th class="pb-3 pr-4 font-medium">الحالة</th>
+              <th class="pb-3 font-medium text-right">الإجراءات</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-900">
@@ -36,32 +36,32 @@
               <tr class="align-top text-slate-200">
                 <td class="py-4 pr-4">
                   <p class="font-medium text-white">{{ price.name }}</p>
-                  <p class="mt-1 text-xs text-slate-500">{{ price.notes|default:"No notes" }}</p>
+                  <p class="mt-1 text-xs text-slate-500">{{ price.notes|default:"بدون ملاحظات" }}</p>
                 </td>
-                <td class="py-4 pr-4">{{ price.start_date }} to {{ price.end_date }}</td>
+                <td class="py-4 pr-4">{{ price.start_date|date:"Y-m-d" }} إلى {{ price.end_date|date:"Y-m-d" }}</td>
                 <td class="py-4 pr-4">{{ price.price_per_night }} {{ site_settings.currency }}</td>
                 <td class="py-4 pr-4">
                   <span class="status-badge {% if price.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
-                    {% if price.is_active %}Active{% else %}Inactive{% endif %}
+                    {% if price.is_active %}مفعل{% else %}غير مفعل{% endif %}
                   </span>
                 </td>
                 <td class="py-4 text-right">
                   <div class="flex justify-end gap-2">
-                    <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+                    <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
                     <form method="post" action="{% url 'dashboard:price_toggle' price.pk %}">
                       {% csrf_token %}
-                      <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}Disable{% else %}Enable{% endif %}</button>
+                      <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
                     </form>
                     <form method="post" action="{% url 'dashboard:price_delete' price.pk %}">
                       {% csrf_token %}
-                      <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+                      <button class="btn-danger px-3 py-2 text-xs">حذف</button>
                     </form>
                   </div>
                 </td>
               </tr>
             {% empty %}
               <tr>
-                <td colspan="5" class="py-6 text-slate-400">No special prices yet.</td>
+                <td colspan="5" class="py-6 text-slate-400">لا توجد أسعار خاصة بعد.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -75,35 +75,35 @@
           <div class="flex items-start justify-between gap-3">
             <div>
               <h2 class="text-lg font-semibold text-white">{{ price.name }}</h2>
-              <p class="mt-1 text-sm text-slate-400">{{ price.start_date }} to {{ price.end_date }}</p>
+              <p class="mt-1 text-sm text-slate-400">{{ price.start_date|date:"Y-m-d" }} إلى {{ price.end_date|date:"Y-m-d" }}</p>
             </div>
             <span class="status-badge {% if price.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
-              {% if price.is_active %}Active{% else %}Inactive{% endif %}
+              {% if price.is_active %}مفعل{% else %}غير مفعل{% endif %}
             </span>
           </div>
           <p class="mt-4 text-base font-semibold text-white">{{ price.price_per_night }} {{ site_settings.currency }}</p>
-          <p class="mt-2 text-sm text-slate-400">{{ price.notes|default:"No notes" }}</p>
+          <p class="mt-2 text-sm text-slate-400">{{ price.notes|default:"بدون ملاحظات" }}</p>
           <div class="mt-4 flex flex-wrap gap-2">
-            <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+            <a href="{% url 'dashboard:price_edit' price.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
             <form method="post" action="{% url 'dashboard:price_toggle' price.pk %}">
               {% csrf_token %}
-              <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}Disable{% else %}Enable{% endif %}</button>
+              <button class="btn-secondary px-3 py-2 text-xs">{% if price.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
             </form>
             <form method="post" action="{% url 'dashboard:price_delete' price.pk %}">
               {% csrf_token %}
-              <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+              <button class="btn-danger px-3 py-2 text-xs">حذف</button>
             </form>
           </div>
         </article>
       {% empty %}
-        <div class="glass-card rounded-2xl p-5 text-slate-400">No special prices yet.</div>
+        <div class="glass-card rounded-2xl p-5 text-slate-400">لا توجد أسعار خاصة بعد.</div>
       {% endfor %}
     </div>
   </div>
 
   <div id="special-price-form" class="glass-card rounded-2xl p-6">
-    <h2 class="text-xl font-semibold">{% if editing_price %}Edit special price{% else %}Add special price{% endif %}</h2>
-    <p class="mt-1 text-sm text-slate-400">Overlapping active ranges are blocked to keep pricing predictable.</p>
+    <h2 class="text-xl font-semibold">{% if editing_price %}تعديل السعر الخاص{% else %}إضافة سعر خاص{% endif %}</h2>
+    <p class="mt-1 text-sm text-slate-400">يتم منع تداخل الفترات المفعلة للحفاظ على تسعير واضح ومتوقع.</p>
     <form method="post" class="dashboard-form mt-5 space-y-6">
       {% csrf_token %}
       <div class="grid gap-5">
@@ -112,9 +112,9 @@
         {% endfor %}
       </div>
       <div class="flex flex-wrap gap-3">
-        <button class="btn-primary">{% if editing_price %}Update special price{% else %}Create special price{% endif %}</button>
+        <button class="btn-primary">{% if editing_price %}تحديث السعر الخاص{% else %}إنشاء سعر خاص{% endif %}</button>
         {% if editing_price %}
-          <a href="{% url 'dashboard:prices' %}" class="btn-secondary">Cancel edit</a>
+          <a href="{% url 'dashboard:prices' %}" class="btn-secondary">إلغاء التعديل</a>
         {% endif %}
       </div>
     </form>

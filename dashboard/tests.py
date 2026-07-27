@@ -173,7 +173,7 @@ class DashboardSpecialPriceTests(TestCase):
         })
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn('Active special prices cannot overlap another active special price.', str(response.json()['errors']))
+        self.assertIn('لا يمكن أن تتداخل الأسعار الخاصة المفعلة مع أسعار خاصة مفعلة أخرى.', str(response.json()['errors']))
         self.assertEqual(SpecialPrice.objects.count(), 1)
 
 
@@ -254,13 +254,13 @@ class DashboardFinanceTests(TestCase):
         response = self.client.get(reverse('dashboard:finance'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(ExpenseCategory.objects.filter(name='Housekeeping').exists())
-        self.assertTrue(TreasuryAccount.objects.filter(name='Main cash desk').exists())
+        self.assertTrue(ExpenseCategory.objects.filter(name='التدبير المنزلي').exists())
+        self.assertTrue(TreasuryAccount.objects.filter(name='الصندوق الرئيسي').exists())
 
     def test_staff_can_create_expense_with_receipt(self):
         self.client.get(reverse('dashboard:finance'))
-        category = ExpenseCategory.objects.get(name='Housekeeping')
-        account = TreasuryAccount.objects.get(name='Main cash desk')
+        category = ExpenseCategory.objects.get(name='التدبير المنزلي')
+        account = TreasuryAccount.objects.get(name='الصندوق الرئيسي')
 
         response = self.client.post(
             reverse('dashboard:finance_expenses'),
@@ -286,7 +286,7 @@ class DashboardFinanceTests(TestCase):
 
     def test_staff_can_create_treasury_movement_and_balance_is_computed(self):
         self.client.get(reverse('dashboard:finance'))
-        account = TreasuryAccount.objects.get(name='Main cash desk')
+        account = TreasuryAccount.objects.get(name='الصندوق الرئيسي')
 
         response = self.client.post(reverse('dashboard:finance_treasury'), {
             'title': 'Booking cash payment',
@@ -307,7 +307,7 @@ class DashboardFinanceTests(TestCase):
 
     def test_expense_filter_by_receipt(self):
         self.client.get(reverse('dashboard:finance'))
-        category = ExpenseCategory.objects.get(name='Housekeeping')
+        category = ExpenseCategory.objects.get(name='التدبير المنزلي')
         expense_with_file = ExpenseRecord.objects.create(
             title='Amenities refill',
             category=category,

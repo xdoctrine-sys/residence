@@ -27,7 +27,7 @@ class DashboardLoginTests(TestCase):
         self.login_url = reverse("accounts:login")
         self.dashboard_url = reverse("dashboard:home")
         self.invalid_login_message = (
-            "Invalid username or password. Username is not case-sensitive, but password is case-sensitive."
+            "اسم المستخدم أو كلمة المرور غير صحيحة. اسم المستخدم لا يفرق بين الأحرف الكبيرة والصغيرة، لكن كلمة المرور حساسة لحالة الأحرف."
         )
         self.factory = RequestFactory()
 
@@ -48,11 +48,13 @@ class DashboardLoginTests(TestCase):
         self.assertEqual(username_attrs["spellcheck"], "false")
         self.assertEqual(username_attrs["autocomplete"], "username")
         self.assertEqual(username_attrs["inputmode"], "text")
+        self.assertEqual(username_attrs["placeholder"], "اسم المستخدم")
 
         self.assertEqual(password_attrs["autocapitalize"], "none")
         self.assertEqual(password_attrs["autocorrect"], "off")
         self.assertEqual(password_attrs["spellcheck"], "false")
         self.assertEqual(password_attrs["autocomplete"], "current-password")
+        self.assertEqual(password_attrs["placeholder"], "كلمة المرور")
 
     def test_staff_login_accepts_username_case_variations(self):
         for username in ["admin", "Admin", "ADMIN"]:

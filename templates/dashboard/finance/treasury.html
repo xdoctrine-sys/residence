@@ -1,98 +1,98 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Finance{% endblock %}
-{% block page_title %}Treasury{% endblock %}
-{% block page_description %}Monitor cash in, cash out, transfers and audit documents across all treasury accounts.{% endblock %}
+{% block page_eyebrow %}المالية{% endblock %}
+{% block page_title %}الخزينة{% endblock %}
+{% block page_description %}تابع الدخول والخروج والتحويلات والمستندات الداعمة عبر جميع حسابات الخزينة.{% endblock %}
 {% block page_action %}
   <div class="flex flex-wrap gap-3">
-    <a href="{% url 'dashboard:finance' %}" class="btn-secondary">Finance overview</a>
-    <a href="#treasury-form" class="btn-primary">{% if editing_movement %}Update movement{% else %}Add movement{% endif %}</a>
+    <a href="{% url 'dashboard:finance' %}" class="btn-secondary">النظرة المالية العامة</a>
+    <a href="#treasury-form" class="btn-primary">{% if editing_movement %}تحديث الحركة{% else %}إضافة حركة{% endif %}</a>
   </div>
 {% endblock %}
 
 {% block dashboard_content %}
 <div class="grid gap-4 md:grid-cols-4">
   <div class="glass-card rounded-2xl p-6">
-    <p class="text-sm text-slate-400">Inflow</p>
+    <p class="text-sm text-slate-400">الدخول</p>
     <p class="mt-3 text-3xl font-semibold text-emerald-300">{{ inflow_total }} {{ site_settings.currency }}</p>
-    <p class="mt-2 text-sm text-slate-500">Filtered positive cash movements.</p>
+    <p class="mt-2 text-sm text-slate-500">إجمالي الحركات الإيجابية ضمن التصفية الحالية.</p>
   </div>
   <div class="glass-card rounded-2xl p-6">
-    <p class="text-sm text-slate-400">Outflow</p>
+    <p class="text-sm text-slate-400">الخروج</p>
     <p class="mt-3 text-3xl font-semibold text-amber-300">{{ outflow_total }} {{ site_settings.currency }}</p>
-    <p class="mt-2 text-sm text-slate-500">Filtered treasury out movements.</p>
+    <p class="mt-2 text-sm text-slate-500">إجمالي الحركات الخارجة من الخزينة ضمن التصفية الحالية.</p>
   </div>
   <div class="glass-card rounded-2xl p-6">
-    <p class="text-sm text-slate-400">Net</p>
+    <p class="text-sm text-slate-400">الصافي</p>
     <p class="mt-3 text-3xl font-semibold {% if net_total < 0 %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ net_total }} {{ site_settings.currency }}</p>
-    <p class="mt-2 text-sm text-slate-500">Result of the current filter scope.</p>
+    <p class="mt-2 text-sm text-slate-500">النتيجة الصافية حسب نطاق التصفية الحالي.</p>
   </div>
   <div class="glass-card rounded-2xl p-6">
-    <p class="text-sm text-slate-400">Proof attached</p>
+    <p class="text-sm text-slate-400">حركات بإثبات</p>
     <p class="mt-3 text-3xl font-semibold text-white">{{ attachment_count }}</p>
-    <p class="mt-2 text-sm text-slate-500">Treasury moves backed by a file.</p>
+    <p class="mt-2 text-sm text-slate-500">حركات خزينة مدعومة بملف أو مستند.</p>
   </div>
 </div>
 
 <form method="get" class="dashboard-form glass-card mt-6 grid gap-4 rounded-2xl p-4 md:grid-cols-2 xl:grid-cols-4">
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Search</span>
-    <input type="search" name="query" value="{{ filters.query }}" placeholder="Title, counterparty or ref" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 shadow-sm focus:border-lime-400 focus:ring-lime-400">
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">بحث</span>
+    <input type="search" name="query" value="{{ filters.query }}" placeholder="العنوان أو الطرف المقابل أو المرجع" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 shadow-sm focus:border-lime-400 focus:ring-lime-400">
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Direction</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">الاتجاه</span>
     <select name="direction" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
-      <option value="">All directions</option>
+      <option value="">كل الاتجاهات</option>
       {% for value, label in direction_choices %}
         <option value="{{ value }}" {% if filters.direction == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Origin</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">المصدر</span>
     <select name="origin" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
-      <option value="">All origins</option>
+      <option value="">كل المصادر</option>
       {% for value, label in origin_choices %}
         <option value="{{ value }}" {% if filters.origin == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Account</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">الحساب</span>
     <select name="account" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
-      <option value="">All accounts</option>
+      <option value="">كل الحسابات</option>
       {% for account in accounts %}
         <option value="{{ account.pk }}" {% if filters.account == account.pk|stringformat:"s" %}selected{% endif %}>{{ account.name }}</option>
       {% endfor %}
     </select>
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">From</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">من</span>
     <input type="date" name="date_from" value="{{ filters.date_from }}" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white shadow-sm focus:border-lime-400 focus:ring-lime-400">
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">To</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">إلى</span>
     <input type="date" name="date_to" value="{{ filters.date_to }}" class="py-3 px-4 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white shadow-sm focus:border-lime-400 focus:ring-lime-400">
   </label>
   <label class="block">
-    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Proof</span>
+    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">الإثبات</span>
     <select name="with_attachment" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
-      <option value="">All</option>
-      <option value="yes" {% if filters.with_attachment == 'yes' %}selected{% endif %}>With proof</option>
-      <option value="no" {% if filters.with_attachment == 'no' %}selected{% endif %}>Without proof</option>
+      <option value="">الكل</option>
+      <option value="yes" {% if filters.with_attachment == 'yes' %}selected{% endif %}>مع إثبات</option>
+      <option value="no" {% if filters.with_attachment == 'no' %}selected{% endif %}>بدون إثبات</option>
     </select>
   </label>
   <div class="flex flex-wrap items-end gap-3">
-    <button class="btn-primary">Filter</button>
-    <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary">Reset</a>
+    <button class="btn-primary">تصفية</button>
+    <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary">إعادة تعيين</a>
   </div>
 </form>
 
 <div class="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
   <div class="space-y-6">
     <div class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold text-white">Account balances</h2>
-      <p class="mt-1 text-sm text-slate-400">Live balance is computed from opening balance plus logged treasury movements.</p>
+      <h2 class="text-xl font-semibold text-white">أرصدة الحسابات</h2>
+      <p class="mt-1 text-sm text-slate-400">يتم احتساب الرصيد الحالي من الرصيد الافتتاحي مع جميع الحركات المسجلة.</p>
       <div class="mt-5 grid gap-4 md:grid-cols-2">
         {% for account in account_balances %}
           <article class="rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
@@ -101,22 +101,22 @@
             <p class="mt-4 text-2xl font-semibold text-white">{{ account.current_balance }} {{ site_settings.currency }}</p>
           </article>
         {% empty %}
-          <p class="text-slate-400">No active account found.</p>
+          <p class="text-slate-400">لا توجد حسابات مفعلة.</p>
         {% endfor %}
       </div>
     </div>
 
     <div class="glass-card hidden overflow-x-auto rounded-2xl lg:block">
-      <table class="min-w-full text-left text-sm">
+      <table class="min-w-full text-right text-sm">
         <thead class="border-b border-slate-800 bg-slate-950/50 text-xs uppercase tracking-[0.18em] text-slate-400">
           <tr>
-            <th class="px-6 py-4 font-medium">Movement</th>
-            <th class="px-6 py-4 font-medium">Account</th>
-            <th class="px-6 py-4 font-medium">Amount</th>
-            <th class="px-6 py-4 font-medium">Date</th>
-            <th class="px-6 py-4 font-medium">Origin</th>
-            <th class="px-6 py-4 font-medium">Proof</th>
-            <th class="px-6 py-4 text-right font-medium">Actions</th>
+            <th class="px-6 py-4 font-medium">الحركة</th>
+            <th class="px-6 py-4 font-medium">الحساب</th>
+            <th class="px-6 py-4 font-medium">المبلغ</th>
+            <th class="px-6 py-4 font-medium">التاريخ</th>
+            <th class="px-6 py-4 font-medium">المصدر</th>
+            <th class="px-6 py-4 font-medium">الإثبات</th>
+            <th class="px-6 py-4 text-right font-medium">الإجراءات</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-800">
@@ -129,27 +129,27 @@
               </td>
               <td class="px-6 py-4 text-slate-300">{{ movement.account.name }}</td>
               <td class="px-6 py-4 font-semibold {% if movement.signed_amount < 0 %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ movement.signed_amount }} {{ site_settings.currency }}</td>
-              <td class="px-6 py-4 text-slate-300">{{ movement.occurred_on }}</td>
+              <td class="px-6 py-4 text-slate-300">{{ movement.occurred_on|date:"Y-m-d" }}</td>
               <td class="px-6 py-4 text-slate-300">{{ movement.get_origin_display }}</td>
               <td class="px-6 py-4">
                 {% if movement.attachment %}
-                  <a href="{{ movement.attachment.url }}" target="_blank" rel="noopener" class="text-sm font-medium text-lime-300 hover:text-lime-200">Open proof</a>
+                  <a href="{{ movement.attachment.url }}" target="_blank" rel="noopener" class="text-sm font-medium text-lime-300 hover:text-lime-200">فتح الإثبات</a>
                 {% else %}
-                  <span class="text-slate-500">No file</span>
+                  <span class="text-slate-500">لا يوجد ملف</span>
                 {% endif %}
               </td>
               <td class="px-6 py-4">
                 <div class="flex justify-end gap-2">
-                  <a href="{% url 'dashboard:finance_treasury_edit' movement.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+                  <a href="{% url 'dashboard:finance_treasury_edit' movement.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
                   <form method="post" action="{% url 'dashboard:finance_treasury_delete' movement.pk %}">
                     {% csrf_token %}
-                    <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+                    <button class="btn-danger px-3 py-2 text-xs">حذف</button>
                   </form>
                 </div>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="7" class="px-6 py-10 text-center text-slate-400">No treasury movement found.</td></tr>
+            <tr><td colspan="7" class="px-6 py-10 text-center text-slate-400">لا توجد حركات خزينة مطابقة.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -166,43 +166,43 @@
             <span class="text-base font-semibold {% if movement.signed_amount < 0 %}text-amber-300{% else %}text-emerald-300{% endif %}">{{ movement.signed_amount }} {{ site_settings.currency }}</span>
           </div>
           <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
-            <span>{{ movement.occurred_on }}</span>
+            <span>{{ movement.occurred_on|date:"Y-m-d" }}</span>
             <span>{{ movement.get_origin_display }}</span>
             <span>{{ movement.get_payment_method_display }}</span>
           </div>
           <div class="mt-4 flex flex-wrap gap-2">
-            <a href="{% url 'dashboard:finance_treasury_edit' movement.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
+            <a href="{% url 'dashboard:finance_treasury_edit' movement.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
             {% if movement.attachment %}
-              <a href="{{ movement.attachment.url }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-xs">Open proof</a>
+              <a href="{{ movement.attachment.url }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-xs">فتح الإثبات</a>
             {% endif %}
             <form method="post" action="{% url 'dashboard:finance_treasury_delete' movement.pk %}">
               {% csrf_token %}
-              <button class="btn-danger px-3 py-2 text-xs">Delete</button>
+              <button class="btn-danger px-3 py-2 text-xs">حذف</button>
             </form>
           </div>
         </article>
       {% empty %}
-        <div class="glass-card rounded-2xl p-5 text-slate-400">No treasury movement found.</div>
+        <div class="glass-card rounded-2xl p-5 text-slate-400">لا توجد حركات خزينة مطابقة.</div>
       {% endfor %}
     </div>
   </div>
 
   <div id="treasury-form" class="glass-card rounded-2xl p-6">
-    <h2 class="text-xl font-semibold text-white">{% if editing_movement %}Edit treasury movement{% else %}Add treasury movement{% endif %}</h2>
-    <p class="mt-1 text-sm text-slate-400">Record booking cash-in, owner top-up, transfers, reimbursements or expense settlement with proof.</p>
+    <h2 class="text-xl font-semibold text-white">{% if editing_movement %}تعديل حركة الخزينة{% else %}إضافة حركة خزينة{% endif %}</h2>
+    <p class="mt-1 text-sm text-slate-400">سجل دخول حجوزات أو إيداعات مالك أو تحويلات أو استرجاعات أو تسوية مصروف مع إثبات.</p>
     <form method="post" enctype="multipart/form-data" class="dashboard-form mt-5 space-y-5">
       {% csrf_token %}
       {% for field in form %}
         {% if field.name == 'attachment' %}
-          {% include "dashboard/includes/file_field.html" with field=field current_file=editing_movement.attachment clear_field=form.remove_attachment is_image=False media_kind="document" %}
+          {% include "dashboard/includes/file_field.html" with field=field current_file=editing_movement.attachment clear_field=form.remove_attachment is_image=False media_kind="مستند" %}
         {% elif field.name != 'remove_attachment' %}
           {% include "dashboard/includes/field.html" with field=field %}
         {% endif %}
       {% endfor %}
       <div class="flex flex-wrap gap-3">
-        <button class="btn-primary">{% if editing_movement %}Update movement{% else %}Create movement{% endif %}</button>
+        <button class="btn-primary">{% if editing_movement %}تحديث الحركة{% else %}إنشاء الحركة{% endif %}</button>
         {% if editing_movement %}
-          <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary">Cancel edit</a>
+          <a href="{% url 'dashboard:finance_treasury' %}" class="btn-secondary">إلغاء التعديل</a>
         {% endif %}
       </div>
     </form>

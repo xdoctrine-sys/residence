@@ -20,20 +20,20 @@ class BlockedDate(models.Model):
 
 class Booking(models.Model):
     class Status(models.TextChoices):
-        PENDING = 'pending', 'Pending'
-        CONFIRMED = 'confirmed', 'Confirmed'
-        CANCELLED = 'cancelled', 'Cancelled'
-        COMPLETED = 'completed', 'Completed'
+        PENDING = 'pending', 'معلق'
+        CONFIRMED = 'confirmed', 'مؤكد'
+        CANCELLED = 'cancelled', 'ملغي'
+        COMPLETED = 'completed', 'مكتمل'
 
     class PaymentMethod(models.TextChoices):
-        CASH = 'cash', 'Cash payment'
-        ONLINE = 'online', 'Online payment'
+        CASH = 'cash', 'دفع نقدي'
+        ONLINE = 'online', 'دفع إلكتروني'
 
     class PaymentStatus(models.TextChoices):
-        UNPAID = 'unpaid', 'Unpaid'
-        PENDING = 'pending', 'Pending'
-        PAID = 'paid', 'Paid'
-        FAILED = 'failed', 'Failed'
+        UNPAID = 'unpaid', 'غير مدفوع'
+        PENDING = 'pending', 'قيد الانتظار'
+        PAID = 'paid', 'مدفوع'
+        FAILED = 'failed', 'فشل'
 
     full_name = models.CharField(max_length=160)
     phone = models.CharField(max_length=50)
@@ -88,7 +88,7 @@ class SpecialPrice(models.Model):
     def clean(self):
         errors = {}
         if self.start_date and self.end_date and self.end_date < self.start_date:
-            errors['end_date'] = 'End date must be after or equal to start date.'
+            errors['end_date'] = 'يجب أن يكون تاريخ النهاية بعد أو مساويًا لتاريخ البداية.'
 
         if self.is_active and self.start_date and self.end_date:
             overlap_exists = (
@@ -101,7 +101,7 @@ class SpecialPrice(models.Model):
                 .exists()
             )
             if overlap_exists:
-                message = 'Active special prices cannot overlap another active special price.'
+                message = 'لا يمكن أن تتداخل الأسعار الخاصة المفعلة مع أسعار خاصة مفعلة أخرى.'
                 errors['start_date'] = message
                 errors['end_date'] = message
 

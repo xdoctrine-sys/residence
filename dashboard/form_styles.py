@@ -20,5 +20,5 @@ def apply_widget_classes(form):
         else:
             css_class = INPUT_CLASS
         widget.attrs["class"] = f"{css_class} {existing}".strip()
-        if getattr(widget, "input_type", "") not in {"checkbox", "file"}:
-            widget.attrs.setdefault("placeholder", field.label)
+        if getattr(widget, "input_type", "") not in {"checkbox", "file"} and widget.__class__.__name__ not in {"Select", "SelectMultiple"}:
+            widget.attrs["placeholder"] = field.label

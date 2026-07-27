@@ -1,13 +1,13 @@
 
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Booking detail{% endblock %}
+{% block page_eyebrow %}تفاصيل الحجز{% endblock %}
 {% block page_title %}{{ booking.full_name }}{% endblock %}
-{% block page_description %}Review booking information, confirm or cancel the request, and leave an internal note for the team.{% endblock %}
+{% block page_description %}راجع معلومات الحجز وأكّد أو ألغِ الطلب وأضف ملاحظة داخلية للفريق.{% endblock %}
 {% block page_action %}
   <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6"/></svg>
-    Back to bookings
+    العودة إلى الحجوزات
   </a>
 {% endblock %}
 
@@ -17,33 +17,33 @@
     <div class="flex items-start justify-between gap-4">
       <div>
         <h2 class="text-2xl font-semibold">{{ booking.full_name }}</h2>
-        <p class="mt-2 text-sm text-slate-400">Reservation summary and guest information.</p>
+        <p class="mt-2 text-sm text-slate-400">ملخص الحجز ومعلومات النزيل.</p>
       </div>
-      <span class="status-badge status-{{ booking.status }}">{{ booking.status }}</span>
+      <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
     </div>
     <div class="mt-6 space-y-3 text-sm text-slate-300">
-      <p><span class="text-slate-500">Dates:</span> {{ booking.check_in }} to {{ booking.check_out }}</p>
-      <p><span class="text-slate-500">Rooms:</span> {{ booking.rooms_count }}</p>
-      <p><span class="text-slate-500">Guests:</span> {{ booking.guests_count }}</p>
-      <p><span class="text-slate-500">Phone:</span> {{ booking.phone }}</p>
-      <p><span class="text-slate-500">Email:</span> {{ booking.email|default:"-" }}</p>
+      <p><span class="text-slate-500">التواريخ:</span> {{ booking.check_in|date:"Y-m-d" }} إلى {{ booking.check_out|date:"Y-m-d" }}</p>
+      <p><span class="text-slate-500">الغرف:</span> {{ booking.rooms_count }}</p>
+      <p><span class="text-slate-500">النزلاء:</span> {{ booking.guests_count }}</p>
+      <p><span class="text-slate-500">الهاتف:</span> {{ booking.phone }}</p>
+      <p><span class="text-slate-500">البريد الإلكتروني:</span> {{ booking.email|default:"-" }}</p>
       <p>
-        <span class="text-slate-500">Payment method:</span>
+        <span class="text-slate-500">طريقة الدفع:</span>
         <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
       </p>
       <p>
-        <span class="text-slate-500">Payment status:</span>
+        <span class="text-slate-500">حالة الدفع:</span>
         <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
       </p>
-      <p><span class="text-slate-500">Status:</span> {{ booking.status }}</p>
-      <p><span class="text-slate-500">Total:</span> {{ booking.total_price }} {{ site_settings.currency }}</p>
-      <p><span class="text-slate-500">Default nightly price snapshot:</span> {{ booking.price_per_night_snapshot }} {{ site_settings.currency }}</p>
-      <p><span class="text-slate-500">Message:</span> {{ booking.customer_message|default:"-" }}</p>
+      <p><span class="text-slate-500">الحالة:</span> {{ booking.get_status_display }}</p>
+      <p><span class="text-slate-500">الإجمالي:</span> {{ booking.total_price }} {{ site_settings.currency }}</p>
+      <p><span class="text-slate-500">سعر الليلة الافتراضي وقت الحجز:</span> {{ booking.price_per_night_snapshot }} {{ site_settings.currency }}</p>
+      <p><span class="text-slate-500">رسالة العميل:</span> {{ booking.customer_message|default:"-" }}</p>
     </div>
   </div>
   <div class="space-y-6">
     <div class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">Price breakdown snapshot</h2>
+      <h2 class="text-xl font-semibold">تفصيل السعر وقت الحجز</h2>
       <div class="mt-4 space-y-3">
         {% for item in booking.price_breakdown_snapshot %}
           <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-3 text-sm">
@@ -51,32 +51,32 @@
               <p class="font-medium text-white">{{ item.date }}</p>
               <p class="mt-1 text-slate-400">
                 {% if item.source == "special" %}
-                  Special price{% if item.label %} · {{ item.label }}{% endif %}
+                  سعر خاص{% if item.label %} · {{ item.label }}{% endif %}
                 {% else %}
-                  Default price
+                  السعر الافتراضي
                 {% endif %}
               </p>
             </div>
             <span class="font-semibold text-white">{{ item.price }} {{ site_settings.currency }}</span>
           </div>
         {% empty %}
-          <p class="text-sm text-slate-400">No detailed breakdown was stored for this booking.</p>
+          <p class="text-sm text-slate-400">لا يوجد تفصيل سعر محفوظ لهذا الحجز.</p>
         {% endfor %}
       </div>
     </div>
     <div class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">Actions</h2>
+      <h2 class="text-xl font-semibold">الإجراءات</h2>
       <div class="mt-4 flex flex-wrap gap-3">
-        <button type="button" class="js-booking-status btn-primary" data-url="{% url 'dashboard:api_booking_confirm' booking.pk %}">Confirm</button>
-        <button type="button" class="js-booking-status btn-danger" data-url="{% url 'dashboard:api_booking_cancel' booking.pk %}">Cancel</button>
+        <button type="button" class="js-booking-status btn-primary" data-url="{% url 'dashboard:api_booking_confirm' booking.pk %}">تأكيد</button>
+        <button type="button" class="js-booking-status btn-danger" data-url="{% url 'dashboard:api_booking_cancel' booking.pk %}">إلغاء</button>
       </div>
       <form method="post" action="{% url 'dashboard:booking_complete' booking.pk %}" class="dashboard-form mt-6 space-y-4">
         {% csrf_token %}
         <div>
-          <label for="admin_note" class="mb-2 block text-sm font-medium text-slate-700">Admin note</label>
+          <label for="admin_note" class="mb-2 block text-sm font-medium text-slate-700">ملاحظة الإدارة</label>
           <textarea id="admin_note" name="admin_note" rows="4" class="min-h-28">{{ booking.admin_note }}</textarea>
         </div>
-        <button class="btn-secondary">Mark completed</button>
+        <button class="btn-secondary">وضع الحجز كمكتمل</button>
       </form>
     </div>
   </div>

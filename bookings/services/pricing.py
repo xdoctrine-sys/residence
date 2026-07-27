@@ -16,11 +16,11 @@ def daterange(start_date: date, end_date: date):
 
 def calculate_booking_price(check_in: date, check_out: date, rooms_count: int) -> dict:
     if rooms_count <= 0:
-        raise ValueError('Rooms count must be positive.')
+        raise ValueError('يجب أن يكون عدد الغرف أكبر من صفر.')
 
     nights = (check_out - check_in).days
     if nights <= 0:
-        raise ValueError('Check-out must be after check-in.')
+        raise ValueError('يجب أن يكون تاريخ الخروج بعد تاريخ الدخول.')
 
     settings = SiteSettings.load()
     default_price = settings.price_per_night

@@ -3,7 +3,7 @@
 
   {% if current_file %}
     <div class="mb-4 rounded-xl border border-slate-700 bg-slate-950/60 p-4">
-      <p class="text-sm text-slate-400">Current {{ media_kind|default:"file" }}</p>
+      <p class="text-sm text-slate-400">الملف الحالي: {{ media_kind|default:"ملف" }}</p>
       {% if is_image %}
         <img src="{{ current_file.url }}" class="mt-3 h-32 w-56 rounded-xl object-cover" alt="">
       {% else %}

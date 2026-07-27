@@ -1,13 +1,13 @@
 
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Slides{% endblock %}
-{% block page_title %}Home slides{% endblock %}
-{% block page_description %}Keep the public homepage premium by ordering, activating and updating carousel media from one place.{% endblock %}
+{% block page_eyebrow %}الشرائح{% endblock %}
+{% block page_title %}شرائح الواجهة الرئيسية{% endblock %}
+{% block page_description %}رتّب وفعّل وحدّث وسائط الكاروسيل من مكان واحد للحفاظ على واجهة رئيسية احترافية.{% endblock %}
 {% block page_action %}
   <a href="{% url 'dashboard:slide_add' %}" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-    Add slide
+    إضافة شريحة
   </a>
 {% endblock %}
 
@@ -15,8 +15,8 @@
 <div class="glass-card rounded-2xl p-6">
   <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
     <div>
-      <h2 class="text-sm font-semibold uppercase tracking-[0.22em] text-slate-300">Reorder</h2>
-      <p class="mt-2 text-sm text-slate-400">Drag and drop slides to change the homepage carousel order. Saved automatically.</p>
+      <h2 class="text-sm font-semibold uppercase tracking-[0.22em] text-slate-300">إعادة الترتيب</h2>
+      <p class="mt-2 text-sm text-slate-400">اسحب وأفلت الشرائح لتغيير ترتيبها في الواجهة الرئيسية. يتم الحفظ تلقائيًا.</p>
     </div>
     <p id="slides-reorder-status" class="text-xs font-semibold text-slate-500"></p>
   </div>
@@ -32,7 +32,7 @@
           class="inline-flex items-center gap-x-3 rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3 text-sm font-medium text-slate-100 -mt-px first:mt-0"
           data-slide-id="{{ slide.pk }}"
         >
-          <span class="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-950 p-2 text-slate-400" data-drag-handle aria-label="Drag handle">
+          <span class="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-950 p-2 text-slate-400" data-drag-handle aria-label="مقبض السحب">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="9" cy="5" r="1.2"></circle>
               <circle cx="9" cy="12" r="1.2"></circle>
@@ -47,38 +47,38 @@
             {% if slide.image %}
               <img src="{{ slide.image.url }}" alt="{{ slide.title }}" class="h-12 w-20 shrink-0 rounded-lg object-cover">
             {% elif slide.video_file %}
-              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-lime-300">Video</div>
+              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-lime-300">فيديو</div>
             {% elif slide.video_url %}
-              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">URL</div>
+              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">رابط</div>
             {% else %}
-              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Empty</div>
+              <div class="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">فارغ</div>
             {% endif %}
 
             <div class="min-w-0">
-              <p class="truncate font-semibold text-white">{{ slide.title|default:"Untitled slide" }}</p>
-              <p class="mt-1 truncate text-xs text-slate-400">{{ slide.subtitle|default:"No subtitle" }}</p>
-              <p class="mt-1 text-xs text-slate-500">Order <span data-slide-order="{{ slide.pk }}">{{ slide.sort_order }}</span></p>
+              <p class="truncate font-semibold text-white">{{ slide.title|default:"شريحة بدون عنوان" }}</p>
+              <p class="mt-1 truncate text-xs text-slate-400">{{ slide.subtitle|default:"بدون عنوان فرعي" }}</p>
+              <p class="mt-1 text-xs text-slate-500">الترتيب <span data-slide-order="{{ slide.pk }}">{{ slide.sort_order }}</span></p>
             </div>
           </div>
 
-          <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}active{% else %}inactive{% endif %}</span>
+          <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}مفعل{% else %}غير مفعل{% endif %}</span>
         </li>
       {% empty %}
-        <li class="rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-4 text-sm text-slate-400">No slides found.</li>
+        <li class="rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-4 text-sm text-slate-400">لا توجد شرائح.</li>
       {% endfor %}
     </ul>
   </div>
 </div>
 
 <div class="glass-card hidden overflow-x-auto rounded-2xl lg:block">
-  <table class="min-w-full text-left">
+  <table class="min-w-full text-right">
     <thead class="border-b border-slate-800 bg-slate-950/50 text-xs uppercase tracking-[0.2em] text-slate-400">
       <tr>
-        <th class="px-6 py-4 font-medium">Preview</th>
-        <th class="px-6 py-4 font-medium">Content</th>
-        <th class="px-6 py-4 font-medium">Order</th>
-        <th class="px-6 py-4 font-medium">Status</th>
-        <th class="px-6 py-4 text-right font-medium">Actions</th>
+        <th class="px-6 py-4 font-medium">المعاينة</th>
+        <th class="px-6 py-4 font-medium">المحتوى</th>
+        <th class="px-6 py-4 font-medium">الترتيب</th>
+        <th class="px-6 py-4 font-medium">الحالة</th>
+        <th class="px-6 py-4 text-right font-medium">الإجراءات</th>
       </tr>
     </thead>
     <tbody class="divide-y divide-slate-800 text-sm">
@@ -88,40 +88,40 @@
             {% if slide.image %}
               <div class="space-y-2">
                 <img src="{{ slide.image.url }}" alt="{{ slide.title }}" class="h-24 w-40 rounded-xl object-cover">
-                <span class="inline-flex rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">Image</span>
+                <span class="inline-flex rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">صورة</span>
               </div>
             {% elif slide.video_file %}
               <div class="space-y-2">
                 <video class="h-24 w-40 rounded-xl object-cover" muted playsinline preload="metadata">
                   <source src="{{ slide.video_file.url }}">
                 </video>
-                <span class="inline-flex rounded-full border border-lime-400/30 bg-lime-400/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-lime-300">Video</span>
+                <span class="inline-flex rounded-full border border-lime-400/30 bg-lime-400/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-lime-300">فيديو</span>
               </div>
             {% elif slide.video_url %}
               <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-400">
-                External video
+                فيديو خارجي
               </div>
             {% else %}
-              <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500">No media</div>
+              <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500">لا توجد وسائط</div>
             {% endif %}
           </td>
           <td class="px-6 py-4">
-            <p class="font-semibold text-white">{{ slide.title|default:"Untitled slide" }}</p>
-            <p class="mt-1 text-slate-400">{{ slide.subtitle|default:"No subtitle" }}</p>
+            <p class="font-semibold text-white">{{ slide.title|default:"شريحة بدون عنوان" }}</p>
+            <p class="mt-1 text-slate-400">{{ slide.subtitle|default:"بدون عنوان فرعي" }}</p>
           </td>
           <td class="px-6 py-4 text-slate-300"><span data-slide-order="{{ slide.pk }}">{{ slide.sort_order }}</span></td>
           <td class="px-6 py-4">
-            <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}active{% else %}inactive{% endif %}</span>
+            <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}مفعل{% else %}غير مفعل{% endif %}</span>
           </td>
           <td class="px-6 py-4">
             <div class="flex justify-end gap-2">
-              <a href="{% url 'dashboard:slide_edit' slide.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
-              <form method="post" action="{% url 'dashboard:slide_delete' slide.pk %}">{% csrf_token %}<button class="btn-danger px-3 py-2 text-xs">Delete</button></form>
+              <a href="{% url 'dashboard:slide_edit' slide.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
+              <form method="post" action="{% url 'dashboard:slide_delete' slide.pk %}">{% csrf_token %}<button class="btn-danger px-3 py-2 text-xs">حذف</button></form>
             </div>
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">No slides found.</td></tr>
+        <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">لا توجد شرائح.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -138,26 +138,26 @@
             <source src="{{ slide.video_file.url }}">
           </video>
         {% elif slide.video_url %}
-          <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-400">External video</div>
+          <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-400">فيديو خارجي</div>
         {% else %}
-          <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500">No media</div>
+          <div class="flex h-24 w-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500">لا توجد وسائط</div>
         {% endif %}
         <div class="min-w-0">
-          <h2 class="truncate text-lg font-semibold text-white">{{ slide.title|default:"Untitled slide" }}</h2>
-          <p class="truncate text-sm text-slate-400">{{ slide.subtitle|default:"No subtitle" }}</p>
-          <p class="mt-2 text-xs text-slate-500">Order <span data-slide-order="{{ slide.pk }}">{{ slide.sort_order }}</span></p>
+          <h2 class="truncate text-lg font-semibold text-white">{{ slide.title|default:"شريحة بدون عنوان" }}</h2>
+          <p class="truncate text-sm text-slate-400">{{ slide.subtitle|default:"بدون عنوان فرعي" }}</p>
+          <p class="mt-2 text-xs text-slate-500">الترتيب <span data-slide-order="{{ slide.pk }}">{{ slide.sort_order }}</span></p>
         </div>
       </div>
       <div class="mt-4 flex items-center justify-between">
-        <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}active{% else %}inactive{% endif %}</span>
+        <span class="status-badge {% if slide.is_active %}status-confirmed{% else %}status-completed{% endif %}">{% if slide.is_active %}مفعل{% else %}غير مفعل{% endif %}</span>
         <div class="flex gap-2">
-          <a href="{% url 'dashboard:slide_edit' slide.pk %}" class="btn-secondary px-3 py-2 text-xs">Edit</a>
-          <form method="post" action="{% url 'dashboard:slide_delete' slide.pk %}">{% csrf_token %}<button class="btn-danger px-3 py-2 text-xs">Delete</button></form>
+          <a href="{% url 'dashboard:slide_edit' slide.pk %}" class="btn-secondary px-3 py-2 text-xs">تعديل</a>
+          <form method="post" action="{% url 'dashboard:slide_delete' slide.pk %}">{% csrf_token %}<button class="btn-danger px-3 py-2 text-xs">حذف</button></form>
         </div>
       </div>
     </div>
   {% empty %}
-    <p class="text-slate-400">No slides found.</p>
+    <p class="text-slate-400">لا توجد شرائح.</p>
   {% endfor %}
 </div>
 {% endblock %}
@@ -214,7 +214,7 @@
           return;
         }
 
-        setStatus('Saving…', 'saving');
+        setStatus('جارٍ الحفظ...', 'saving');
         syncOrderLabels(ids);
 
         try {
@@ -227,13 +227,13 @@
             body: payload
           });
           if (!response.ok) {
-            throw new Error('Failed to save order');
+            throw new Error('تعذر حفظ الترتيب');
           }
           lastSaved = payload;
-          setStatus('Saved', 'success');
+          setStatus('تم الحفظ', 'success');
           window.setTimeout(() => setStatus('', 'idle'), 1200);
         } catch (error) {
-          setStatus('Save failed. Try again.', 'error');
+          setStatus('فشل الحفظ. حاول مرة أخرى.', 'error');
         }
       }
 

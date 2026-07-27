@@ -1,13 +1,13 @@
 
 {% extends "dashboard/base.html" %}
 
-{% block page_eyebrow %}Bookings{% endblock %}
+{% block page_eyebrow %}الحجوزات{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
-{% block page_description %}Create a manual reservation entry using the same booking logic and availability rules as the public flow.{% endblock %}
+{% block page_description %}أنشئ حجزًا يدويًا باستخدام نفس منطق الحجز وقواعد التوفر المعتمدة في المسار العام.{% endblock %}
 {% block page_action %}
   <button type="submit" form="booking-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-    Save booking
+    حفظ الحجز
   </button>
 {% endblock %}
 
@@ -21,8 +21,8 @@
 
   <div class="space-y-6">
     <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
-      <h2 class="text-lg font-semibold text-white">Stay details</h2>
-      <p class="mt-1 text-sm text-slate-400">Select the requested dates, number of rooms and guest count.</p>
+      <h2 class="text-lg font-semibold text-white">تفاصيل الإقامة</h2>
+      <p class="mt-1 text-sm text-slate-400">اختر التواريخ المطلوبة وعدد الغرف وعدد النزلاء.</p>
       <div class="mt-5 grid gap-6 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.check_in %}
         {% include "dashboard/includes/field.html" with field=form.check_out %}
@@ -32,8 +32,8 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
-      <h2 class="text-lg font-semibold text-white">Guest information</h2>
-      <p class="mt-1 text-sm text-slate-400">Capture the guest contact details used for reservation follow-up.</p>
+      <h2 class="text-lg font-semibold text-white">بيانات النزيل</h2>
+      <p class="mt-1 text-sm text-slate-400">أدخل معلومات التواصل الخاصة بالنزيل لمتابعة الحجز.</p>
       <div class="mt-5 grid gap-6 md:grid-cols-2">
         {% include "dashboard/includes/field.html" with field=form.full_name %}
         {% include "dashboard/includes/field.html" with field=form.phone %}
@@ -46,7 +46,7 @@
     </section>
   </div>
   <div class="flex justify-end">
-    <button type="submit" class="btn-primary">Save booking</button>
+    <button type="submit" class="btn-primary">حفظ الحجز</button>
   </div>
 </form>
 </div>

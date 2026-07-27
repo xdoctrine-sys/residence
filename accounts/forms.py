@@ -7,7 +7,7 @@ from dashboard.form_styles import apply_widget_classes
 
 class DashboardAuthenticationForm(AuthenticationForm):
     username = forms.CharField(
-        label="Username",
+        label="اسم المستخدم",
         widget=forms.TextInput(
             attrs={
                 "autocapitalize": "none",
@@ -19,7 +19,7 @@ class DashboardAuthenticationForm(AuthenticationForm):
         ),
     )
     password = forms.CharField(
-        label="Password",
+        label="كلمة المرور",
         widget=forms.PasswordInput(
             attrs={
                 "autocapitalize": "none",
@@ -40,8 +40,6 @@ class DashboardAuthenticationForm(AuthenticationForm):
 
     def get_invalid_login_error(self):
         return forms.ValidationError(
-            _(
-                "Invalid username or password. Username is not case-sensitive, but password is case-sensitive."
-            ),
+            _("اسم المستخدم أو كلمة المرور غير صحيحة. اسم المستخدم لا يفرق بين الأحرف الكبيرة والصغيرة، لكن كلمة المرور حساسة لحالة الأحرف."),
             code="invalid_login",
         )

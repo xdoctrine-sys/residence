@@ -67,14 +67,14 @@ def finance_overview(request):
             account_form = TreasuryAccountForm(prefix='account')
             if category_form.is_valid():
                 category_form.save()
-                messages.success(request, 'Expense category added successfully.')
+                messages.success(request, 'تمت إضافة فئة المصروف بنجاح.')
                 return redirect('dashboard:finance')
         elif form_kind == 'account':
             category_form = ExpenseCategoryForm(prefix='category')
             account_form = TreasuryAccountForm(request.POST, prefix='account')
             if account_form.is_valid():
                 account_form.save()
-                messages.success(request, 'Treasury account added successfully.')
+                messages.success(request, 'تمت إضافة حساب الخزينة بنجاح.')
                 return redirect('dashboard:finance')
         else:
             category_form = ExpenseCategoryForm(prefix='category')
@@ -170,7 +170,7 @@ def finance_expenses(request, pk=None):
             expense = form.save(commit=False)
             expense.created_by = expense.created_by or request.user
             expense.save()
-            messages.success(request, 'Expense saved successfully.')
+            messages.success(request, 'تم حفظ المصروف بنجاح.')
             return redirect('dashboard:finance_expenses')
     else:
         form = ExpenseRecordForm(instance=expense_obj)
@@ -205,7 +205,7 @@ def finance_expenses(request, pk=None):
 def finance_expense_delete(request, pk):
     expense = get_object_or_404(ExpenseRecord, pk=pk)
     expense.delete()
-    messages.success(request, 'Expense deleted successfully.')
+    messages.success(request, 'تم حذف المصروف بنجاح.')
     return redirect('dashboard:finance_expenses')
 
 
@@ -250,7 +250,7 @@ def finance_treasury(request, pk=None):
             movement = form.save(commit=False)
             movement.created_by = movement.created_by or request.user
             movement.save()
-            messages.success(request, 'Treasury movement saved successfully.')
+            messages.success(request, 'تم حفظ حركة الخزينة بنجاح.')
             return redirect('dashboard:finance_treasury')
     else:
         form = CashMovementForm(instance=movement_obj)
@@ -294,7 +294,7 @@ def finance_treasury(request, pk=None):
 def finance_treasury_delete(request, pk):
     movement = get_object_or_404(CashMovement, pk=pk)
     movement.delete()
-    messages.success(request, 'Treasury movement deleted successfully.')
+    messages.success(request, 'تم حذف حركة الخزينة بنجاح.')
     return redirect('dashboard:finance_treasury')
 
 
@@ -338,11 +338,11 @@ def booking_manual_create(request):
             booking = form.save(commit=False)
             booking.status = Booking.Status.CONFIRMED
             booking.save()
-            messages.success(request, 'Manual booking added successfully.')
+            messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
             return redirect('dashboard:bookings_list')
     else:
         form = BookingRequestForm()
-    return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'Add manual booking'})
+    return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي'})
 
 
 @dashboard_user_required
@@ -386,7 +386,7 @@ def booking_complete(request, pk):
     booking.status = Booking.Status.COMPLETED
     booking.admin_note = request.POST.get('admin_note', booking.admin_note)
     booking.save(update_fields=['status', 'admin_note', 'updated_at'])
-    messages.success(request, 'Booking marked as completed.')
+    messages.success(request, 'تم وضع الحجز كمكتمل.')
     return redirect('dashboard:booking_detail', pk=booking.pk)
 
 
@@ -405,7 +405,7 @@ def blocked_date_create_api(request):
 def blocked_date_delete(request, pk):
     blocked = get_object_or_404(BlockedDate, pk=pk)
     blocked.delete()
-    messages.success(request, 'Blocked period removed.')
+    messages.success(request, 'تم حذف فترة الحجب.')
     return redirect('dashboard:calendar')
 
 
@@ -415,7 +415,7 @@ def prices_list(request):
         form = SpecialPriceForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Special price created successfully.')
+            messages.success(request, 'تم إنشاء السعر الخاص بنجاح.')
             return redirect('dashboard:prices')
     else:
         form = SpecialPriceForm(initial={'is_active': True})
@@ -434,7 +434,7 @@ def price_edit(request, pk):
         form = SpecialPriceForm(request.POST, instance=price)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Special price updated successfully.')
+            messages.success(request, 'تم تحديث السعر الخاص بنجاح.')
             return redirect('dashboard:prices')
     else:
         form = SpecialPriceForm(instance=price)
@@ -452,7 +452,7 @@ def price_toggle(request, pk):
     price = get_object_or_404(SpecialPrice, pk=pk)
     price.is_active = not price.is_active
     price.save(update_fields=['is_active', 'updated_at'])
-    messages.success(request, f'Special price {"enabled" if price.is_active else "disabled"} successfully.')
+    messages.success(request, f'تم {"تفعيل" if price.is_active else "تعطيل"} السعر الخاص بنجاح.')
     return redirect('dashboard:prices')
 
 
@@ -461,7 +461,7 @@ def price_toggle(request, pk):
 def price_delete(request, pk):
     price = get_object_or_404(SpecialPrice, pk=pk)
     price.delete()
-    messages.success(request, 'Special price deleted successfully.')
+    messages.success(request, 'تم حذف السعر الخاص بنجاح.')
     return redirect('dashboard:prices')
 
 
@@ -493,11 +493,11 @@ def slide_form(request, pk=None):
         form = HomeSlideForm(request.POST, request.FILES, instance=slide)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Slide saved successfully.')
+            messages.success(request, 'تم حفظ الشريحة بنجاح.')
             return redirect('dashboard:slides_list')
     else:
         form = HomeSlideForm(instance=slide)
-    return render(request, 'dashboard/slides/form.html', {'form': form, 'title': 'Edit slide' if slide else 'Add slide', 'object': slide})
+    return render(request, 'dashboard/slides/form.html', {'form': form, 'title': 'تعديل الشريحة' if slide else 'إضافة شريحة', 'object': slide})
 
 
 @dashboard_user_required
@@ -505,7 +505,7 @@ def slide_form(request, pk=None):
 def slide_delete(request, pk):
     slide = get_object_or_404(HomeSlide, pk=pk)
     slide.delete()
-    messages.success(request, 'Slide deleted successfully.')
+    messages.success(request, 'تم حذف الشريحة بنجاح.')
     return redirect('dashboard:slides_list')
 
 
@@ -515,11 +515,11 @@ def slides_reorder_api(request):
     try:
         data = json.loads(request.body.decode('utf-8') or '{}')
     except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'بيانات JSON غير صالحة.'}, status=400)
 
     raw_ids = data.get('ordered_ids') or data.get('ids') or []
     if not isinstance(raw_ids, list):
-        return JsonResponse({'success': False, 'error': 'ordered_ids must be a list.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'يجب أن تكون ordered_ids قائمة.'}, status=400)
 
     ordered_ids = []
     seen = set()
@@ -534,11 +534,11 @@ def slides_reorder_api(request):
         ordered_ids.append(slide_id)
 
     if not ordered_ids:
-        return JsonResponse({'success': False, 'error': 'No slide ids provided.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'لم يتم إرسال معرفات الشرائح.'}, status=400)
 
     slide_map = HomeSlide.objects.in_bulk(ordered_ids)
     if len(slide_map) != len(ordered_ids):
-        return JsonResponse({'success': False, 'error': 'One or more slide ids are invalid.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'واحد أو أكثر من معرفات الشرائح غير صالح.'}, status=400)
 
     with transaction.atomic():
         for index, slide_id in enumerate(ordered_ids):
@@ -554,7 +554,7 @@ def settings_view(request):
         form = SiteSettingsForm(request.POST, request.FILES, instance=settings_obj)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Site settings updated successfully.')
+            messages.success(request, 'تم تحديث إعدادات الموقع بنجاح.')
             return redirect('dashboard:settings')
     else:
         form = SiteSettingsForm(instance=settings_obj)
@@ -568,13 +568,15 @@ def notification_settings_view(request):
         form = NotificationPreferenceForm(request.POST, instance=notification_settings)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Notification settings updated successfully.')
+            messages.success(request, 'تم تحديث إعدادات الإشعارات بنجاح.')
             return redirect('dashboard:notification_settings')
     else:
         form = NotificationPreferenceForm(instance=notification_settings)
     return render(request, 'dashboard/settings/notifications.html', {
         'form': form,
         'object': notification_settings,
+        'webpush_is_configured': notification_settings.webpush_is_configured,
+        'firebase_is_configured': notification_settings.firebase_is_configured,
     })
 
 
@@ -606,7 +608,7 @@ def notifications_acknowledge_api(request):
     try:
         data = json.loads(request.body.decode('utf-8') or '{}')
     except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'بيانات JSON غير صالحة.'}, status=400)
 
     booking_ids = data.get('booking_ids') or []
     normalized_ids = [int(booking_id) for booking_id in booking_ids if str(booking_id).isdigit()]
@@ -619,7 +621,7 @@ def webpush_subscribe_api(request):
     try:
         data = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'بيانات JSON غير صالحة.'}, status=400)
     sub = save_subscription(request.user, data)
     return JsonResponse({'success': True, 'id': sub.pk})
 
@@ -630,11 +632,11 @@ def firebase_token_register_api(request):
     try:
         data = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'بيانات JSON غير صالحة.'}, status=400)
 
     token = data.get('token', '').strip()
     if not token:
-        return JsonResponse({'success': False, 'error': 'Missing token.'}, status=400)
+        return JsonResponse({'success': False, 'error': 'رمز التوكن مفقود.'}, status=400)
 
     saved_token = save_admin_notification_token(request.user, token)
     return JsonResponse({'success': True, 'id': saved_token.pk})
