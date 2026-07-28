@@ -12,42 +12,82 @@
 {% endblock %}
 
 {% block dashboard_content %}
-<div class="glass-card rounded-2xl p-6">
-<form id="booking-form" method="post" class="dashboard-form space-y-6">
-  {% csrf_token %}
-  {% if form.non_field_errors %}
-    <div class="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ form.non_field_errors.0 }}</div>
+<div class="grid gap-6 xl:grid-cols-3">
+  <div class="xl:col-span-2 glass-card rounded-2xl p-6">
+    <form id="booking-form" method="post" class="dashboard-form space-y-6">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
+          <h2 class="text-lg font-semibold text-white">تفاصيل الإقامة</h2>
+          <p class="mt-1 text-sm text-slate-400">اختر التواريخ المطلوبة وعدد الغرف وعدد النزلاء.</p>
+          <div class="mt-5 grid gap-6 md:grid-cols-2">
+            {% include "dashboard/includes/field.html" with field=form.check_in %}
+            {% include "dashboard/includes/field.html" with field=form.check_out %}
+            {% include "dashboard/includes/field.html" with field=form.rooms_count %}
+            {% include "dashboard/includes/field.html" with field=form.guests_count %}
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
+          <h2 class="text-lg font-semibold text-white">بيانات النزيل</h2>
+          <p class="mt-1 text-sm text-slate-400">أدخل معلومات التواصل الخاصة بالنزيل لمتابعة الحجز.</p>
+          <div class="mt-5 grid gap-6 md:grid-cols-2">
+            {% include "dashboard/includes/field.html" with field=form.full_name %}
+            {% include "dashboard/includes/field.html" with field=form.phone %}
+            {% include "dashboard/includes/field.html" with field=form.email %}
+            {% include "dashboard/includes/field.html" with field=form.payment_method %}
+            <div class="md:col-span-2">
+              {% include "dashboard/includes/field.html" with field=form.customer_message %}
+            </div>
+          </div>
+        </section>
+
+        {% if is_admin_form %}
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
+          <h2 class="text-lg font-semibold text-white">إدارة الحجز</h2>
+          <p class="mt-1 text-sm text-slate-400">حدّد حالة الحجز ودفعه، وأضف ملاحظة داخلية للفريق.</p>
+          <div class="mt-5 grid gap-6 md:grid-cols-2">
+            {% include "dashboard/includes/field.html" with field=form.status %}
+            {% include "dashboard/includes/field.html" with field=form.payment_status %}
+            <div class="md:col-span-2">
+              {% include "dashboard/includes/field.html" with field=form.admin_note %}
+            </div>
+          </div>
+        </section>
+        {% endif %}
+      </div>
+
+      <div class="flex justify-end gap-3">
+        <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">إلغاء</a>
+        <button type="submit" class="btn-primary">حفظ الحجز</button>
+      </div>
+    </form>
+  </div>
+
+  {% if is_admin_form %}
+  <aside class="space-y-6 xl:sticky xl:top-24 xl:self-start">
+    <div class="glass-card rounded-2xl p-5">
+      <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-400">معلومات سريعة</h3>
+      <ul class="mt-4 space-y-3 text-sm">
+        <li class="flex items-start gap-3 text-slate-300">
+          <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-lime-400"></span>
+          <span>يتم احتساب السعر تلقائيًا بناءً على التواريخ وعدد الغرف عند الحفظ.</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-300">
+          <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-sky-400"></span>
+          <span>حدّد الحالة «مؤكد» مباشرة إذا لم يكن هناك انتظار لتأكيد العميل.</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-300">
+          <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+          <span>ملاحظة الإدارة لا تظهر للعميل — للاستخدام الداخلي فقط.</span>
+        </li>
+      </ul>
+    </div>
+  </aside>
   {% endif %}
-
-  <div class="space-y-6">
-    <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
-      <h2 class="text-lg font-semibold text-white">تفاصيل الإقامة</h2>
-      <p class="mt-1 text-sm text-slate-400">اختر التواريخ المطلوبة وعدد الغرف وعدد النزلاء.</p>
-      <div class="mt-5 grid gap-6 md:grid-cols-2">
-        {% include "dashboard/includes/field.html" with field=form.check_in %}
-        {% include "dashboard/includes/field.html" with field=form.check_out %}
-        {% include "dashboard/includes/field.html" with field=form.rooms_count %}
-        {% include "dashboard/includes/field.html" with field=form.guests_count %}
-      </div>
-    </section>
-
-    <section class="rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
-      <h2 class="text-lg font-semibold text-white">بيانات النزيل</h2>
-      <p class="mt-1 text-sm text-slate-400">أدخل معلومات التواصل الخاصة بالنزيل لمتابعة الحجز.</p>
-      <div class="mt-5 grid gap-6 md:grid-cols-2">
-        {% include "dashboard/includes/field.html" with field=form.full_name %}
-        {% include "dashboard/includes/field.html" with field=form.phone %}
-        {% include "dashboard/includes/field.html" with field=form.email %}
-        {% include "dashboard/includes/field.html" with field=form.payment_method %}
-        <div class="md:col-span-2">
-          {% include "dashboard/includes/field.html" with field=form.customer_message %}
-        </div>
-      </div>
-    </section>
-  </div>
-  <div class="flex justify-end">
-    <button type="submit" class="btn-primary">حفظ الحجز</button>
-  </div>
-</form>
 </div>
 {% endblock %}

@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST
 
-from bookings.forms import BlockedDateForm, BookingRequestForm, SpecialPriceForm
+from bookings.forms import AdminBookingForm, BlockedDateForm, BookingRequestForm, SpecialPriceForm
 from bookings.models import BlockedDate, Booking, SpecialPrice
 from bookings.services import get_dashboard_calendar_events, get_day_availability
 from core.forms import SiteSettingsForm
@@ -333,16 +333,19 @@ def booking_detail(request, pk):
 @dashboard_user_required
 def booking_manual_create(request):
     if request.method == 'POST':
-        form = BookingRequestForm(request.POST)
+        form = AdminBookingForm(request.POST)
         if form.is_valid():
-            booking = form.save(commit=False)
-            booking.status = Booking.Status.CONFIRMED
-            booking.save()
+            booking = form.save()
             messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
-            return redirect('dashboard:bookings_list')
+            return redirect('dashboard:booking_detail', pk=booking.pk)
     else:
-        form = BookingRequestForm()
-    return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي'})
+        initial = {
+            'status': Booking.Status.CONFIRMED,
+            'payment_method': Booking.PaymentMethod.CASH,
+            'payment_status': Booking.PaymentStatus.UNPAID,
+        }
+        form = AdminBookingForm(initial=initial)
+    return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي', 'is_admin_form': True})
 
 
 @dashboard_user_required
