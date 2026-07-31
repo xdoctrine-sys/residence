@@ -55,6 +55,12 @@ function initBookingModal() {
 
   let selectedStartDate = null;
   let selectedEndDate = null;
+  let dateSelectionPhase = 'idle';
+  // idle | selecting-end | complete
+
+  function getEffectiveEndDate() {
+    return selectedEndDate || selectedStartDate;
+  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -329,14 +335,16 @@ function initBookingModal() {
   }
 
   function syncStayDaysToBookingFields() {
-    if (!selectedStartDate || !selectedEndDate) {
+    if (!selectedStartDate) {
       if (checkInInput) checkInInput.value = '';
       if (checkOutInput) checkOutInput.value = '';
       return;
     }
 
+    const effectiveEndDate = getEffectiveEndDate();
+
     const calculatedCheckIn = selectedStartDate;
-    const calculatedCheckOut = addDays(selectedEndDate, 1);
+    const calculatedCheckOut = addDays(effectiveEndDate, 1);
 
     if (checkInInput) checkInInput.value = calculatedCheckIn;
     if (checkOutInput) checkOutInput.value = calculatedCheckOut;
@@ -369,17 +377,18 @@ function initBookingModal() {
   function updateSelectedStayDaysUI() {
     if (!mobileDateSummary) return;
 
-    if (!selectedStartDate || !selectedEndDate) {
+    if (!selectedStartDate) {
       mobileDateSummary.textContent = getDefaultDatesHelpText();
       return;
     }
 
-    const nights = diffDays(selectedStartDate, selectedEndDate);
+    const effectiveEndDate = getEffectiveEndDate();
+    const nights = diffDays(selectedStartDate, effectiveEndDate);
 
-    if (selectedStartDate === selectedEndDate) {
+    if (selectedStartDate === effectiveEndDate) {
       mobileDateSummary.textContent = `1 selected night · ${formatSummaryDate(selectedStartDate)}`;
     } else {
-      mobileDateSummary.textContent = `${nights} selected nights · ${formatSummaryDate(selectedStartDate)} → ${formatSummaryDate(selectedEndDate)}`;
+      mobileDateSummary.textContent = `${nights} selected nights · ${formatSummaryDate(selectedStartDate)} → ${formatSummaryDate(effectiveEndDate)}`;
     }
   }
 
@@ -426,9 +435,10 @@ function initBookingModal() {
   function renderPricing(pricing) {
     pricingState = pricing;
 
-    if (selectedStartDate && selectedEndDate) {
+    if (selectedStartDate) {
+      const effectiveEndDate = getEffectiveEndDate();
       priceCheckIn.textContent = formatSummaryDate(selectedStartDate);
-      const departure = addDays(selectedEndDate, 1);
+      const departure = addDays(effectiveEndDate, 1);
       priceCheckOut.textContent = formatSummaryDate(departure);
     } else {
       priceCheckIn.textContent = checkInInput.value || '-';
@@ -469,10 +479,11 @@ function initBookingModal() {
 
   function renderSuccess(payload) {
     const paymentMethod = payload.payment_method || getSelectedPaymentMethod();
-    if (selectedStartDate && selectedEndDate) {
-      const nights = diffDays(selectedStartDate, selectedEndDate);
+    if (selectedStartDate) {
+      const effectiveEndDate = getEffectiveEndDate();
+      const nights = diffDays(selectedStartDate, effectiveEndDate);
       const label = nights === 1 ? 'night' : 'nights';
-      const departure = addDays(selectedEndDate, 1);
+      const departure = addDays(effectiveEndDate, 1);
       successDates.textContent = `${formatSummaryDate(selectedStartDate)} → ${formatSummaryDate(departure)} · ${nights} ${label}`;
     } else {
       successDates.textContent = `${checkInInput.value || '-'} to ${checkOutInput.value || '-'}`;
@@ -528,13 +539,25 @@ function initBookingModal() {
     const classes = ['booking-calendar-day'];
     const isDisabled = isPastDate(cell.dateStr);
     const isUnavailable = unavailableDates.has(cell.dateStr);
-    const isStart = selectedStartDate === cell.dateStr;
-    const isEnd = selectedEndDate === cell.dateStr;
-    const isSingle = isStart && isEnd;
+    const effectiveEndDate = getEffectiveEndDate();
 
+    let isSingle = false;
+    let isStart = false;
+    let isEnd = false;
     let isInRange = false;
-    if (selectedStartDate && selectedEndDate && selectedStartDate < selectedEndDate) {
-      isInRange = cell.dateStr > selectedStartDate && cell.dateStr < selectedEndDate;
+
+    if (selectedStartDate && !selectedEndDate && cell.dateStr === selectedStartDate) {
+      isSingle = true;
+    }
+
+    if (selectedStartDate && selectedEndDate) {
+      if (cell.dateStr === selectedStartDate) isStart = true;
+      if (cell.dateStr === selectedEndDate) isEnd = true;
+      if (cell.dateStr > selectedStartDate && cell.dateStr < selectedEndDate) {
+        isInRange = true;
+      }
+    } else if (!isSingle && selectedStartDate && cell.dateStr === effectiveEndDate) {
+      // effective end = start for single, covered by isSingle above
     }
 
     if (isDisabled) classes.push('is-disabled');
@@ -654,6 +677,7 @@ function initBookingModal() {
   function clearSelectedDates() {
     selectedStartDate = null;
     selectedEndDate = null;
+    dateSelectionPhase = 'idle';
 
     if (checkInInput) checkInInput.value = '';
     if (checkOutInput) checkOutInput.value = '';
@@ -673,6 +697,7 @@ function initBookingModal() {
     if (!dateStr) return;
 
     if (isPastDate(dateStr)) {
+      showBookingDatesError('This day is not available.');
       return;
     }
 
@@ -681,29 +706,62 @@ function initBookingModal() {
       return;
     }
 
-    if (!selectedStartDate || selectedEndDate) {
+    if (!selectedStartDate || dateSelectionPhase === 'idle' || dateSelectionPhase === 'complete') {
       selectedStartDate = dateStr;
-      selectedEndDate = dateStr;
-    } else {
+      selectedEndDate = null;
+      dateSelectionPhase = 'selecting-end';
+
+      clearBookingDatesError();
+      syncStayDaysToBookingFields();
+      updateSelectedStayDaysUI();
+      clearPriceState();
+      renderInlineBookingCalendar();
+      return;
+    }
+
+    if (dateSelectionPhase === 'selecting-end') {
+      if (dateStr === selectedStartDate) {
+        selectedEndDate = null;
+        dateSelectionPhase = 'selecting-end';
+
+        clearBookingDatesError();
+        syncStayDaysToBookingFields();
+        updateSelectedStayDaysUI();
+        clearPriceState();
+        renderInlineBookingCalendar();
+        return;
+      }
+
       if (dateStr < selectedStartDate) {
         selectedStartDate = dateStr;
-        selectedEndDate = dateStr;
-      } else {
-        selectedEndDate = dateStr;
+        selectedEndDate = null;
+        dateSelectionPhase = 'selecting-end';
+
+        clearBookingDatesError();
+        syncStayDaysToBookingFields();
+        updateSelectedStayDaysUI();
+        clearPriceState();
+        renderInlineBookingCalendar();
+        return;
       }
-    }
 
-    if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate)) {
-      showBookingDatesError('This selection includes unavailable days.');
-      selectedStartDate = null;
-      selectedEndDate = null;
-    }
+      selectedEndDate = dateStr;
 
-    syncStayDaysToBookingFields();
-    updateSelectedStayDaysUI();
-    clearPriceState();
-    clearBookingDatesError();
-    renderInlineBookingCalendar();
+      if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate)) {
+        showBookingDatesError('This selection includes unavailable days.');
+        selectedStartDate = null;
+        selectedEndDate = null;
+        dateSelectionPhase = 'idle';
+      } else {
+        dateSelectionPhase = 'complete';
+        clearBookingDatesError();
+      }
+
+      syncStayDaysToBookingFields();
+      updateSelectedStayDaysUI();
+      clearPriceState();
+      renderInlineBookingCalendar();
+    }
   }
 
   function extractBlockedRanges(events) {
@@ -803,17 +861,19 @@ function initBookingModal() {
   }
 
   function validateDatesStep() {
-    if (!selectedStartDate || !selectedEndDate) {
+    if (!selectedStartDate) {
       showBookingDatesError('Please choose at least one stay day.');
       return false;
     }
 
-    if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate)) {
+    const effectiveEndDate = getEffectiveEndDate();
+
+    if (rangeContainsUnavailableDate(selectedStartDate, effectiveEndDate)) {
       showBookingDatesError('This selection includes unavailable days.');
       return false;
     }
 
-    if (selectionOverlapsBlocked(selectedStartDate, selectedEndDate)) {
+    if (selectionOverlapsBlocked(selectedStartDate, effectiveEndDate)) {
       showBookingDatesError('This selection includes unavailable days.');
       return false;
     }
@@ -939,6 +999,7 @@ function initBookingModal() {
     result.textContent = '';
     selectedStartDate = null;
     selectedEndDate = null;
+    dateSelectionPhase = 'idle';
     if (checkInInput) checkInInput.value = '';
     if (checkOutInput) checkOutInput.value = '';
     clearBookingDatesError();
