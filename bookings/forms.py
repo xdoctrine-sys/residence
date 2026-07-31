@@ -30,8 +30,8 @@ class AdminBookingForm(forms.ModelForm):
             'admin_note',
         ]
         widgets = {
-            'check_in': DateInput(),
-            'check_out': DateInput(),
+            'check_in': forms.HiddenInput(),
+            'check_out': forms.HiddenInput(),
             'customer_message': forms.Textarea(attrs={'rows': 3}),
             'admin_note': forms.Textarea(attrs={'rows': 3}),
         }
