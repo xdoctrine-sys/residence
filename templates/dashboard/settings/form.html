@@ -51,6 +51,50 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">تقويم لوحة التحكم</h2>
+      <p class="mt-1 text-sm text-slate-400">اختر طريقة عرض الحجوزات داخل التقويم.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-white">وضع عرض التقويم</label>
+          <p class="mt-1 text-xs text-slate-400">
+            <span class="text-white">Full:</span> عرض التقويم الكبير الحالي مع تفاصيل الحجوزات مباشرة في الخلايا.
+            &nbsp;·&nbsp;
+            <span class="text-white">Short:</span> تقويم مدمج مثل تقويم الحجز العام؛ انقر على اليوم لعرض التفاصيل.
+          </p>
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {% for value, label in form.dashboard_calendar_mode.field.choices %}
+              <label
+                for="id_dashboard_calendar_mode_{{ value }}"
+                class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 hover:border-slate-700 has-[:checked]:border-limeglow/70 has-[:checked]:ring-1 has-[:checked]:ring-limeglow/50"
+              >
+                <input
+                  id="id_dashboard_calendar_mode_{{ value }}"
+                  type="radio"
+                  name="dashboard_calendar_mode"
+                  value="{{ value }}"
+                  class="h-4 w-4 border-slate-600 bg-slate-900 text-limeglow focus:ring-limeglow"
+                  {% if form.dashboard_calendar_mode.value == value %}checked{% endif %}
+                >
+                <div>
+                  <p class="font-medium text-white">
+                    {% if value == 'full' %}تقويم كامل{% else %}تقويم مدمج{% endif %}
+                    <span class="ml-2 text-xs text-slate-400">{{ label }}</span>
+                  </p>
+                  <p class="mt-1 text-xs text-slate-400">
+                    {% if value == 'full' %}عرض الحجوزات والتوافر والفترات المحجوبة والاسعار الخاصة مباشرة في الشهر الكبير مع القدرة على السحب لإنشاء فترات.{% else %}عرض مدمج بحجم تقويم الحجز، يظهر فقط الأيام التي فيها حجوزات مع عددهم؛ انقر فوق اليوم للحصول على التفاصيل في لوحة جانبية.{% endif %}
+                  </p>
+                </div>
+              </label>
+            {% endfor %}
+          </div>
+          {% if form.dashboard_calendar_mode.errors %}
+            <p class="mt-2 text-sm text-red-400">{{ form.dashboard_calendar_mode.errors.0 }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
       <h2 class="text-lg font-semibold text-white">التواصل</h2>
       <p class="mt-1 text-sm text-slate-400">حدّد بيانات التواصل الظاهرة في شاشة الاتصال العامة.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">

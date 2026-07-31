@@ -8,6 +8,14 @@ class SiteSettings(models.Model):
         REQUEST_ONLY = 'request_only', 'طلب فقط'
         INSTANT_CONFIRM = 'instant_confirm', 'تأكيد فوري'
 
+    DASHBOARD_CALENDAR_FULL = 'full'
+    DASHBOARD_CALENDAR_SHORT = 'short'
+
+    DASHBOARD_CALENDAR_MODE_CHOICES = [
+        (DASHBOARD_CALENDAR_FULL, 'Full'),
+        (DASHBOARD_CALENDAR_SHORT, 'Short'),
+    ]
+
     residence_name = models.CharField(max_length=200, default='Azure Crest Residence')
     site_name = models.CharField(max_length=200, default='Azure Crest Residence')
     logo = models.ImageField(
@@ -30,6 +38,11 @@ class SiteSettings(models.Model):
         default=BookingMode.REQUEST_ONLY,
     )
     pending_blocks_public = models.BooleanField(default=False)
+    dashboard_calendar_mode = models.CharField(
+        max_length=20,
+        choices=DASHBOARD_CALENDAR_MODE_CHOICES,
+        default=DASHBOARD_CALENDAR_FULL,
+    )
     hero_label = models.CharField(max_length=60, default='PREMIUM RESIDENCE')
     hero_title = models.CharField(max_length=120, default='Your Private Luxury Escape')
     hero_subtitle = models.CharField(

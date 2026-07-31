@@ -24,6 +24,7 @@ class SiteSettingsForm(forms.ModelForm):
             'total_rooms': 'إجمالي الغرف',
             'booking_mode': 'وضع الحجز',
             'pending_blocks_public': 'اعتبار الحجوزات المعلقة حاجزة للتوفر العام',
+            'dashboard_calendar_mode': 'وضع عرض التقويم',
             'hero_label': 'وسم الواجهة',
             'hero_title': 'عنوان الواجهة',
             'hero_subtitle': 'وصف الواجهة',
@@ -33,7 +34,17 @@ class SiteSettingsForm(forms.ModelForm):
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label
+        # Default fallback for choice field
+        if 'dashboard_calendar_mode' in self.fields:
+            self.fields['dashboard_calendar_mode'].initial = self.instance.dashboard_calendar_mode or 'full'
         apply_widget_classes(self)
+
+    def clean_dashboard_calendar_mode(self):
+        value = self.cleaned_data.get('dashboard_calendar_mode') or 'full'
+        allowed = {choice[0] for choice in SiteSettings.DASHBOARD_CALENDAR_MODE_CHOICES}
+        if value not in allowed:
+            value = 'full'
+        return value
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -62,6 +73,7 @@ class SiteSettingsForm(forms.ModelForm):
             'total_rooms',
             'booking_mode',
             'pending_blocks_public',
+            'dashboard_calendar_mode',
             'hero_label',
             'hero_title',
             'hero_subtitle',

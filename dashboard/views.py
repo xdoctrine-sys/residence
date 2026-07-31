@@ -350,11 +350,16 @@ def booking_manual_create(request):
 
 @dashboard_user_required
 def calendar_view(request):
+    settings = SiteSettings.load()
+    calendar_mode = settings.dashboard_calendar_mode or 'full'
+    if calendar_mode not in {SiteSettings.DASHBOARD_CALENDAR_FULL, SiteSettings.DASHBOARD_CALENDAR_SHORT}:
+        calendar_mode = SiteSettings.DASHBOARD_CALENDAR_FULL
     return render(request, 'dashboard/calendar.html', {
         'blocked_dates': BlockedDate.objects.all()[:20],
         'block_form': BlockedDateForm(),
         'special_price_form': SpecialPriceForm(initial={'is_active': True}),
         'special_prices': SpecialPrice.objects.all()[:8],
+        'calendar_mode': calendar_mode,
     })
 
 
@@ -362,6 +367,92 @@ def calendar_view(request):
 @require_GET
 def calendar_api(request):
     return JsonResponse({'events': get_dashboard_calendar_events()})
+
+
+@dashboard_user_required
+@require_GET
+def calendar_short_data_api(request):
+    from datetime import date, timedelta
+    from django.urls import reverse
+
+    try:
+        year = int(request.GET.get('year') or '')
+        month = int(request.GET.get('month') or '')
+    except (TypeError, ValueError):
+        today_local = timezone.localdate()
+        year = today_local.year
+        month = today_local.month
+    if year < 2000 or year > 2100 or month < 1 or month > 12:
+        today_local = timezone.localdate()
+        year = today_local.year
+        month = today_local.month
+
+    # Compute month range and booking overlap inside it.
+    month_start = date(year, month, 1)
+    if month == 12:
+        next_month_start = date(year + 1, 1, 1)
+    else:
+        next_month_start = date(year, month + 1, 1)
+    month_end_exclusive = next_month_start
+    # A booking is in month range if its stay interval [check_in, check_out-1] overlaps [month_start, month_end_exclusive-1]
+    # Equivalent: check_in < month_end_exclusive AND check_out > month_start
+    status_visible = {Booking.Status.PENDING, Booking.Status.CONFIRMED, Booking.Status.COMPLETED}
+    bookings = (
+        Booking.objects
+        .filter(status__in=status_visible)
+        .filter(check_in__lt=month_end_exclusive, check_out__gt=month_start)
+        .select_related()
+        .only(
+            'id', 'full_name', 'phone', 'email', 'rooms_count', 'guests_count',
+            'status', 'payment_status', 'check_in', 'check_out',
+            'nights_count', 'total_price',
+        )
+        .order_by('check_in', 'pk')
+    )
+
+    def to_iso(d):
+        return d.strftime('%Y-%m-%d')
+
+    days_data = {}
+    for booking in bookings:
+        # stay days: start = check_in, end = check_out - 1
+        stay_start = booking.check_in
+        stay_end_incl = booking.check_out - timedelta(days=1)
+        # Clamp to month boundaries
+        overlap_start = max(stay_start, month_start)
+        overlap_end = min(stay_end_incl, month_end_exclusive - timedelta(days=1))
+        if overlap_start > overlap_end:
+            continue
+
+        booking_payload = {
+            'id': booking.id,
+            'guest_name': booking.full_name,
+            'guest_phone': booking.phone,
+            'guest_email': booking.email or '',
+            'rooms_count': int(booking.rooms_count or 1),
+            'guests_count': int(booking.guests_count or 1),
+            'status': booking.status,
+            'payment_status': booking.payment_status,
+            'check_in': to_iso(booking.check_in),
+            'check_out': to_iso(booking.check_out),
+            'nights_count': int(booking.nights_count or 1),
+            'total_price': str(booking.total_price),
+            'detail_url': reverse('dashboard:booking_detail', kwargs={'pk': booking.id}),
+        }
+
+        cursor = overlap_start
+        while cursor <= overlap_end:
+            cursor_iso = to_iso(cursor)
+            bucket = days_data.setdefault(cursor_iso, {'count': 0, 'bookings': []})
+            bucket['count'] += 1
+            bucket['bookings'].append(booking_payload)
+            cursor = cursor + timedelta(days=1)
+
+    return JsonResponse({
+        'year': year,
+        'month': month,
+        'days': days_data,
+    })
 
 
 @dashboard_user_required

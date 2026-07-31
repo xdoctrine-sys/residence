@@ -31,6 +31,7 @@ urlpatterns = [
     path('settings/', views.settings_view, name='settings'),
     path('settings/notifications/', views.notification_settings_view, name='notification_settings'),
     path('api/calendar/', views.calendar_api, name='api_calendar'),
+    path('api/calendar/short-data/', views.calendar_short_data_api, name='api_calendar_short_data'),
     path('api/bookings/<int:pk>/confirm/', views.booking_confirm_api, name='api_booking_confirm'),
     path('api/bookings/<int:pk>/cancel/', views.booking_cancel_api, name='api_booking_cancel'),
     path('api/blocked-dates/create/', views.blocked_date_create_api, name='api_blocked_date_create'),

@@ -1,113 +1,120 @@
 
 {% extends "dashboard/base.html" %}
 
+{% load static %}
+
 {% block page_eyebrow %}التقويم{% endblock %}
 {% block page_title %}إدارة التقويم{% endblock %}
 {% block page_description %}افحص الإشغال واكتشف الفترات المحجوبة بسرعة وأدر القيود الزمنية من داخل التقويم مباشرة.{% endblock %}
 {% block page_action %}
+  {% if calendar_mode == "full" %}
   <a href="#blocked-period-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
     إضافة فترة حجب
   </a>
+  {% else %}
+  <a href="{% url 'dashboard:settings' %}#id_dashboard_calendar_mode_full" class="btn-secondary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+    التبديل إلى الوضع الكامل
+  </a>
+  {% endif %}
 {% endblock %}
 
 {% block dashboard_content %}
-<div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-  <div class="glass-card rounded-2xl p-6">
-    <div class="mb-4 flex items-center justify-between">
-      <div>
-        <h2 class="text-xl font-semibold text-white">تقويم التوفر</h2>
-        <p class="mt-1 text-sm text-slate-400">الأحمر يعني ممتلئ، والبرتقالي معلق، والرمادي محجوب، والأزرق يشير إلى الأسعار الخاصة. اسحب على التواريخ لحجب التوفر أو تعيين سعر خاص.</p>
-      </div>
-    </div>
-    <div class="overflow-x-auto">
-      <div id="dashboard-calendar" class="min-w-[780px]"></div>
-    </div>
-  </div>
-  <div class="space-y-6">
-    <div id="calendar-selection-panel" class="glass-card hidden rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">الفترة المحددة</h2>
-      <p id="calendar-selection-label" class="mt-1 text-sm text-slate-400">اختر الإجراء المناسب للتواريخ المحددة.</p>
-      <div class="mt-4 flex flex-wrap gap-3">
-        <button type="button" id="calendar-action-block" class="btn-secondary">حجب التوفر</button>
-        <button type="button" id="calendar-action-price" class="btn-primary">تعيين سعر خاص</button>
-      </div>
-      <form id="calendar-special-price-form" class="dashboard-form mt-5 hidden space-y-6">
-        {% csrf_token %}
-        <input type="hidden" name="start_date">
-        <input type="hidden" name="end_date">
-        <input type="hidden" name="is_active" value="on">
-        <div class="grid gap-5">
-          {% include "dashboard/includes/field.html" with field=special_price_form.name %}
-          {% include "dashboard/includes/field.html" with field=special_price_form.price_per_night %}
-          {% include "dashboard/includes/field.html" with field=special_price_form.notes %}
+{% if calendar_mode == "short" %}
+  {% include "dashboard/calendar/_short_calendar.html" %}
+{% else %}
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+    {% include "dashboard/calendar/_full_calendar.html" %}
+    <div class="space-y-6">
+      <div id="calendar-selection-panel" class="glass-card hidden rounded-2xl p-6">
+        <h2 class="text-xl font-semibold">الفترة المحددة</h2>
+        <p id="calendar-selection-label" class="mt-1 text-sm text-slate-400">اختر الإجراء المناسب للتواريخ المحددة.</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" id="calendar-action-block" class="btn-secondary">حجب التوفر</button>
+          <button type="button" id="calendar-action-price" class="btn-primary">تعيين سعر خاص</button>
         </div>
-        <div class="flex flex-wrap gap-3">
-          <button class="btn-primary">إنشاء سعر خاص</button>
-          <button type="button" id="calendar-special-price-cancel" class="btn-secondary">إلغاء</button>
-        </div>
-        <p id="calendar-special-price-result" class="text-sm text-slate-400"></p>
-      </form>
-    </div>
+        <form id="calendar-special-price-form" class="dashboard-form mt-5 hidden space-y-6">
+          {% csrf_token %}
+          <input type="hidden" name="start_date">
+          <input type="hidden" name="end_date">
+          <input type="hidden" name="is_active" value="on">
+          <div class="grid gap-5">
+            {% include "dashboard/includes/field.html" with field=special_price_form.name %}
+            {% include "dashboard/includes/field.html" with field=special_price_form.price_per_night %}
+            {% include "dashboard/includes/field.html" with field=special_price_form.notes %}
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button class="btn-primary">إنشاء سعر خاص</button>
+            <button type="button" id="calendar-special-price-cancel" class="btn-secondary">إلغاء</button>
+          </div>
+          <p id="calendar-special-price-result" class="text-sm text-slate-400"></p>
+        </form>
+      </div>
 
-    <div id="blocked-period-form" class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">حجب فترة</h2>
-      <p class="mt-1 text-sm text-slate-400">أوقف بعض الغرف أو كلها مؤقتًا من التوفر العام.</p>
-      <form id="blocked-date-form" class="dashboard-form mt-4 space-y-6">
-        {% csrf_token %}
-        <div class="grid gap-5 sm:grid-cols-2">
-          {% include "dashboard/includes/field.html" with field=block_form.start_date %}
-          {% include "dashboard/includes/field.html" with field=block_form.end_date %}
-          <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.rooms_count %}</div>
-          <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.reason %}</div>
-        </div>
-        <button class="btn-primary">إنشاء فترة حجب</button>
-      </form>
-    </div>
-    <div class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">أحدث الأسعار الخاصة</h2>
-      <div class="mt-4 space-y-3">
-        {% for price in special_prices %}
-          <a href="{% url 'dashboard:price_edit' price.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
-            <div>
-              <p class="font-medium text-white">{{ price.name }}</p>
-              <p class="mt-1 text-sm text-slate-400">{{ price.start_date|date:"Y-m-d" }} إلى {{ price.end_date|date:"Y-m-d" }}</p>
-            </div>
-            <div class="text-right">
-              <p class="font-semibold text-white">{{ price.price_per_night }} {{ site_settings.currency }}</p>
-              <p class="mt-1 text-xs text-slate-500">{% if price.is_active %}مفعل{% else %}غير مفعل{% endif %}</p>
-            </div>
-          </a>
-        {% empty %}
-          <p class="text-slate-400">لا توجد أسعار خاصة بعد.</p>
-        {% endfor %}
+      <div id="blocked-period-form" class="glass-card rounded-2xl p-6">
+        <h2 class="text-xl font-semibold">حجب فترة</h2>
+        <p class="mt-1 text-sm text-slate-400">أوقف بعض الغرف أو كلها مؤقتًا من التوفر العام.</p>
+        <form id="blocked-date-form" class="dashboard-form mt-4 space-y-6">
+          {% csrf_token %}
+          <div class="grid gap-5 sm:grid-cols-2">
+            {% include "dashboard/includes/field.html" with field=block_form.start_date %}
+            {% include "dashboard/includes/field.html" with field=block_form.end_date %}
+            <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.rooms_count %}</div>
+            <div class="sm:col-span-2">{% include "dashboard/includes/field.html" with field=block_form.reason %}</div>
+          </div>
+          <button class="btn-primary">إنشاء فترة حجب</button>
+        </form>
       </div>
-    </div>
-    <div class="glass-card rounded-2xl p-6">
-      <h2 class="text-xl font-semibold">آخر الفترات المحجوبة</h2>
-      <div class="mt-4 space-y-3">
-        {% for blocked in blocked_dates %}
-          <form method="post" action="{% url 'dashboard:blocked_date_delete' blocked.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
-            {% csrf_token %}
-            <div>
-              <p class="font-medium text-white">{{ blocked.start_date|date:"Y-m-d" }} إلى {{ blocked.end_date|date:"Y-m-d" }}</p>
-              <div class="mt-2 flex flex-wrap gap-2 text-xs">
-                <span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-300">{% if blocked.rooms_count %}تم حجب {{ blocked.rooms_count }} غرف{% else %}تم حجب كل الغرف{% endif %}</span>
-                {% if blocked.reason %}<span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-400">{{ blocked.reason }}</span>{% endif %}
+      <div class="glass-card rounded-2xl p-6">
+        <h2 class="text-xl font-semibold">أحدث الأسعار الخاصة</h2>
+        <div class="mt-4 space-y-3">
+          {% for price in special_prices %}
+            <a href="{% url 'dashboard:price_edit' price.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
+              <div>
+                <p class="font-medium text-white">{{ price.name }}</p>
+                <p class="mt-1 text-sm text-slate-400">{{ price.start_date|date:"Y-m-d" }} إلى {{ price.end_date|date:"Y-m-d" }}</p>
               </div>
-            </div>
-            <button class="btn-danger px-3 py-2 text-xs">حذف</button>
-          </form>
-        {% empty %}
-          <p class="text-slate-400">لا توجد فترات محجوبة بعد.</p>
-        {% endfor %}
+              <div class="text-right">
+                <p class="font-semibold text-white">{{ price.price_per_night }} {{ site_settings.currency }}</p>
+                <p class="mt-1 text-xs text-slate-500">{% if price.is_active %}مفعل{% else %}غير مفعل{% endif %}</p>
+              </div>
+            </a>
+          {% empty %}
+            <p class="text-slate-400">لا توجد أسعار خاصة بعد.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="glass-card rounded-2xl p-6">
+        <h2 class="text-xl font-semibold">آخر الفترات المحجوبة</h2>
+        <div class="mt-4 space-y-3">
+          {% for blocked in blocked_dates %}
+            <form method="post" action="{% url 'dashboard:blocked_date_delete' blocked.pk %}" class="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700">
+              {% csrf_token %}
+              <div>
+                <p class="font-medium text-white">{{ blocked.start_date|date:"Y-m-d" }} إلى {{ blocked.end_date|date:"Y-m-d" }}</p>
+                <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                  <span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-300">{% if blocked.rooms_count %}تم حجب {{ blocked.rooms_count }} غرف{% else %}تم حجب كل الغرف{% endif %}</span>
+                  {% if blocked.reason %}<span class="rounded-full bg-slate-800 px-2.5 py-1 text-slate-400">{{ blocked.reason }}</span>{% endif %}
+                </div>
+              </div>
+              <button class="btn-danger px-3 py-2 text-xs">حذف</button>
+            </form>
+          {% empty %}
+            <p class="text-slate-400">لا توجد فترات محجوبة بعد.</p>
+          {% endfor %}
+        </div>
       </div>
     </div>
   </div>
-</div>
+{% endif %}
 {% endblock %}
 
 {% block dashboard_js %}
+{% if calendar_mode == "short" %}
+  <link rel="stylesheet" href="{% static 'dashboard/css/short-calendar.css' %}?v=short-calendar-1">
+  <script src="{% static 'dashboard/js/short-calendar.js' %}?v=short-calendar-1" defer></script>
+{% else %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     const calendarEl = document.getElementById('dashboard-calendar');
@@ -242,4 +249,5 @@
     });
   });
 </script>
+{% endif %}
 {% endblock %}
