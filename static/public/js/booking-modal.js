@@ -52,8 +52,9 @@ function initBookingModal() {
   let pricingState = null;
   let submitPending = false;
   let phoneIntlInstance = null;
-  let selectedCheckIn = checkInInput?.value || null;
-  let selectedCheckOut = checkOutInput?.value || null;
+
+  let selectedStartDate = null;
+  let selectedEndDate = null;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -61,7 +62,7 @@ function initBookingModal() {
   let calendarYear = today.getFullYear();
 
   const stepMeta = {
-    1: { title: 'Choose your dates', mobile: 'Step 1 of 3', short: 'Dates', progress: 33.333 },
+    1: { title: 'Select your stay day or days', mobile: 'Step 1 of 3', short: 'Dates', progress: 33.333 },
     2: { title: 'Review your price', mobile: 'Step 2 of 3', short: 'Price', progress: 66.666 },
     3: { title: 'Your contact details', mobile: 'Step 3 of 3', short: 'Contact', progress: 100 },
     4: { title: 'Request sent', mobile: 'Request sent', short: 'Done', progress: 100 },
@@ -264,12 +265,36 @@ function initBookingModal() {
     });
   }
 
-  function getTodayIso() {
-    return today.toISOString().slice(0, 10);
+  function parseLocalDate(dateStr) {
+    const [year, month, day] = String(dateStr || '').split('-').map(Number);
+    if (!year || !month || !day) return new Date(NaN);
+    return new Date(year, month - 1, day);
+  }
+
+  function formatLocalDate(date) {
+    if (!date || Number.isNaN(date.getTime())) return '';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function addDays(dateStr, days) {
+    const date = parseLocalDate(dateStr);
+    if (Number.isNaN(date.getTime())) return '';
+    date.setDate(date.getDate() + Number(days || 0));
+    return formatLocalDate(date);
+  }
+
+  function diffDays(startDateStr, endDateStr) {
+    const start = parseLocalDate(startDateStr);
+    const end = parseLocalDate(endDateStr);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+    return Math.round((end - start) / 86400000) + 1;
   }
 
   function toDate(dateStr) {
-    return new Date(`${dateStr}T00:00:00`);
+    return parseLocalDate(dateStr);
   }
 
   function formatCalendarDate(year, month, day) {
@@ -282,7 +307,7 @@ function initBookingModal() {
     if (!dateStr) {
       return '';
     }
-    const parsed = toDate(dateStr);
+    const parsed = parseLocalDate(dateStr);
     if (Number.isNaN(parsed.getTime())) {
       return dateStr;
     }
@@ -294,14 +319,30 @@ function initBookingModal() {
   }
 
   function isPastDate(dateStr) {
-    return toDate(dateStr).getTime() < today.getTime();
+    const parsed = parseLocalDate(dateStr);
+    if (Number.isNaN(parsed.getTime())) return true;
+    return parsed.getTime() < today.getTime();
   }
 
   function getDefaultDatesHelpText() {
-    return 'Select your check-in and check-out dates.';
+    return 'Choose the day or days you want to stay.';
   }
 
-  function clearDatesError() {
+  function syncStayDaysToBookingFields() {
+    if (!selectedStartDate || !selectedEndDate) {
+      if (checkInInput) checkInInput.value = '';
+      if (checkOutInput) checkOutInput.value = '';
+      return;
+    }
+
+    const calculatedCheckIn = selectedStartDate;
+    const calculatedCheckOut = addDays(selectedEndDate, 1);
+
+    if (checkInInput) checkInInput.value = calculatedCheckIn;
+    if (checkOutInput) checkOutInput.value = calculatedCheckOut;
+  }
+
+  function clearBookingDatesError() {
     if (!datesError) {
       return;
     }
@@ -309,7 +350,7 @@ function initBookingModal() {
     datesError.classList.add('hidden');
   }
 
-  function showDatesError(message) {
+  function showBookingDatesError(message) {
     if (!datesError) {
       return;
     }
@@ -317,25 +358,34 @@ function initBookingModal() {
     datesError.classList.remove('hidden');
   }
 
+  function clearDatesError() {
+    clearBookingDatesError();
+  }
+
+  function showDatesError(message) {
+    showBookingDatesError(message);
+  }
+
+  function updateSelectedStayDaysUI() {
+    if (!mobileDateSummary) return;
+
+    if (!selectedStartDate || !selectedEndDate) {
+      mobileDateSummary.textContent = getDefaultDatesHelpText();
+      return;
+    }
+
+    const nights = diffDays(selectedStartDate, selectedEndDate);
+
+    if (selectedStartDate === selectedEndDate) {
+      mobileDateSummary.textContent = `1 selected night · ${formatSummaryDate(selectedStartDate)}`;
+    } else {
+      mobileDateSummary.textContent = `${nights} selected nights · ${formatSummaryDate(selectedStartDate)} → ${formatSummaryDate(selectedEndDate)}`;
+    }
+  }
+
   function updateSelectedDatesUI() {
-    if (checkInInput) checkInInput.value = selectedCheckIn || '';
-    if (checkOutInput) checkOutInput.value = selectedCheckOut || '';
-
-    if (!mobileDateSummary) {
-      return;
-    }
-
-    if (selectedCheckIn && selectedCheckOut) {
-      mobileDateSummary.textContent = `${formatSummaryDate(selectedCheckIn)} → ${formatSummaryDate(selectedCheckOut)}`;
-      return;
-    }
-
-    if (selectedCheckIn) {
-      mobileDateSummary.textContent = `${formatSummaryDate(selectedCheckIn)} → Select check-out`;
-      return;
-    }
-
-    mobileDateSummary.textContent = getDefaultDatesHelpText();
+    syncStayDaysToBookingFields();
+    updateSelectedStayDaysUI();
   }
 
   function resetPricingSummary() {
@@ -346,7 +396,7 @@ function initBookingModal() {
     priceRooms.textContent = '-';
     priceDefault.textContent = 'Default price: -';
     priceTotal.textContent = '-';
-    priceBreakdown.innerHTML = '<p class="text-white/55">Select valid dates to load the price breakdown.</p>';
+    priceBreakdown.innerHTML = '<p class="text-white/55">Select valid stay days to load the price breakdown.</p>';
     priceError.textContent = '';
   }
 
@@ -375,8 +425,16 @@ function initBookingModal() {
 
   function renderPricing(pricing) {
     pricingState = pricing;
-    priceCheckIn.textContent = checkInInput.value;
-    priceCheckOut.textContent = checkOutInput.value;
+
+    if (selectedStartDate && selectedEndDate) {
+      priceCheckIn.textContent = formatSummaryDate(selectedStartDate);
+      const departure = addDays(selectedEndDate, 1);
+      priceCheckOut.textContent = formatSummaryDate(departure);
+    } else {
+      priceCheckIn.textContent = checkInInput.value || '-';
+      priceCheckOut.textContent = checkOutInput.value || '-';
+    }
+
     priceNights.textContent = pricing.nights_count;
     priceRooms.textContent = pricing.rooms_count;
     priceDefault.textContent = `Default price: ${formatCurrency(pricing.default_price_per_night, pricing.currency)}`;
@@ -411,7 +469,14 @@ function initBookingModal() {
 
   function renderSuccess(payload) {
     const paymentMethod = payload.payment_method || getSelectedPaymentMethod();
-    successDates.textContent = `${checkInInput.value} to ${checkOutInput.value}`;
+    if (selectedStartDate && selectedEndDate) {
+      const nights = diffDays(selectedStartDate, selectedEndDate);
+      const label = nights === 1 ? 'night' : 'nights';
+      const departure = addDays(selectedEndDate, 1);
+      successDates.textContent = `${formatSummaryDate(selectedStartDate)} → ${formatSummaryDate(departure)} · ${nights} ${label}`;
+    } else {
+      successDates.textContent = `${checkInInput.value || '-'} to ${checkOutInput.value || '-'}`;
+    }
     successRooms.textContent = `${roomsInput.value} room(s)`;
     successTotal.textContent = pricingState ? formatCurrency(pricingState.total, pricingState.currency) : '-';
     successPayment.textContent = payload.payment_method_label || getPaymentMethodLabel(paymentMethod);
@@ -424,20 +489,23 @@ function initBookingModal() {
     if (!startStr || !endStr) {
       return false;
     }
-    const start = toDate(startStr);
-    const end = toDate(endStr);
+    const start = parseLocalDate(startStr);
+    const end = parseLocalDate(addDays(endStr, 1));
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return false;
     return blockedRanges.some((range) => start < range.end && end > range.start);
   }
 
   function rangeContainsUnavailableDate(startStr, endStr) {
-    if (!startStr || !endStr || endStr <= startStr) {
+    if (!startStr || !endStr) {
       return false;
     }
-    const cursor = toDate(startStr);
-    const end = toDate(endStr);
+    const cursor = parseLocalDate(startStr);
+    const end = parseLocalDate(endStr);
+    if (Number.isNaN(cursor.getTime()) || Number.isNaN(end.getTime())) return false;
+    if (end < cursor) return false;
 
-    while (cursor < end) {
-      const cursorIso = cursor.toISOString().slice(0, 10);
+    while (cursor <= end) {
+      const cursorIso = formatLocalDate(cursor);
       if (unavailableDates.has(cursorIso)) {
         return true;
       }
@@ -447,7 +515,7 @@ function initBookingModal() {
   }
 
   function syncCalendarCursorToSelection() {
-    const anchorDate = selectedCheckIn ? toDate(selectedCheckIn) : new Date(today);
+    const anchorDate = selectedStartDate ? parseLocalDate(selectedStartDate) : new Date(today);
     calendarMonth = anchorDate.getMonth();
     calendarYear = anchorDate.getFullYear();
   }
@@ -460,14 +528,21 @@ function initBookingModal() {
     const classes = ['booking-calendar-day'];
     const isDisabled = isPastDate(cell.dateStr);
     const isUnavailable = unavailableDates.has(cell.dateStr);
+    const isStart = selectedStartDate === cell.dateStr;
+    const isEnd = selectedEndDate === cell.dateStr;
+    const isSingle = isStart && isEnd;
+
+    let isInRange = false;
+    if (selectedStartDate && selectedEndDate && selectedStartDate < selectedEndDate) {
+      isInRange = cell.dateStr > selectedStartDate && cell.dateStr < selectedEndDate;
+    }
 
     if (isDisabled) classes.push('is-disabled');
     if (isUnavailable) classes.push('is-unavailable');
-    if (selectedCheckIn === cell.dateStr) classes.push('is-start');
-    if (selectedCheckOut === cell.dateStr) classes.push('is-end');
-    if (selectedCheckIn && selectedCheckOut && cell.dateStr > selectedCheckIn && cell.dateStr < selectedCheckOut) {
-      classes.push('is-in-range');
-    }
+    if (isSingle) classes.push('is-single');
+    if (isStart && !isSingle) classes.push('is-start');
+    if (isEnd && !isSingle) classes.push('is-end');
+    if (isInRange) classes.push('is-in-range');
 
     return `
       <button
@@ -527,6 +602,21 @@ function initBookingModal() {
       <div class="booking-calendar-grid">
         ${cells.map((cell) => renderCalendarDayCell(cell)).join('')}
       </div>
+
+      <div class="booking-calendar-legend">
+        <div class="booking-calendar-legend-item">
+          <span class="booking-calendar-legend-swatch is-start"></span>
+          <span>Start / End</span>
+        </div>
+        <div class="booking-calendar-legend-item">
+          <span class="booking-calendar-legend-swatch is-in-range"></span>
+          <span>Stay days</span>
+        </div>
+        <div class="booking-calendar-legend-item">
+          <span class="booking-calendar-legend-swatch is-unavailable"></span>
+          <span>Unavailable</span>
+        </div>
+      </div>
     `;
 
     inlineCalendar.querySelector('[data-calendar-prev]')?.addEventListener('click', () => {
@@ -557,68 +647,69 @@ function initBookingModal() {
     });
   }
 
-  function clearSelectedDates(message = getDefaultDatesHelpText()) {
-    selectedCheckIn = null;
-    selectedCheckOut = null;
+  function clearPriceState() {
+    resetPricingSummary();
+  }
+
+  function clearSelectedDates() {
+    selectedStartDate = null;
+    selectedEndDate = null;
+
+    if (checkInInput) checkInInput.value = '';
+    if (checkOutInput) checkOutInput.value = '';
+
     result.textContent = '';
     priceError.textContent = '';
-    clearDatesError();
-    resetPricingSummary();
-    updateSelectedDatesUI();
+    clearBookingDatesError();
+    clearPriceState();
+    updateSelectedStayDaysUI();
     renderInlineBookingCalendar();
     if (mobileDateSummary) {
-      mobileDateSummary.textContent = message;
+      mobileDateSummary.textContent = getDefaultDatesHelpText();
     }
   }
 
-  async function handleCalendarDateTap(dateStr) {
-    if (!dateStr || isPastDate(dateStr)) {
+  function handleCalendarDateTap(dateStr) {
+    if (!dateStr) return;
+
+    if (isPastDate(dateStr)) {
       return;
     }
 
-    if (!selectedCheckIn || selectedCheckOut) {
-      if (unavailableDates.has(dateStr)) {
-        showDatesError('This date is not available.');
-        return;
-      }
-      selectedCheckIn = dateStr;
-      selectedCheckOut = null;
-      clearDatesError();
-    } else if (dateStr === selectedCheckIn) {
-      clearSelectedDates();
+    if (unavailableDates.has(dateStr)) {
+      showBookingDatesError('This day is not available.');
       return;
-    } else if (dateStr < selectedCheckIn) {
-      if (unavailableDates.has(dateStr)) {
-        showDatesError('This date is not available.');
-        return;
-      }
-      selectedCheckIn = dateStr;
-      selectedCheckOut = null;
-      clearDatesError();
+    }
+
+    if (!selectedStartDate || selectedEndDate) {
+      selectedStartDate = dateStr;
+      selectedEndDate = dateStr;
     } else {
-      if (rangeContainsUnavailableDate(selectedCheckIn, dateStr) || selectionOverlapsBlocked(selectedCheckIn, dateStr)) {
-        showDatesError('This period includes unavailable dates.');
-        return;
+      if (dateStr < selectedStartDate) {
+        selectedStartDate = dateStr;
+        selectedEndDate = dateStr;
+      } else {
+        selectedEndDate = dateStr;
       }
-      selectedCheckOut = dateStr;
-      clearDatesError();
     }
 
-    result.textContent = '';
-    priceError.textContent = '';
-    resetPricingSummary();
-    updateSelectedDatesUI();
+    if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate)) {
+      showBookingDatesError('This selection includes unavailable days.');
+      selectedStartDate = null;
+      selectedEndDate = null;
+    }
+
+    syncStayDaysToBookingFields();
+    updateSelectedStayDaysUI();
+    clearPriceState();
+    clearBookingDatesError();
     renderInlineBookingCalendar();
-
-    if (currentStep >= 3 && selectedCheckIn && selectedCheckOut) {
-      await loadPricing(true);
-    }
   }
 
   function extractBlockedRanges(events) {
     return (events || [])
       .filter((event) => event.extendedProps && event.extendedProps.blocks)
-      .map((event) => ({ start: toDate(event.start), end: toDate(event.end) }));
+      .map((event) => ({ start: parseLocalDate(event.start), end: parseLocalDate(event.end) }));
   }
 
   function extractUnavailableDates(events) {
@@ -631,9 +722,10 @@ function initBookingModal() {
 
   async function loadPricing(force = false) {
     syncStayCounts();
+    syncStayDaysToBookingFields();
     if (!checkInInput.value || !checkOutInput.value) {
       resetPricingSummary();
-      priceError.textContent = 'Please choose your check-in and check-out dates first.';
+      priceError.textContent = 'Please choose at least one stay day first.';
       return false;
     }
 
@@ -686,25 +778,22 @@ function initBookingModal() {
       blockedRanges = extractBlockedRanges(data.events || []);
       unavailableDates = extractUnavailableDates(data.events || []);
 
-      if (selectedCheckIn && !selectedCheckOut && unavailableDates.has(selectedCheckIn)) {
+      if (selectedStartDate && selectedEndDate) {
+        if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate) || selectionOverlapsBlocked(selectedStartDate, selectedEndDate)) {
+          clearSelectedDates();
+          showBookingDatesError('This selection includes unavailable days. Please choose another period.');
+          return;
+        }
+      } else if (selectedStartDate && unavailableDates.has(selectedStartDate)) {
         clearSelectedDates();
-        showDatesError('This date is no longer available. Please choose another date.');
+        showBookingDatesError('This day is no longer available. Please choose another day.');
         return;
       }
 
-      if (
-        selectedCheckIn
-        && selectedCheckOut
-        && (rangeContainsUnavailableDate(selectedCheckIn, selectedCheckOut) || selectionOverlapsBlocked(selectedCheckIn, selectedCheckOut))
-      ) {
-        clearSelectedDates();
-        showDatesError('This period includes unavailable dates. Please choose another period.');
-      } else {
-        clearDatesError();
-        renderInlineBookingCalendar();
-      }
+      clearBookingDatesError();
+      renderInlineBookingCalendar();
     } catch (error) {
-      showDatesError('Unable to load live availability right now.');
+      showBookingDatesError('Unable to load live availability right now.');
       renderInlineBookingCalendar();
     }
 
@@ -714,22 +803,23 @@ function initBookingModal() {
   }
 
   function validateDatesStep() {
-    if (!selectedCheckIn || !selectedCheckOut) {
-      showDatesError('Please select your check-in and check-out dates.');
+    if (!selectedStartDate || !selectedEndDate) {
+      showBookingDatesError('Please choose at least one stay day.');
       return false;
     }
 
-    if (selectedCheckOut <= selectedCheckIn) {
-      showDatesError('Check-out must be after check-in.');
+    if (rangeContainsUnavailableDate(selectedStartDate, selectedEndDate)) {
+      showBookingDatesError('This selection includes unavailable days.');
       return false;
     }
 
-    if (rangeContainsUnavailableDate(selectedCheckIn, selectedCheckOut) || selectionOverlapsBlocked(selectedCheckIn, selectedCheckOut)) {
-      showDatesError('This period includes unavailable dates.');
+    if (selectionOverlapsBlocked(selectedStartDate, selectedEndDate)) {
+      showBookingDatesError('This selection includes unavailable days.');
       return false;
     }
 
-    clearDatesError();
+    syncStayDaysToBookingFields();
+    clearBookingDatesError();
     return true;
   }
 
@@ -847,11 +937,13 @@ function initBookingModal() {
     roomsInput.value = '1';
     guestsInput.value = '1';
     result.textContent = '';
-    selectedCheckIn = null;
-    selectedCheckOut = null;
-    clearDatesError();
+    selectedStartDate = null;
+    selectedEndDate = null;
+    if (checkInInput) checkInInput.value = '';
+    if (checkOutInput) checkOutInput.value = '';
+    clearBookingDatesError();
     resetPricingSummary();
-    updateSelectedDatesUI();
+    updateSelectedStayDaysUI();
     paymentMethodInputs.forEach((input) => {
       input.checked = input.value === 'cash';
     });
@@ -939,6 +1031,7 @@ function initBookingModal() {
       return;
     }
 
+    syncStayDaysToBookingFields();
     const priceLoaded = await loadPricing(true);
     if (!priceLoaded) {
       await goToStep(2);
@@ -989,9 +1082,9 @@ function initBookingModal() {
   syncCalendarCursorToSelection();
   initializePhoneField();
   syncPhoneField();
-  updateSelectedDatesUI();
+  updateSelectedStayDaysUI();
   resetPricingSummary();
-  clearDatesError();
+  clearBookingDatesError();
   updatePaymentCards();
   renderInlineBookingCalendar();
   updateProgress();

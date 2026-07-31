@@ -63,18 +63,22 @@
           <div class="mx-auto w-full max-w-xl">
             <div class="booking-dates-panel">
               <p id="bookingMobileDateSummary" class="booking-date-summary-text">
-                Select your check-in and check-out dates.
+                Choose the day or days you want to stay.
               </p>
 
               <div id="bookingInlineCalendar" class="booking-inline-calendar" aria-live="polite"></div>
 
               <div class="booking-date-actions">
                 <button type="button" id="clearBookingDatesBtn" class="booking-secondary-btn inline-flex items-center justify-center rounded-full border border-[var(--booking-border)] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/20 hover:text-white">
-                  Clear dates
+                  Clear selection
                 </button>
               </div>
 
               <p id="bookingDatesError" class="booking-error hidden"></p>
+
+              <p class="mt-4 text-center text-xs text-white/40">
+                Arrival and departure will be calculated automatically.
+              </p>
             </div>
           </div>
         </section>
@@ -83,11 +87,11 @@
           <div class="mx-auto w-full max-w-2xl space-y-5">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div class="booking-price-summary-card rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
-                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-in</p>
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Arrival</p>
                 <p id="booking-price-check-in" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
               </div>
               <div class="booking-price-summary-card rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
-                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Check-out</p>
+                <p class="text-xs uppercase tracking-[0.22em] text-[var(--booking-muted)]">Departure</p>
                 <p id="booking-price-check-out" class="mt-2 text-lg font-semibold text-[var(--booking-text)]">-</p>
               </div>
               <div class="booking-price-summary-card rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-surface)] p-4">
