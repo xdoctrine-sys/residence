@@ -334,13 +334,36 @@ def booking_detail(request, pk):
 def booking_manual_create(request):
     if request.method == 'POST':
         post_data = request.POST.copy()
-        raw = post_data.get('guests_count')
+        # Silent defaults for admin manual booking (fields not shown in dashboard UI).
+        raw_guests = post_data.get('guests_count')
         try:
-            guests_value = int(raw or 0)
+            guests_value = int(raw_guests or 0)
         except (TypeError, ValueError):
             guests_value = 0
         if guests_value < 1:
             post_data['guests_count'] = '1'
+
+        raw_rooms = post_data.get('rooms_count')
+        try:
+            rooms_value = int(raw_rooms or 0)
+        except (TypeError, ValueError):
+            rooms_value = 0
+        if rooms_value < 1:
+            post_data['rooms_count'] = '1'
+
+        if not (post_data.get('full_name') or '').strip():
+            post_data['full_name'] = 'Dashboard booking'
+        if post_data.get('email') is None:
+            post_data['email'] = ''
+        if post_data.get('customer_message') is None:
+            post_data['customer_message'] = ''
+        if not (post_data.get('payment_method') or '').strip():
+            post_data['payment_method'] = Booking.PaymentMethod.CASH
+        if not (post_data.get('payment_status') or '').strip():
+            post_data['payment_status'] = Booking.PaymentStatus.UNPAID
+        if not (post_data.get('status') or '').strip():
+            post_data['status'] = Booking.Status.CONFIRMED
+
         form = AdminBookingForm(post_data)
         if form.is_valid():
             booking = form.save()
@@ -352,6 +375,10 @@ def booking_manual_create(request):
             'payment_method': Booking.PaymentMethod.CASH,
             'payment_status': Booking.PaymentStatus.UNPAID,
             'guests_count': 1,
+            'rooms_count': 1,
+            'full_name': 'Dashboard booking',
+            'email': '',
+            'customer_message': '',
         }
         form = AdminBookingForm(initial=initial)
     return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي', 'is_admin_form': True})

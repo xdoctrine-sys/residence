@@ -11,7 +11,7 @@ class DateInput(forms.DateInput):
 
 
 class AdminBookingForm(forms.ModelForm):
-    rooms_count = forms.IntegerField(min_value=1, required=True, initial=1)
+    rooms_count = forms.IntegerField(min_value=1, required=False, initial=1)
 
     class Meta:
         model = Booking
@@ -32,17 +32,38 @@ class AdminBookingForm(forms.ModelForm):
         widgets = {
             'check_in': forms.HiddenInput(),
             'check_out': forms.HiddenInput(),
-            'customer_message': forms.Textarea(attrs={'rows': 3}),
+            'rooms_count': forms.HiddenInput(),
+            'guests_count': forms.HiddenInput(),
+            'full_name': forms.HiddenInput(),
+            'email': forms.HiddenInput(),
+            'customer_message': forms.HiddenInput(),
             'admin_note': forms.Textarea(attrs={'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['rooms_count'].initial = self.fields['rooms_count'].initial or 1
-        # Admin manual booking does not expose guests count; keep a safe default = 1.
+        # Simplified admin manual booking: only phone is mandatory and visible.
+        self.fields['rooms_count'].required = False
         self.fields['guests_count'].required = False
         self.fields['guests_count'].initial = 1
         self.fields['guests_count'].widget = forms.HiddenInput()
+        self.fields['full_name'].required = False
+        self.fields['email'].required = False
+        self.fields['customer_message'].required = False
+        # Administrative fields: the dashboard UI still exposes these selects but must not
+        # block the submit if somehow missing; fall back to safe defaults.
+        self.fields['payment_method'].required = False
+        self.fields['payment_status'].required = False
+        self.fields['status'].required = False
+        # Administrative fields: default to sensible values if not set.
+        if not self.fields['payment_method'].initial:
+            self.fields['payment_method'].initial = Booking.PaymentMethod.CASH
+        if not self.fields['payment_status'].initial:
+            self.fields['payment_status'].initial = Booking.PaymentStatus.UNPAID
+        if not self.fields['status'].initial:
+            self.fields['status'].initial = Booking.Status.CONFIRMED
+        self.fields['phone'].required = True
         labels = {
             'check_in': 'تاريخ الدخول',
             'check_out': 'تاريخ الخروج',
@@ -61,6 +82,16 @@ class AdminBookingForm(forms.ModelForm):
             self.fields[field_name].label = label
         apply_widget_classes(self)
 
+    def clean_rooms_count(self):
+        value = self.cleaned_data.get('rooms_count')
+        try:
+            value = int(value or 0)
+        except (TypeError, ValueError):
+            value = 0
+        if value < 1:
+            value = 1
+        return value
+
     def clean_guests_count(self):
         value = self.cleaned_data.get('guests_count')
         try:
@@ -71,6 +102,41 @@ class AdminBookingForm(forms.ModelForm):
             value = 1
         return value
 
+    def clean_full_name(self):
+        value = (self.cleaned_data.get('full_name') or '').strip()
+        if not value:
+            value = 'Dashboard booking'
+        return value
+
+    def clean_email(self):
+        value = (self.cleaned_data.get('email') or '').strip()
+        return value
+
+    def clean_customer_message(self):
+        value = (self.cleaned_data.get('customer_message') or '').strip()
+        return value
+
+    def clean_payment_method(self):
+        value = (self.cleaned_data.get('payment_method') or '').strip()
+        allowed = {choice[0] for choice in Booking.PaymentMethod.choices}
+        if value not in allowed:
+            value = Booking.PaymentMethod.CASH
+        return value
+
+    def clean_payment_status(self):
+        value = (self.cleaned_data.get('payment_status') or '').strip()
+        allowed = {choice[0] for choice in Booking.PaymentStatus.choices}
+        if value not in allowed:
+            value = Booking.PaymentStatus.UNPAID
+        return value
+
+    def clean_status(self):
+        value = (self.cleaned_data.get('status') or '').strip()
+        allowed = {choice[0] for choice in Booking.Status.choices}
+        if value not in allowed:
+            value = Booking.Status.CONFIRMED
+        return value
+
     def clean(self):
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
@@ -79,6 +145,18 @@ class AdminBookingForm(forms.ModelForm):
         rooms_count = int(cleaned_data.get('rooms_count') or 1)
         cleaned_data['guests_count'] = guests_count
         cleaned_data['rooms_count'] = rooms_count
+        if not cleaned_data.get('full_name'):
+            cleaned_data['full_name'] = 'Dashboard booking'
+        if cleaned_data.get('email') is None:
+            cleaned_data['email'] = ''
+        if cleaned_data.get('customer_message') is None:
+            cleaned_data['customer_message'] = ''
+        if not cleaned_data.get('payment_method'):
+            cleaned_data['payment_method'] = Booking.PaymentMethod.CASH
+        if not cleaned_data.get('payment_status'):
+            cleaned_data['payment_status'] = Booking.PaymentStatus.UNPAID
+        if not cleaned_data.get('status'):
+            cleaned_data['status'] = Booking.Status.CONFIRMED
         if check_in and check_out:
             errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
             if errors:
