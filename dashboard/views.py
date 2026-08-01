@@ -333,7 +333,15 @@ def booking_detail(request, pk):
 @dashboard_user_required
 def booking_manual_create(request):
     if request.method == 'POST':
-        form = AdminBookingForm(request.POST)
+        post_data = request.POST.copy()
+        raw = post_data.get('guests_count')
+        try:
+            guests_value = int(raw or 0)
+        except (TypeError, ValueError):
+            guests_value = 0
+        if guests_value < 1:
+            post_data['guests_count'] = '1'
+        form = AdminBookingForm(post_data)
         if form.is_valid():
             booking = form.save()
             messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
@@ -343,6 +351,7 @@ def booking_manual_create(request):
             'status': Booking.Status.CONFIRMED,
             'payment_method': Booking.PaymentMethod.CASH,
             'payment_status': Booking.PaymentStatus.UNPAID,
+            'guests_count': 1,
         }
         form = AdminBookingForm(initial=initial)
     return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي', 'is_admin_form': True})

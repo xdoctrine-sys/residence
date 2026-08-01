@@ -39,6 +39,10 @@ class AdminBookingForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['rooms_count'].initial = self.fields['rooms_count'].initial or 1
+        # Admin manual booking does not expose guests count; keep a safe default = 1.
+        self.fields['guests_count'].required = False
+        self.fields['guests_count'].initial = 1
+        self.fields['guests_count'].widget = forms.HiddenInput()
         labels = {
             'check_in': 'تاريخ الدخول',
             'check_out': 'تاريخ الخروج',
@@ -57,12 +61,23 @@ class AdminBookingForm(forms.ModelForm):
             self.fields[field_name].label = label
         apply_widget_classes(self)
 
+    def clean_guests_count(self):
+        value = self.cleaned_data.get('guests_count')
+        try:
+            value = int(value or 0)
+        except (TypeError, ValueError):
+            value = 0
+        if value < 1:
+            value = 1
+        return value
+
     def clean(self):
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
         check_out = cleaned_data.get('check_out')
-        guests_count = cleaned_data.get('guests_count') or 0
+        guests_count = int(cleaned_data.get('guests_count') or 1)
         rooms_count = int(cleaned_data.get('rooms_count') or 1)
+        cleaned_data['guests_count'] = guests_count
         cleaned_data['rooms_count'] = rooms_count
         if check_in and check_out:
             errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
