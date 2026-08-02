@@ -68,6 +68,7 @@ class AdminBookingForm(forms.ModelForm):
         if not self.fields['status'].initial:
             self.fields['status'].initial = Booking.Status.CONFIRMED
         self.fields['phone'].required = True
+        self.fields['phone'].error_messages['required'] = "رقم الهاتف مطلوب. / Phone number is required."
         labels = {
             'check_in': 'تاريخ الدخول',
             'check_out': 'تاريخ الخروج',
@@ -118,6 +119,12 @@ class AdminBookingForm(forms.ModelForm):
 
     def clean_customer_message(self):
         value = (self.cleaned_data.get('customer_message') or '').strip()
+        return value
+
+    def clean_phone(self):
+        value = (self.cleaned_data.get('phone') or '').strip()
+        if not value:
+            raise forms.ValidationError("رقم الهاتف مطلوب. / Phone number is required.")
         return value
 
     def clean_payment_method(self):

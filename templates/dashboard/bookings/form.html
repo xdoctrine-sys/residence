@@ -79,10 +79,11 @@
       <div class="space-y-6">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 class="text-lg font-semibold text-slate-900">معلومات التواصل</h2>
-          <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف فقط كمعلومة تواصل رئيسية.</p>
+          <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف فقط كمعلومة تواصل رئيسية. رقم الهاتف مطلوب لإكمال الحجز.</p>
           <div class="mt-5 grid gap-6 md:grid-cols-1">
             {% include "dashboard/includes/field.html" with field=form.phone %}
           </div>
+          <p class="mt-2 text-xs text-slate-500">أدخل رقم هاتف العميل لمتابعة الحجز. Phone number is required to continue the booking.</p>
         </section>
 
         {% if is_admin_form %}
