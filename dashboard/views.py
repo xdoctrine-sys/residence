@@ -333,7 +333,25 @@ def booking_detail(request, pk):
 @dashboard_user_required
 def booking_manual_create(request):
     if request.method == 'POST':
+        from datetime import date, timedelta
         post_data = request.POST.copy()
+
+        raw_check_in = (post_data.get('check_in') or '').strip()
+        raw_check_out = (post_data.get('check_out') or '').strip()
+        try:
+            check_in_obj = date.fromisoformat(raw_check_in) if raw_check_in else None
+        except ValueError:
+            check_in_obj = None
+        try:
+            check_out_obj = date.fromisoformat(raw_check_out) if raw_check_out else None
+        except ValueError:
+            check_out_obj = None
+        # Admin manual dashboard: single-day click should work (JS adds +1 but
+        # keep this safety net so the form never blocks for "missing out" or
+        # for check_out equal to / earlier than check_in).
+        if check_in_obj and (not check_out_obj or check_out_obj <= check_in_obj):
+            post_data['check_out'] = (check_in_obj + timedelta(days=1)).isoformat()
+
         # Silent defaults for admin manual booking (fields not shown in dashboard UI).
         raw_guests = post_data.get('guests_count')
         try:

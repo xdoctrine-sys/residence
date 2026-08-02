@@ -222,7 +222,10 @@
         ];
         pricePreviewBody.innerHTML = rows.map((r) => {
           const cls = r.cls ? `preview-row ${r.cls}` : 'preview-row';
-          return `<div class="${cls}"><span class="text-slate-400">${r.label}</span><span class="font-semibold text-white">${r.value}</span></div>`;
+          const valueCls = r.cls === 'is-total'
+            ? 'font-bold text-indigo-600 text-base'
+            : 'font-semibold text-slate-900';
+          return `<div class="${cls}"><span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span></div>`;
         }).join('');
         pricePreview.classList.remove('hidden');
       } catch (err) {

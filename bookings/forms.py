@@ -1,5 +1,5 @@
-
 from django import forms
+from datetime import timedelta
 
 from dashboard.form_styles import apply_widget_classes
 from bookings.models import BlockedDate, Booking, SpecialPrice
@@ -44,6 +44,10 @@ class AdminBookingForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['rooms_count'].initial = self.fields['rooms_count'].initial or 1
         # Simplified admin manual booking: only phone is mandatory and visible.
+        # check_in/check_out are populated via the calendar (hidden) — form-level clean()
+        # will enforce at least check_in presence and coerce single-day to check_in+1.
+        self.fields['check_in'].required = False
+        self.fields['check_out'].required = False
         self.fields['rooms_count'].required = False
         self.fields['guests_count'].required = False
         self.fields['guests_count'].initial = 1
@@ -141,10 +145,16 @@ class AdminBookingForm(forms.ModelForm):
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
         check_out = cleaned_data.get('check_out')
-        if not check_in or not check_out:
+        if not check_in:
             raise forms.ValidationError(
-                "يرجى تحديد أيام الإقامة أولاً: تاريخ الوصول وتاريخ المغادرة مطلوبان."
+                "Veuillez choisir au moins un jour de séjour."
             )
+        # Dashboard manual booking: single-day selection is valid. If check_out
+        # is missing, same as check_in, or earlier, treat as a one-night stay
+        # and set check_out = check_in + 1 day.
+        if not check_out or check_out <= check_in:
+            check_out = check_in + timedelta(days=1)
+            cleaned_data['check_out'] = check_out
         guests_count = int(cleaned_data.get('guests_count') or 1)
         rooms_count = int(cleaned_data.get('rooms_count') or 1)
         cleaned_data['guests_count'] = guests_count
