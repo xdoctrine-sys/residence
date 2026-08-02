@@ -8,10 +8,14 @@
   max-width: 540px;
   border-radius: 18px;
   padding: 18px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  box-shadow: 0 18px 45px -30px rgba(0, 0, 0, 0.65);
-  color: #e2e8f0;
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
+.dashboard-short-calendar-card * {
+  color: inherit;
 }
 
 .dashboard-short-calendar-header {
@@ -20,33 +24,42 @@
   justify-content: space-between;
   margin-bottom: 14px;
   gap: 8px;
+  background: transparent !important;
+  color: #0f172a !important;
 }
 
-.dashboard-short-calendar-month {
+.dashboard-short-calendar-month,
+.dashboard-short-calendar-title,
+#shortCalendarMonthLabel {
   margin: 0;
   font-size: 1.05rem;
-  font-weight: 600;
-  color: #f8fafc;
+  font-weight: 700;
+  color: #0f172a !important;
 }
 
-.dashboard-short-calendar-nav {
+.dashboard-short-calendar-nav,
+[data-short-calendar-prev],
+[data-short-calendar-next] {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.6);
-  color: #cbd5e1;
+  border: 1px solid #e5e7eb !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.dashboard-short-calendar-nav:hover {
-  background: rgba(148, 163, 184, 0.1);
-  border-color: rgba(163, 230, 53, 0.5);
-  color: #f1f5f9;
+.dashboard-short-calendar-nav:hover,
+[data-short-calendar-prev]:hover,
+[data-short-calendar-next]:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
 }
 
 .dashboard-short-calendar-weekdays,
@@ -54,17 +67,19 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  background: transparent !important;
 }
 
 .dashboard-short-calendar-weekdays {
   margin-bottom: 6px;
 }
 
-.dashboard-short-calendar-weekdays > span {
+.dashboard-short-calendar-weekdays > span,
+.dashboard-short-calendar-weekday {
   text-align: center;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b !important;
   padding: 4px 0;
 }
 
@@ -72,51 +87,57 @@
   position: relative;
   min-height: 52px;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.55);
-  color: #e2e8f0;
+  border: 1px solid #e5e7eb !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
   cursor: pointer;
   padding: 4px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   flex-direction: column;
+  box-shadow: none !important;
   transition: transform 110ms ease, background 120ms ease, border-color 120ms ease;
 }
 
 .dashboard-short-day:hover {
-  transform: translateY(-1px);
-  border-color: rgba(163, 230, 53, 0.45);
-  background: rgba(30, 41, 59, 0.8);
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
 }
 
 .dashboard-short-day.is-muted {
-  color: #64748b;
-  background: transparent;
-  border-color: transparent;
+  background: #f8fafc !important;
+  color: #94a3b8 !important;
+  border-color: transparent !important;
   cursor: default;
 }
 
 .dashboard-short-day.is-muted:hover {
   transform: none;
-  border-color: transparent;
-  background: transparent;
+  border-color: transparent !important;
+  background: #f8fafc !important;
 }
 
 .dashboard-short-day.is-today {
-  border-color: rgba(148, 163, 184, 0.65);
-  box-shadow: inset 0 0 0 2px rgba(226, 232, 240, 0.16);
+  border-color: #0f172a !important;
+  box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.08);
 }
 
 .dashboard-short-day.has-bookings {
-  border-color: rgba(37, 99, 235, 0.65);
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(59, 130, 246, 0.12));
+  background: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  color: #1e3a8a !important;
 }
 
 .dashboard-short-day.is-selected {
-  border-color: rgba(163, 230, 53, 0.9);
-  background: linear-gradient(135deg, rgba(163, 230, 53, 0.25), rgba(217, 249, 157, 0.12));
-  box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.25);
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.dashboard-short-day.is-selected:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
 }
 
 .dashboard-short-day .day-number {
@@ -136,8 +157,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #2563eb;
-  color: #fff;
+  background: #2563eb !important;
+  color: #ffffff !important;
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
@@ -147,8 +168,8 @@
 }
 
 .dashboard-short-day.is-selected .booking-count {
-  background: #a3e635;
-  color: #065f46;
+  background: #ffffff !important;
+  color: #1d4ed8 !important;
 }
 
 .dashboard-short-legend-swatch {
@@ -156,58 +177,145 @@
   width: 14px;
   height: 14px;
   border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
 }
 
 .dashboard-short-legend-swatch.is-today {
-  border-color: rgba(148, 163, 184, 0.75);
-  box-shadow: inset 0 0 0 2px rgba(226, 232, 240, 0.14);
+  border-color: #0f172a !important;
+  box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.08);
 }
 
 .dashboard-short-legend-swatch.is-booked {
-  border-color: rgba(37, 99, 235, 0.75);
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(59, 130, 246, 0.18));
+  border-color: #3b82f6 !important;
+  background: #eff6ff !important;
 }
 
 .dashboard-short-legend-swatch.is-selected {
-  border-color: rgba(163, 230, 53, 0.95);
-  background: linear-gradient(135deg, rgba(163, 230, 53, 0.35), rgba(217, 249, 157, 0.16));
+  border-color: #2563eb !important;
+  background: #2563eb !important;
 }
 
-.dashboard-day-bookings-drawer {
+/* =========================================================
+   DAY BOOKINGS DRAWER / PANEL (details side)
+   ========================================================= */
+
+.dashboard-day-bookings-drawer,
+.dashboard-day-bookings-panel,
+.dashboard-day-bookings-modal {
   position: sticky;
   top: 16px;
   max-height: calc(100vh - 80px);
   overflow: auto;
   scrollbar-width: thin;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.16) !important;
+  padding: 18px;
+}
+
+.dashboard-day-bookings-drawer h2,
+.dashboard-day-bookings-drawer h3,
+.dashboard-day-bookings-title {
+  color: #0f172a !important;
+}
+
+.dashboard-day-bookings-drawer p,
+.dashboard-day-bookings-subtitle,
+.dashboard-day-bookings-meta {
+  color: #64748b !important;
 }
 
 .dashboard-day-bookings-close {
   flex-shrink: 0;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 12px;
+  padding: 8px 10px;
 }
 
-.dashboard-day-bookings-list .booking-day-card {
-  border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(15, 23, 42, 0.55);
+.dashboard-day-bookings-close:hover {
+  background: #f8fafc !important;
+}
+
+.dashboard-day-bookings-list .booking-day-card,
+.dashboard-day-booking-card {
+  border-radius: 18px !important;
+  border: 1px solid #e5e7eb !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
   padding: 14px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.dashboard-day-bookings-list .booking-day-card:hover,
+.dashboard-day-booking-card:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
 }
 
 .dashboard-day-bookings-list .booking-day-card + .booking-day-card {
   margin-top: 10px;
 }
 
+.dashboard-day-bookings-list .booking-day-card .booking-title,
+.dashboard-day-booking-card .booking-title,
+.dashboard-day-booking-card .guest-name,
+.dashboard-day-bookings-list .booking-day-card .font-semibold.text-white,
+.dashboard-day-booking-card .font-semibold.text-white {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+.dashboard-day-bookings-list .booking-day-card .booking-phone,
+.dashboard-day-booking-card .booking-phone,
+.dashboard-day-booking-card .booking-meta,
+.dashboard-day-booking-card .booking-period,
+.dashboard-day-bookings-list .booking-day-card .text-sm.text-slate-400,
+.dashboard-day-bookings-list .booking-day-card .text-xs.text-slate-400,
+.dashboard-day-bookings-list .booking-day-card .text-sm.text-slate-300 {
+  color: #475569 !important;
+}
+
+.dashboard-day-bookings-list .booking-day-card .booking-total,
+.dashboard-day-booking-card .booking-total {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+.dashboard-day-bookings-list .booking-day-card .border-t.border-slate-800\/80,
+.dashboard-day-booking-card .border-t.border-slate-800\/80,
+.dashboard-day-booking-card .border-t {
+  border-top-color: #e2e8f0 !important;
+}
+
 .dashboard-day-bookings-list .empty-state {
   padding: 28px 16px;
   border-radius: 16px;
-  border: 1px dashed rgba(148, 163, 184, 0.22);
+  border: 1px dashed #cbd5e1 !important;
+  background: #ffffff !important;
   text-align: center;
-  color: #94a3b8;
+  color: #64748b !important;
 }
 
+/* =========================================================
+   BOOKING STATUS / PAYMENT BADGES — LIGHT
+   ========================================================= */
+
 .booking-day-status,
-.booking-day-payment {
+.booking-day-payment,
+.dashboard-day-booking-card .badge-confirmed,
+.dashboard-badge-confirmed,
+.dashboard-day-booking-card .badge-pending,
+.dashboard-badge-pending,
+.dashboard-day-booking-card .badge-unpaid,
+.dashboard-badge-unpaid,
+.dashboard-day-booking-card .badge-paid,
+.dashboard-badge-paid {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -219,16 +327,165 @@
   letter-spacing: 0.01em;
 }
 
-.booking-day-status.is-pending { background: rgba(251, 146, 60, 0.18); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.35); }
-.booking-day-status.is-confirmed { background: rgba(163, 230, 53, 0.16); color: #bef264; border: 1px solid rgba(163, 230, 53, 0.38); }
-.booking-day-status.is-completed { background: rgba(34, 211, 238, 0.15); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.36); }
-.booking-day-status.is-cancelled { background: rgba(248, 113, 113, 0.16); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.34); }
-.booking-day-status.is-default { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+/* Confirmed / Paid = green shades */
+.booking-day-status.is-confirmed,
+.dashboard-day-booking-card .badge-confirmed,
+.dashboard-badge-confirmed {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 1px solid #bbf7d0 !important;
+}
 
-.booking-day-payment.is-unpaid { background: rgba(248, 113, 113, 0.16); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.34); }
-.booking-day-payment.is-paid { background: rgba(163, 230, 53, 0.16); color: #bef264; border: 1px solid rgba(163, 230, 53, 0.38); }
-.booking-day-payment.is-failed { background: rgba(244, 114, 182, 0.15); color: #f9a8d4; border: 1px solid rgba(244, 114, 182, 0.34); }
-.booking-day-payment.is-default { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+.booking-day-payment.is-paid,
+.dashboard-day-booking-card .badge-paid,
+.dashboard-badge-paid {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+/* Pending = amber */
+.booking-day-status.is-pending,
+.dashboard-day-booking-card .badge-pending,
+.dashboard-badge-pending {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a !important;
+}
+
+/* Completed = cyan */
+.booking-day-status.is-completed {
+  background: #cffafe !important;
+  color: #155e75 !important;
+  border: 1px solid #a5f3fc !important;
+}
+
+/* Cancelled = light gray */
+.booking-day-status.is-cancelled {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.booking-day-status.is-default {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Unpaid / Failed = red shades */
+.booking-day-payment.is-unpaid,
+.dashboard-day-booking-card .badge-unpaid,
+.dashboard-badge-unpaid {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fecaca !important;
+}
+
+.booking-day-payment.is-failed {
+  background: #fce7f3 !important;
+  color: #9d174d !important;
+  border: 1px solid #fbcfe8 !important;
+}
+
+.booking-day-payment.is-default {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* =========================================================
+   VIEW BOOKING BUTTON — LIGHT
+   ========================================================= */
+
+.dashboard-day-bookings-list .booking-day-card a[href*="/dashboard/bookings/"],
+.dashboard-day-booking-card .view-booking-btn,
+.dashboard-day-booking-card a[href*="/dashboard/bookings/"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 8px 12px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.dashboard-day-bookings-list .booking-day-card a[href*="/dashboard/bookings/"]:hover,
+.dashboard-day-booking-card .view-booking-btn:hover,
+.dashboard-day-booking-card a[href*="/dashboard/bookings/"]:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #1d4ed8 !important;
+}
+
+/* =========================================================
+   FULL CALENDAR PAGE — right panel cards light fallback
+   (namespaced only inside dashboard-calendar-page)
+   ========================================================= */
+
+.dashboard-calendar-page .glass-card a[href*="/dashboard/prices/"],
+.dashboard-calendar-page .glass-card a[href*="/settings/"],
+.dashboard-calendar-page .glass-card form[action*="/blocked-dates/"],
+.dashboard-calendar-page #calendar-selection-panel,
+.dashboard-calendar-page #blocked-period-form,
+.dashboard-calendar-page #calendar-special-price-form,
+.dashboard-calendar-page .glass-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06);
+}
+
+.dashboard-calendar-page .glass-card h2,
+.dashboard-calendar-page .glass-card h3 {
+  color: #0f172a !important;
+}
+
+.dashboard-calendar-page .glass-card p,
+.dashboard-calendar-page .glass-card span,
+.dashboard-calendar-page .glass-card label,
+.dashboard-calendar-page .glass-card input,
+.dashboard-calendar-page .glass-card textarea {
+  color: #334155 !important;
+}
+
+.dashboard-calendar-page .glass-card .text-white,
+.dashboard-calendar-page .glass-card .font-medium.text-white,
+.dashboard-calendar-page .glass-card .font-semibold.text-white {
+  color: #0f172a !important;
+}
+
+.dashboard-calendar-page .glass-card .text-slate-400,
+.dashboard-calendar-page .glass-card .text-slate-500 {
+  color: #64748b !important;
+}
+
+.dashboard-calendar-page .glass-card .border-slate-800,
+.dashboard-calendar-page .glass-card .border-slate-700 {
+  border-color: #e5e7eb !important;
+}
+
+.dashboard-calendar-page .glass-card .bg-slate-950\/50,
+.dashboard-calendar-page .glass-card .bg-slate-800,
+.dashboard-calendar-page .glass-card .bg-slate-900\/70,
+.dashboard-calendar-page .glass-card .bg-slate-900 {
+  background: #ffffff !important;
+}
+
+.dashboard-calendar-page .glass-card span.rounded-full.bg-slate-800 {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 
 @media (max-width: 1023px) {
   .dashboard-day-bookings-drawer {
@@ -259,5 +516,9 @@
     min-width: 16px;
     height: 16px;
     font-size: 10px;
+  }
+  .dashboard-day-bookings-drawer {
+    padding: 14px;
+    border-radius: 16px;
   }
 }

@@ -228,20 +228,20 @@
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <p class="font-semibold text-white truncate">${safeName}</p>
+                  <p class="font-semibold text-slate-900 truncate">${safeName}</p>
                   <span class="${statusClasses}">${statusLabel(b.status)}</span>
                   <span class="${paymentClasses}">${paymentLabel(b.payment_status)}</span>
                 </div>
-                <p class="mt-1 text-sm text-slate-400 truncate">${safePhone}</p>
+                <p class="mt-1 text-sm text-slate-500 truncate">${safePhone}</p>
               </div>
               <div class="text-right">
-                <p class="font-semibold text-white">${String(b.total_price || '0')}</p>
-                <p class="mt-1 text-xs text-slate-400">${nightsLabel} · ${Number(b.rooms_count || 1)} غرف · ${Number(b.guests_count || 1)} نزلاء</p>
+                <p class="font-semibold text-slate-900">${String(b.total_price || '0')}</p>
+                <p class="mt-1 text-xs text-slate-500">${nightsLabel} · ${Number(b.rooms_count || 1)} غرف · ${Number(b.guests_count || 1)} نزلاء</p>
               </div>
             </div>
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3">
-              <p class="text-sm text-slate-300">الإقامة: <span class="text-white">${b.check_in}</span> → <span class="text-white">${stayEndLabel}</span> <span class="text-slate-500">(المغادرة ${b.check_out})</span></p>
-              <a href="${String(b.detail_url || '#')}" class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 text-xs text-white hover:border-limeglow/60 hover:text-limeglow">
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <p class="text-sm text-slate-600">الإقامة: <span class="text-slate-900 font-medium">${b.check_in}</span> → <span class="text-slate-900 font-medium">${stayEndLabel}</span> <span class="text-slate-400">(المغادرة ${b.check_out})</span></p>
+              <a href="${String(b.detail_url || '#')}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50">
                 عرض الحجز
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </a>

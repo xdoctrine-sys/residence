@@ -21,6 +21,7 @@
 {% endblock %}
 
 {% block dashboard_content %}
+<div class="dashboard-calendar-page">
 {% if calendar_mode == "short" %}
   {% include "dashboard/calendar/_short_calendar.html" %}
 {% else %}
@@ -108,12 +109,13 @@
     </div>
   </div>
 {% endif %}
+</div>
 {% endblock %}
 
 {% block dashboard_js %}
 {% if calendar_mode == "short" %}
-  <link rel="stylesheet" href="{% static 'dashboard/css/short-calendar.css' %}?v=short-calendar-1">
-  <script src="{% static 'dashboard/js/short-calendar.js' %}?v=short-calendar-1" defer></script>
+  <link rel="stylesheet" href="{% static 'dashboard/css/short-calendar.css' %}?v=light-calendar-2">
+  <script src="{% static 'dashboard/js/short-calendar.js' %}?v=light-calendar-2" defer></script>
 {% else %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
