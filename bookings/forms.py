@@ -141,6 +141,10 @@ class AdminBookingForm(forms.ModelForm):
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
         check_out = cleaned_data.get('check_out')
+        if not check_in or not check_out:
+            raise forms.ValidationError(
+                "يرجى تحديد أيام الإقامة أولاً: تاريخ الوصول وتاريخ المغادرة مطلوبان."
+            )
         guests_count = int(cleaned_data.get('guests_count') or 1)
         rooms_count = int(cleaned_data.get('rooms_count') or 1)
         cleaned_data['guests_count'] = guests_count
@@ -157,24 +161,26 @@ class AdminBookingForm(forms.ModelForm):
             cleaned_data['payment_status'] = Booking.PaymentStatus.UNPAID
         if not cleaned_data.get('status'):
             cleaned_data['status'] = Booking.Status.CONFIRMED
-        if check_in and check_out:
-            errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
-            if errors:
-                raise forms.ValidationError(errors)
+        errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
+        if errors:
+            raise forms.ValidationError(errors)
         return cleaned_data
 
     def save(self, commit=True):
         booking = super().save(commit=False)
-        if self.cleaned_data.get('check_in') and self.cleaned_data.get('check_out'):
-            pricing = calculate_booking_price(
-                self.cleaned_data['check_in'],
-                self.cleaned_data['check_out'],
-                self.cleaned_data['rooms_count'],
+        if not self.cleaned_data.get('check_in') or not self.cleaned_data.get('check_out'):
+            raise ValueError(
+                "Booking save aborted: check_in/check_out must be provided by the caller."
             )
-            booking.nights_count = pricing['nights_count']
-            booking.price_per_night_snapshot = pricing['default_price_per_night']
-            booking.price_breakdown_snapshot = pricing['breakdown']
-            booking.total_price = pricing['total']
+        pricing = calculate_booking_price(
+            self.cleaned_data['check_in'],
+            self.cleaned_data['check_out'],
+            self.cleaned_data['rooms_count'],
+        )
+        booking.nights_count = pricing['nights_count']
+        booking.price_per_night_snapshot = pricing['default_price_per_night']
+        booking.price_breakdown_snapshot = pricing['breakdown']
+        booking.total_price = pricing['total']
         if commit:
             booking.save()
         return booking

@@ -13,6 +13,8 @@
 {% endblock %}
 
 {% block dashboard_content %}
+<form id="booking-form" method="post" class="dashboard-form" novalidate>
+{% csrf_token %}
 <div class="grid gap-6 xl:grid-cols-3">
   <div class="xl:col-span-2 space-y-6">
     <section class="dashboard-manual-stay-card">
@@ -69,43 +71,40 @@
       </div>
     </section>
 
-    <div class="glass-card rounded-2xl p-6">
-      <form id="booking-form" method="post" class="dashboard-form space-y-6" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-          <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ form.non_field_errors.0 }}</div>
+    <div class="glass-card rounded-2xl p-6 space-y-6">
+      {% if form.non_field_errors %}
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">معلومات التواصل</h2>
+          <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف فقط كمعلومة تواصل رئيسية.</p>
+          <div class="mt-5 grid gap-6 md:grid-cols-1">
+            {% include "dashboard/includes/field.html" with field=form.phone %}
+          </div>
+        </section>
+
+        {% if is_admin_form %}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">إدارة الحجز</h2>
+          <p class="mt-1 text-sm text-slate-500">حدّد طريقة الدفع والحالة ودفعه، واختياريًا أضف ملاحظة داخلية.</p>
+          <div class="mt-5 grid gap-6 md:grid-cols-2">
+            {% include "dashboard/includes/field.html" with field=form.payment_method %}
+            {% include "dashboard/includes/field.html" with field=form.payment_status %}
+            {% include "dashboard/includes/field.html" with field=form.status %}
+            <div class="md:col-span-2">
+              {% include "dashboard/includes/field.html" with field=form.admin_note %}
+            </div>
+          </div>
+        </section>
         {% endif %}
+      </div>
 
-        <div class="space-y-6">
-          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">معلومات التواصل</h2>
-            <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف فقط كمعلومة تواصل رئيسية.</p>
-            <div class="mt-5 grid gap-6 md:grid-cols-1">
-              {% include "dashboard/includes/field.html" with field=form.phone %}
-            </div>
-          </section>
-
-          {% if is_admin_form %}
-          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">إدارة الحجز</h2>
-            <p class="mt-1 text-sm text-slate-500">حدّد طريقة الدفع والحالة ودفعه، واختياريًا أضف ملاحظة داخلية.</p>
-            <div class="mt-5 grid gap-6 md:grid-cols-2">
-              {% include "dashboard/includes/field.html" with field=form.payment_method %}
-              {% include "dashboard/includes/field.html" with field=form.payment_status %}
-              {% include "dashboard/includes/field.html" with field=form.status %}
-              <div class="md:col-span-2">
-                {% include "dashboard/includes/field.html" with field=form.admin_note %}
-              </div>
-            </div>
-          </section>
-          {% endif %}
-        </div>
-
-        <div class="flex justify-end gap-3">
-          <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">إلغاء</a>
-          <button type="submit" class="btn-primary">حفظ الحجز</button>
-        </div>
-      </form>
+      <div class="flex justify-end gap-3">
+        <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">إلغاء</a>
+        <button type="submit" class="btn-primary">حفظ الحجز</button>
+      </div>
     </div>
   </div>
 
@@ -131,11 +130,12 @@
   </aside>
   {% endif %}
 </div>
+</form>
 {% endblock %}
 
 {% block dashboard_js %}
 {% if is_admin_form %}
-<link rel="stylesheet" href="{% static 'dashboard/css/manual-booking-calendar.css' %}?v=manual-stay-days-light-1">
+<link rel="stylesheet" href="{% static 'dashboard/css/manual-booking-calendar.css' %}?v=manual-stay-days-light-2">
 <script src="{% static 'dashboard/js/manual-booking-calendar.js' %}?v=manual-stay-days-1" defer></script>
 {% endif %}
 {% endblock %}
