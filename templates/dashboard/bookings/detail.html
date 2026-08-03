@@ -5,6 +5,10 @@
 {% block page_title %}{{ booking.full_name }}{% endblock %}
 {% block page_description %}راجع معلومات الحجز وأكّد أو ألغِ الطلب وأضف ملاحظة داخلية للفريق.{% endblock %}
 {% block page_action %}
+  <a href="{% url 'dashboard:booking_invoice_pdf' booking.id %}" class="btn-secondary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+    تحميل الفاتورة PDF
+  </a>
   <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6"/></svg>
     العودة إلى الحجوزات
@@ -67,6 +71,10 @@
     <div class="glass-card rounded-2xl p-6">
       <h2 class="text-xl font-semibold">الإجراءات</h2>
       <div class="mt-4 flex flex-wrap gap-3">
+        <a href="{% url 'dashboard:booking_invoice_pdf' booking.id %}" class="btn-secondary">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تحميل الفاتورة PDF
+        </a>
         <button type="button" class="js-booking-status btn-primary" data-url="{% url 'dashboard:api_booking_confirm' booking.pk %}">تأكيد</button>
         <button type="button" class="js-booking-status btn-danger" data-url="{% url 'dashboard:api_booking_cancel' booking.pk %}">إلغاء</button>
       </div>

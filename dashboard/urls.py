@@ -18,6 +18,7 @@ urlpatterns = [
     path('bookings/add/', views.booking_manual_create, name='booking_add'),
     path('bookings/<int:pk>/', views.booking_detail, name='booking_detail'),
     path('bookings/<int:pk>/complete/', views.booking_complete, name='booking_complete'),
+    path('bookings/<int:booking_id>/invoice.pdf', views.booking_invoice_pdf, name='booking_invoice_pdf'),
     path('calendar/', views.calendar_view, name='calendar'),
     path('prices/', views.prices_list, name='prices'),
     path('prices/<int:pk>/edit/', views.price_edit, name='price_edit'),

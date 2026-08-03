@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 from bookings.forms import AdminBookingForm, BlockedDateForm, BookingRequestForm, SpecialPriceForm
 from bookings.models import BlockedDate, Booking, SpecialPrice
 from bookings.services import get_dashboard_calendar_events, get_day_availability
+from bookings.services.invoice_pdf import build_booking_invoice_pdf, get_invoice_number
 from core.forms import SiteSettingsForm
 from core.models import SiteSettings
 from dashboard.access import dashboard_user_required
@@ -327,7 +328,21 @@ def bookings_list(request):
 @dashboard_user_required
 def booking_detail(request, pk):
     booking = get_object_or_404(Booking, pk=pk)
-    return render(request, 'dashboard/bookings/detail.html', {'booking': booking})
+    site_settings = SiteSettings.load()
+    return render(request, 'dashboard/bookings/detail.html', {'booking': booking, 'site_settings': site_settings})
+
+
+@dashboard_user_required
+def booking_invoice_pdf(request, booking_id):
+    booking = get_object_or_404(Booking, id=booking_id)
+    settings = SiteSettings.load()
+    pdf_buffer = build_booking_invoice_pdf(booking, settings)
+    invoice_number = get_invoice_number(booking, settings)
+    response = HttpResponse(pdf_buffer.getvalue(), content_type="application/pdf")
+    safe_filename = f"invoice-{invoice_number}-{booking.id}.pdf"
+    from urllib.parse import quote
+    response["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(safe_filename)}; filename=\"{safe_filename}\""
+    return response
 
 
 @dashboard_user_required

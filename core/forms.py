@@ -31,6 +31,14 @@ class SiteSettingsForm(forms.ModelForm):
             'seo_meta_title': 'عنوان SEO',
             'seo_meta_description': 'وصف SEO',
             'og_image': 'صورة Open Graph',
+            'invoice_company_name': 'اسم الشركة في الفاتورة',
+            'invoice_company_address': 'عنوان الشركة في الفاتورة',
+            'invoice_company_phone': 'رقم هاتف الشركة في الفاتورة',
+            'invoice_company_email': 'بريد الشركة في الفاتورة',
+            'invoice_tax_number': 'الرقم الضريبي / السجل التجاري',
+            'invoice_footer_note': 'ملاحظة أسفل الفاتورة',
+            'invoice_prefix': 'بادئة رقم الفاتورة',
+            'invoice_currency': 'عملة الفاتورة',
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label
@@ -80,8 +88,18 @@ class SiteSettingsForm(forms.ModelForm):
             'seo_meta_title',
             'seo_meta_description',
             'og_image',
+            'invoice_company_name',
+            'invoice_company_address',
+            'invoice_company_phone',
+            'invoice_company_email',
+            'invoice_tax_number',
+            'invoice_footer_note',
+            'invoice_prefix',
+            'invoice_currency',
         ]
         widgets = {
             'logo': forms.FileInput(),
             'og_image': forms.FileInput(),
+            'invoice_company_address': forms.Textarea(attrs={'rows': 3}),
+            'invoice_footer_note': forms.Textarea(attrs={'rows': 3}),
         }

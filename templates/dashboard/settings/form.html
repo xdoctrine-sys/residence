@@ -109,6 +109,25 @@
     </section>
 
     <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <h2 class="text-lg font-semibold text-white">إعدادات الفاتورة</h2>
+      <p class="mt-1 text-sm text-slate-400">حدّد بيانات الشركة الظاهرة في فواتير الحجوزات. يمكن ترك أي حقل فارغ وسيتم تجاهله في الفاتورة.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {% include "dashboard/includes/field.html" with field=form.invoice_company_name %}
+        {% include "dashboard/includes/field.html" with field=form.invoice_company_phone %}
+        {% include "dashboard/includes/field.html" with field=form.invoice_company_email %}
+        {% include "dashboard/includes/field.html" with field=form.invoice_tax_number %}
+        {% include "dashboard/includes/field.html" with field=form.invoice_prefix %}
+        {% include "dashboard/includes/field.html" with field=form.invoice_currency %}
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.invoice_company_address %}
+        </div>
+        <div class="md:col-span-2">
+          {% include "dashboard/includes/field.html" with field=form.invoice_footer_note %}
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
       <h2 class="text-lg font-semibold text-white">تحسين الظهور SEO</h2>
       <p class="mt-1 text-sm text-slate-400">بيانات اختيارية للمشاركة ونتائج البحث.</p>
       <div class="mt-5 grid gap-5 md:grid-cols-2">

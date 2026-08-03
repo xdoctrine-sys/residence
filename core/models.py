@@ -57,6 +57,14 @@ class SiteSettings(models.Model):
         null=True,
         validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])],
     )
+    invoice_company_name = models.CharField(max_length=255, blank=True, default="")
+    invoice_company_address = models.TextField(blank=True, default="")
+    invoice_company_phone = models.CharField(max_length=80, blank=True, default="")
+    invoice_company_email = models.EmailField(blank=True, default="")
+    invoice_tax_number = models.CharField(max_length=120, blank=True, default="")
+    invoice_footer_note = models.TextField(blank=True, default="")
+    invoice_prefix = models.CharField(max_length=20, blank=True, default="INV")
+    invoice_currency = models.CharField(max_length=10, blank=True, default="OMR")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
