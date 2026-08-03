@@ -42,8 +42,22 @@ class AdminBookingForm(forms.ModelForm):
             'email': forms.HiddenInput(),
             'customer_message': forms.HiddenInput(),
             'admin_note': forms.Textarea(attrs={'rows': 3}),
-            'manual_price_per_night': forms.NumberInput(attrs={'step': '0.001', 'min': '0'}),
-            'advance_amount': forms.NumberInput(attrs={'step': '0.001', 'min': '0'}),
+            'manual_price_per_night': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'السعر لكل ليلة (يدوي)',
+            }),
+            'advance_amount': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'المبلغ المدفوع مقدماً',
+            }),
         }
 
     def __init__(self, *args, **kwargs):

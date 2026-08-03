@@ -35,6 +35,8 @@
     let viewMonth;
     let availabilitySet = new Set();
     let unavailableSet = new Set();
+    let dashboardManualBookingSystemPricePerNight = 0;
+    let dashboardManualBookingCurrency = '';
 
     (function initViewDate() {
       const today = new Date();
@@ -42,6 +44,30 @@
       viewYear = today.getFullYear();
       viewMonth = today.getMonth();
     })();
+
+    function debounce(fn, delay) {
+      delay = typeof delay === 'number' && delay >= 0 ? delay : 700;
+      let timer = null;
+      return function (...args) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          fn.apply(this, args);
+        }, delay);
+      };
+    }
+
+    function parseDecimalInput(value) {
+      if (value === null || value === undefined) return 0;
+      let normalized = String(value)
+        .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+        .replace(/,/g, '.')
+        .trim();
+      if (!normalized) return 0;
+      const number = parseFloat(normalized);
+      return Number.isFinite(number) ? number : 0;
+    }
 
     function parseLocalDate(dateStr) {
       if (!dateStr) return new Date(NaN);
@@ -188,22 +214,14 @@
 
     function getManualPriceAsNumber() {
       if (!manualNightInput) return 0;
-      const raw = String(manualNightInput.value || '').trim();
-      if (!raw) return 0;
-      const n = Number(raw);
-      if (!Number.isFinite(n)) return 0;
-      if (n < 0) return 0;
-      return n;
+      const n = parseDecimalInput(manualNightInput.value);
+      return n < 0 ? 0 : n;
     }
 
     function getAdvanceAsNumber() {
       if (!advanceInput) return 0;
-      const raw = String(advanceInput.value || '').trim();
-      if (!raw) return 0;
-      const n = Number(raw);
-      if (!Number.isFinite(n)) return 0;
-      if (n < 0) return 0;
-      return n;
+      const n = parseDecimalInput(advanceInput.value);
+      return n < 0 ? 0 : n;
     }
 
     function getCurrentNights() {
@@ -219,27 +237,27 @@
       if (isManualOverride) {
         rows.push({
           label: 'السعر لكل ليلة (يدوي)',
-          value: `${String(Number(pricePerNightUsed).toFixed(3))} ${String(currency || '')}`,
+          value: `${String(Number(pricePerNightUsed || 0).toFixed(3))} ${String(currency || '')}`,
           cls: '',
           note: 'تجاهل السعر الافتراضي واستخدام السعر اليدوي لهذا الحجز فقط.',
         });
       } else {
         rows.push({
           label: 'السعر لكل ليلة (افتراضي)',
-          value: `${String(Number(defaultPricePerNight).toFixed(3))} ${String(currency || '')}`,
+          value: `${String(Number(defaultPricePerNight || 0).toFixed(3))} ${String(currency || '')}`,
           cls: '',
         });
       }
-      rows.push({ label: 'الإجمالي', value: `${String(Number(total).toFixed(3))} ${String(currency || '')}`, cls: 'is-total' });
+      rows.push({ label: 'الإجمالي', value: `${String(Number(total || 0).toFixed(3))} ${String(currency || '')}`, cls: 'is-total' });
       rows.push({
         label: 'المبلغ المدفوع مقدماً',
-        value: `${String(Number(advance).toFixed(3))} ${String(currency || '')}`,
+        value: `${String(Number(advance || 0).toFixed(3))} ${String(currency || '')}`,
         cls: advanceError ? 'is-error' : '',
         note: advanceError || '',
       });
       rows.push({
         label: 'المبلغ المتبقي',
-        value: `${String(Number(remaining).toFixed(3))} ${String(currency || '')}`,
+        value: `${String(Number(remaining || 0).toFixed(3))} ${String(currency || '')}`,
         cls: 'is-remaining',
       });
       pricePreviewBody.innerHTML = rows.map((r) => {
@@ -274,14 +292,52 @@
       }
     }
 
-    async function refreshPricePreview() {
+    function recalculateDashboardManualPrice() {
+      if (!pricePreview) return;
+      syncDashboardStayDaysToFields();
+      const nights = getCurrentNights() || 1;
+      const manualPrice = getManualPriceAsNumber();
+      const advance = getAdvanceAsNumber();
+      const systemPrice = Number(dashboardManualBookingSystemPricePerNight || 0);
+      const isManualOverride = manualPrice > 0;
+      const pricePerNightUsed = isManualOverride ? manualPrice : systemPrice;
+      const total = nights * pricePerNightUsed;
+      let remaining = Math.max(total - advance, 0);
+      let advanceError = '';
+      if (advance > total + 0.0005) {
+        advanceError = 'المبلغ المدفوع مقدماً لا يمكن أن يكون أكبر من الإجمالي. / Advance amount cannot exceed the total.';
+      }
+      renderPricePreviewRows({
+        nights,
+        defaultPricePerNight: systemPrice,
+        pricePerNightUsed,
+        isManualOverride,
+        total,
+        advance,
+        remaining,
+        currency: dashboardManualBookingCurrency,
+        advanceError,
+      });
+      if (advanceError) {
+        if (pricePreviewError) {
+          pricePreviewError.textContent = advanceError;
+          pricePreviewError.classList.remove('hidden');
+        }
+      } else if (pricePreviewError) {
+        pricePreviewError.classList.add('hidden');
+        pricePreviewError.textContent = '';
+      }
+      pricePreview.classList.remove('hidden');
+    }
+
+    async function ensureSystemPriceAndRefresh(forceClientRecalc) {
       if (!pricePreview) return;
       hidePricePreview();
       const validation = validateDashboardManualBookingDates();
-      const roomsCount = Number((roomsCountInput && roomsCountInput.value) || 0) || 1;
       if (!validation.ok) {
         return;
       }
+      const roomsCount = Number((roomsCountInput && roomsCountInput.value) || 0) || 1;
       try {
         const url = `${PRICE_URL}?check_in=${encodeURIComponent(checkInInput.value)}&check_out=${encodeURIComponent(checkOutInput.value)}&rooms_count=${encodeURIComponent(roomsCount)}`;
         const response = await fetch(url, { method: 'GET', credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
@@ -295,34 +351,9 @@
           pricePreview.classList.remove('hidden');
           return;
         }
-        const manualPrice = getManualPriceAsNumber();
-        const advance = getAdvanceAsNumber();
-        const nights = getCurrentNights() || Number(data.nights_count || 0) || 1;
-        const isManualOverride = manualPrice > 0;
-        const pricePerNightUsed = isManualOverride ? manualPrice : Number(data.default_price_per_night || 0);
-        const nightsVal = Number(nights || 1);
-        const total = pricePerNightUsed * nightsVal * 1;
-        const remaining = advance > total ? 0 : (total - advance);
-        let advanceError = '';
-        if (advance > total) {
-          advanceError = 'تقدم: المبلغ المدفوع مقدماً أكبر من الإجمالي، سيتم رفضه عند الحفظ.';
-        }
-        renderPricePreviewRows({
-          nights: nightsVal,
-          defaultPricePerNight: Number(data.default_price_per_night || 0),
-          pricePerNightUsed,
-          isManualOverride,
-          total,
-          advance,
-          remaining,
-          currency: String(data.currency || ''),
-          advanceError,
-        });
-        if (advanceError && pricePreviewError) {
-          pricePreviewError.textContent = advanceError;
-          pricePreviewError.classList.remove('hidden');
-        }
-        pricePreview.classList.remove('hidden');
+        dashboardManualBookingSystemPricePerNight = Number(data.default_price_per_night || 0);
+        dashboardManualBookingCurrency = String(data.currency || '');
+        recalculateDashboardManualPrice();
       } catch (err) {
         if (pricePreviewError) {
           pricePreviewError.textContent = `تعذّر الاتصال للحصول على السعر: ${String(err.message || err)}`;
@@ -349,7 +380,6 @@
           const s = parseLocalDate(startStr);
           let e = parseLocalDate(endStr);
           if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return;
-          // availability endpoints usually have end as exclusive. For UI mark each unavailable stay day in [start, end-1]
           e = new Date(e);
           e.setDate(e.getDate() - 1);
           const cursor = new Date(s);
@@ -364,7 +394,6 @@
         availabilitySet = new Set();
         unavailableSet = new Set();
       }
-      // If current selection became invalid, clear it or mark error
       if (selectedRangeContainsUnavailable()) {
         showError('الفترة المحددة أصبحت تحتوي على أيام غير متوفرة بعد تحديث التوفر.');
       } else {
@@ -384,22 +413,18 @@
       const chosen = parseLocalDate(dateIso);
 
       if (dateSelectionPhase === 'idle' || dateSelectionPhase === 'complete') {
-        // Start fresh
         selectedStartDate = dateIso;
         selectedEndDate = null;
         dateSelectionPhase = 'selecting-end';
       } else if (dateSelectionPhase === 'selecting-end') {
-        // Existing start, user picks end
         if (!selectedStartDate) {
           selectedStartDate = dateIso;
           selectedEndDate = null;
           dateSelectionPhase = 'selecting-end';
         } else if (dateIso === selectedStartDate) {
-          // Keep single
           selectedEndDate = null;
           dateSelectionPhase = 'complete';
         } else if (dateIso < selectedStartDate) {
-          // Reset to new date as single
           selectedStartDate = dateIso;
           selectedEndDate = null;
           dateSelectionPhase = 'selecting-end';
@@ -417,7 +442,6 @@
           }
           if (hitUnavailable) {
             showError('لا يمكن إنشاء فترة تحتوي على أيام غير متوفرة في الوسط.');
-            // Keep selection as is; don't break phase.
             renderDashboardManualCalendar();
             return;
           }
@@ -429,9 +453,8 @@
       syncDashboardStayDaysToFields();
       updateDashboardStayDaysUI();
       renderDashboardManualCalendar();
-      // Trigger price preview after selection settles
       if (selectedStartDate) {
-        refreshPricePreview();
+        ensureSystemPriceAndRefresh(true);
       } else {
         hidePricePreview();
       }
@@ -457,7 +480,7 @@
         const dateObj = new Date(viewYear, viewMonth, d);
         cells.push({ iso: formatLocalDate(dateObj), dateObj, muted: false });
       }
-      while (cells.length % 7 !== 0) cells.push({ iso: '', muted: true });
+      while (cells.length % 7 !== 0) cells.push({ iso: '', muted: false });
 
       const cellsHtml = cells.map((cell) => {
         if (cell.muted) return `<button type="button" class="dashboard-manual-calendar-day is-muted" disabled></button>`;
@@ -496,10 +519,11 @@
 
       const prevBtn = container.querySelector('[data-dashboard-calendar-prev]');
       const nextBtn = container.querySelector('[data-dashboard-calendar-next]');
-      if (prevBtn) prevBtn.addEventListener('click', () => shiftMonth(-1));
-      if (nextBtn) nextBtn.addEventListener('click', () => shiftMonth(1));
+      if (prevBtn) prevBtn.addEventListener('click', (e) => { e.preventDefault(); shiftMonth(-1); });
+      if (nextBtn) nextBtn.addEventListener('click', (e) => { e.preventDefault(); shiftMonth(1); });
       container.querySelectorAll('.dashboard-manual-calendar-day[data-date]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
           const iso = btn.getAttribute('data-date');
           handleDashboardCalendarDateTap(iso);
         });
@@ -518,7 +542,19 @@
       renderDashboardManualCalendar();
     }
 
-    // Wire up submit validation
+    function validateManualBookingPayment() {
+      const total = (getCurrentNights() || 1) * (getManualPriceAsNumber() || dashboardManualBookingSystemPricePerNight || 0);
+      const adv = getAdvanceAsNumber();
+      if (adv > total + 0.0005) {
+        if (pricePreviewError) {
+          pricePreviewError.textContent = 'المبلغ المدفوع مقدماً أكبر من إجمالي سعر الحجز. / Advance amount cannot exceed the booking total.';
+          pricePreviewError.classList.remove('hidden');
+        }
+        return false;
+      }
+      return true;
+    }
+
     form.addEventListener('submit', function (event) {
       syncDashboardStayDaysToFields();
       const validation = validateDashboardManualBookingDates();
@@ -529,51 +565,90 @@
         return;
       }
       showError('');
+      if (!validateManualBookingPayment()) {
+        event.preventDefault();
+        if (pricePreview) pricePreview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
     });
 
-    if (clearBtn) clearBtn.addEventListener('click', clearDashboardStayDays);
-    if (refreshPriceBtn) refreshPriceBtn.addEventListener('click', refreshPricePreview);
-
-    function hookManualPriceAndAdvanceInputs() {
-      if (!selectedStartDate) return;
-      clearTimeout(window.__dashManualPriceTimer);
-      window.__dashManualPriceTimer = setTimeout(() => refreshPricePreview(), 140);
+    if (clearBtn) clearBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      clearDashboardStayDays();
+    });
+    if (refreshPriceBtn) {
+      refreshPriceBtn.setAttribute('type', 'button');
+      refreshPriceBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!selectedStartDate) {
+          hidePricePreview();
+          return;
+        }
+        ensureSystemPriceAndRefresh(true);
+      });
     }
+
+    const debouncedManualPriceRecalculate = debounce(() => {
+      if (!selectedStartDate) return;
+      if (dashboardManualBookingSystemPricePerNight > 0) {
+        recalculateDashboardManualPrice();
+      } else {
+        ensureSystemPriceAndRefresh(true);
+      }
+    }, 700);
 
     if (manualNightInput) {
       manualNightInput.id = 'dashboardManualNightPriceInput';
+      if (!manualNightInput.getAttribute('inputmode')) manualNightInput.setAttribute('inputmode', 'decimal');
+      if (!manualNightInput.getAttribute('autocomplete')) manualNightInput.setAttribute('autocomplete', 'off');
       manualNightInput.setAttribute('placeholder', 'السعر لكل ليلة (يدوي)');
-      manualNightInput.addEventListener('input', hookManualPriceAndAdvanceInputs);
-      manualNightInput.addEventListener('change', hookManualPriceAndAdvanceInputs);
+      manualNightInput.addEventListener('input', (e) => {
+        e.stopPropagation();
+        debouncedManualPriceRecalculate();
+      });
+      manualNightInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
     }
     if (advanceInput) {
       advanceInput.id = 'dashboardAdvanceAmountInput';
+      if (!advanceInput.getAttribute('inputmode')) advanceInput.setAttribute('inputmode', 'decimal');
+      if (!advanceInput.getAttribute('autocomplete')) advanceInput.setAttribute('autocomplete', 'off');
       advanceInput.setAttribute('placeholder', 'المبلغ المدفوع مقدماً');
-      if (!advanceInput.value) advanceInput.value = '0';
-      advanceInput.addEventListener('input', hookManualPriceAndAdvanceInputs);
-      advanceInput.addEventListener('change', hookManualPriceAndAdvanceInputs);
+      const advVal = String(advanceInput.value || '').trim();
+      if (advVal === '') advanceInput.value = '0';
+      advanceInput.addEventListener('input', (e) => {
+        e.stopPropagation();
+        debouncedManualPriceRecalculate();
+      });
+      advanceInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
     }
 
-    // Re-load availability when rooms count changes (may affect availability capacity)
     if (roomsCountInput) {
       roomsCountInput.addEventListener('change', function () {
         loadAvailability().then(() => {
-          if (selectedStartDate) refreshPricePreview(); else hidePricePreview();
+          if (selectedStartDate) ensureSystemPriceAndRefresh(true); else hidePricePreview();
         });
       });
       roomsCountInput.addEventListener('input', function () {
         if (!selectedStartDate) return;
-        // Debounce-like quick refresh
         clearTimeout(window.__dashRoomAvailTimer);
         window.__dashRoomAvailTimer = setTimeout(() => {
           loadAvailability().then(() => {
-            if (selectedStartDate) refreshPricePreview(); else hidePricePreview();
+            if (selectedStartDate) ensureSystemPriceAndRefresh(true); else hidePricePreview();
           });
         }, 280);
       });
     }
 
-    // Initial renders + availability
     renderDashboardManualCalendar();
     updateDashboardStayDaysUI();
     syncDashboardStayDaysToFields();
