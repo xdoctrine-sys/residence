@@ -15,6 +15,8 @@
     const pricePreviewBody = document.getElementById('dashboardPricePreviewBody');
     const pricePreviewError = document.getElementById('dashboardPricePreviewError');
     const refreshPriceBtn = document.getElementById('dashboardRefreshPriceBtn');
+    const manualNightInput = document.querySelector('[name="manual_price_per_night"]');
+    const advanceInput = document.querySelector('[name="advance_amount"]');
 
     if (!container || !checkInInput || !checkOutInput || !form) return;
 
@@ -170,7 +172,7 @@
 
     function validateDashboardManualBookingDates() {
       if (!selectedStartDate) {
-        return { ok: false, error: 'الرجاء تحديد يوم واحد على الأقل للإقامة.' };
+        return { ok: false, error: 'يرجى اختيار يوم واحد على الأقل للحجز.' };
       }
       if (selectedRangeContainsUnavailable()) {
         return { ok: false, error: 'الفترة المحددة تحتوي على أيام غير متوفرة. الرجاء تعديل التحديد.' };
@@ -182,6 +184,85 @@
         return { ok: false, error: 'تعذّر استخراج التواريخ من التحديد.' };
       }
       return { ok: true };
+    }
+
+    function getManualPriceAsNumber() {
+      if (!manualNightInput) return 0;
+      const raw = String(manualNightInput.value || '').trim();
+      if (!raw) return 0;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return 0;
+      if (n < 0) return 0;
+      return n;
+    }
+
+    function getAdvanceAsNumber() {
+      if (!advanceInput) return 0;
+      const raw = String(advanceInput.value || '').trim();
+      if (!raw) return 0;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return 0;
+      if (n < 0) return 0;
+      return n;
+    }
+
+    function getCurrentNights() {
+      if (!selectedStartDate) return 0;
+      const effectiveEndDate = getEffectiveEndDate();
+      if (!effectiveEndDate) return 0;
+      return diffDays(selectedStartDate, effectiveEndDate);
+    }
+
+    function renderPricePreviewRows({ nights, defaultPricePerNight, pricePerNightUsed, isManualOverride, total, advance, remaining, currency, advanceError }) {
+      const rows = [];
+      rows.push({ label: 'عدد الليالي', value: `${String(nights || 0)} ليالي`, cls: '' });
+      if (isManualOverride) {
+        rows.push({
+          label: 'السعر لكل ليلة (يدوي)',
+          value: `${String(Number(pricePerNightUsed).toFixed(3))} ${String(currency || '')}`,
+          cls: '',
+          note: 'تجاهل السعر الافتراضي واستخدام السعر اليدوي لهذا الحجز فقط.',
+        });
+      } else {
+        rows.push({
+          label: 'السعر لكل ليلة (افتراضي)',
+          value: `${String(Number(defaultPricePerNight).toFixed(3))} ${String(currency || '')}`,
+          cls: '',
+        });
+      }
+      rows.push({ label: 'الإجمالي', value: `${String(Number(total).toFixed(3))} ${String(currency || '')}`, cls: 'is-total' });
+      rows.push({
+        label: 'المبلغ المدفوع مقدماً',
+        value: `${String(Number(advance).toFixed(3))} ${String(currency || '')}`,
+        cls: advanceError ? 'is-error' : '',
+        note: advanceError || '',
+      });
+      rows.push({
+        label: 'المبلغ المتبقي',
+        value: `${String(Number(remaining).toFixed(3))} ${String(currency || '')}`,
+        cls: 'is-remaining',
+      });
+      pricePreviewBody.innerHTML = rows.map((r) => {
+        const cls = r.cls ? `preview-row ${r.cls}` : 'preview-row';
+        const valueCls = r.cls === 'is-total'
+          ? 'font-bold text-indigo-600 text-base'
+          : r.cls === 'is-remaining'
+            ? 'font-semibold text-emerald-700'
+            : r.cls === 'is-error'
+              ? 'font-semibold text-red-600'
+              : 'font-semibold text-slate-900';
+        const note = r.note
+          ? `<p class="col-span-2 text-[11px] leading-5 text-slate-500">${r.note}</p>`
+          : '';
+        const labelHtml = `<span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span>`;
+        if (note) {
+          return `<div class="${cls} col-span-2 flex flex-col gap-1">
+            <div class="flex items-start justify-between gap-3">${labelHtml}</div>
+            <div>${note}</div>
+          </div>`;
+        }
+        return `<div class="${cls}"><span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span></div>`;
+      }).join('');
     }
 
     function hidePricePreview() {
@@ -214,19 +295,33 @@
           pricePreview.classList.remove('hidden');
           return;
         }
-        const rows = [
-          { label: 'عدد الليالي', value: `${String(data.nights_count || 0)} ليالي`, cls: '' },
-          { label: 'عدد الغرف', value: String(data.rooms_count || roomsCount), cls: '' },
-          { label: 'السعر لكل ليلة', value: `${String(data.default_price_per_night || '0')} ${String(data.currency || '')}`, cls: '' },
-          { label: 'الإجمالي', value: `${String(data.total || '0')} ${String(data.currency || '')}`, cls: 'is-total' },
-        ];
-        pricePreviewBody.innerHTML = rows.map((r) => {
-          const cls = r.cls ? `preview-row ${r.cls}` : 'preview-row';
-          const valueCls = r.cls === 'is-total'
-            ? 'font-bold text-indigo-600 text-base'
-            : 'font-semibold text-slate-900';
-          return `<div class="${cls}"><span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span></div>`;
-        }).join('');
+        const manualPrice = getManualPriceAsNumber();
+        const advance = getAdvanceAsNumber();
+        const nights = getCurrentNights() || Number(data.nights_count || 0) || 1;
+        const isManualOverride = manualPrice > 0;
+        const pricePerNightUsed = isManualOverride ? manualPrice : Number(data.default_price_per_night || 0);
+        const nightsVal = Number(nights || 1);
+        const total = pricePerNightUsed * nightsVal * 1;
+        const remaining = advance > total ? 0 : (total - advance);
+        let advanceError = '';
+        if (advance > total) {
+          advanceError = 'تقدم: المبلغ المدفوع مقدماً أكبر من الإجمالي، سيتم رفضه عند الحفظ.';
+        }
+        renderPricePreviewRows({
+          nights: nightsVal,
+          defaultPricePerNight: Number(data.default_price_per_night || 0),
+          pricePerNightUsed,
+          isManualOverride,
+          total,
+          advance,
+          remaining,
+          currency: String(data.currency || ''),
+          advanceError,
+        });
+        if (advanceError && pricePreviewError) {
+          pricePreviewError.textContent = advanceError;
+          pricePreviewError.classList.remove('hidden');
+        }
         pricePreview.classList.remove('hidden');
       } catch (err) {
         if (pricePreviewError) {
@@ -438,6 +533,26 @@
 
     if (clearBtn) clearBtn.addEventListener('click', clearDashboardStayDays);
     if (refreshPriceBtn) refreshPriceBtn.addEventListener('click', refreshPricePreview);
+
+    function hookManualPriceAndAdvanceInputs() {
+      if (!selectedStartDate) return;
+      clearTimeout(window.__dashManualPriceTimer);
+      window.__dashManualPriceTimer = setTimeout(() => refreshPricePreview(), 140);
+    }
+
+    if (manualNightInput) {
+      manualNightInput.id = 'dashboardManualNightPriceInput';
+      manualNightInput.setAttribute('placeholder', 'السعر لكل ليلة (يدوي)');
+      manualNightInput.addEventListener('input', hookManualPriceAndAdvanceInputs);
+      manualNightInput.addEventListener('change', hookManualPriceAndAdvanceInputs);
+    }
+    if (advanceInput) {
+      advanceInput.id = 'dashboardAdvanceAmountInput';
+      advanceInput.setAttribute('placeholder', 'المبلغ المدفوع مقدماً');
+      if (!advanceInput.value) advanceInput.value = '0';
+      advanceInput.addEventListener('input', hookManualPriceAndAdvanceInputs);
+      advanceInput.addEventListener('change', hookManualPriceAndAdvanceInputs);
+    }
 
     // Re-load availability when rooms count changes (may affect availability capacity)
     if (roomsCountInput) {

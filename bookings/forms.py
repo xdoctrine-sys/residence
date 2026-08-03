@@ -12,6 +12,8 @@ class DateInput(forms.DateInput):
 
 class AdminBookingForm(forms.ModelForm):
     rooms_count = forms.IntegerField(min_value=1, required=False, initial=1)
+    manual_price_per_night = forms.DecimalField(max_digits=12, decimal_places=3, min_value=0, required=False)
+    advance_amount = forms.DecimalField(max_digits=12, decimal_places=3, min_value=0, required=False, initial=0)
 
     class Meta:
         model = Booking
@@ -28,6 +30,8 @@ class AdminBookingForm(forms.ModelForm):
             'status',
             'customer_message',
             'admin_note',
+            'manual_price_per_night',
+            'advance_amount',
         ]
         widgets = {
             'check_in': forms.HiddenInput(),
@@ -38,6 +42,8 @@ class AdminBookingForm(forms.ModelForm):
             'email': forms.HiddenInput(),
             'customer_message': forms.HiddenInput(),
             'admin_note': forms.Textarea(attrs={'rows': 3}),
+            'manual_price_per_night': forms.NumberInput(attrs={'step': '0.001', 'min': '0'}),
+            'advance_amount': forms.NumberInput(attrs={'step': '0.001', 'min': '0'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -82,6 +88,8 @@ class AdminBookingForm(forms.ModelForm):
             'status': 'حالة الحجز',
             'customer_message': 'رسالة العميل',
             'admin_note': 'ملاحظة الإدارة',
+            'manual_price_per_night': 'السعر لكل ليلة (يدوي)',
+            'advance_amount': 'المبلغ المدفوع مقدماً',
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label
@@ -127,6 +135,32 @@ class AdminBookingForm(forms.ModelForm):
             raise forms.ValidationError("رقم الهاتف مطلوب. / Phone number is required.")
         return value
 
+    def clean_manual_price_per_night(self):
+        from decimal import Decimal
+        value = self.cleaned_data.get('manual_price_per_night')
+        if value is None:
+            return None
+        try:
+            v = Decimal(str(value))
+        except Exception:
+            return None
+        if v < 0:
+            raise forms.ValidationError("لا يمكن أن يكون السعر لكل ليلة بالسالب.")
+        return v
+
+    def clean_advance_amount(self):
+        from decimal import Decimal
+        value = self.cleaned_data.get('advance_amount')
+        if value is None:
+            return Decimal('0')
+        try:
+            v = Decimal(str(value))
+        except Exception:
+            v = Decimal('0')
+        if v < 0:
+            raise forms.ValidationError("لا يمكن أن يكون المبلغ المدفوع مقدماً بالسالب.")
+        return v
+
     def clean_payment_method(self):
         value = (self.cleaned_data.get('payment_method') or '').strip()
         allowed = {choice[0] for choice in Booking.PaymentMethod.choices}
@@ -149,16 +183,14 @@ class AdminBookingForm(forms.ModelForm):
         return value
 
     def clean(self):
+        from decimal import Decimal
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
         check_out = cleaned_data.get('check_out')
         if not check_in:
             raise forms.ValidationError(
-                "Veuillez choisir au moins un jour de séjour."
+                "يرجى اختيار يوم واحد على الأقل للحجز."
             )
-        # Dashboard manual booking: single-day selection is valid. If check_out
-        # is missing, same as check_in, or earlier, treat as a one-night stay
-        # and set check_out = check_in + 1 day.
         if not check_out or check_out <= check_in:
             check_out = check_in + timedelta(days=1)
             cleaned_data['check_out'] = check_out
@@ -178,26 +210,89 @@ class AdminBookingForm(forms.ModelForm):
             cleaned_data['payment_status'] = Booking.PaymentStatus.UNPAID
         if not cleaned_data.get('status'):
             cleaned_data['status'] = Booking.Status.CONFIRMED
-        errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
-        if errors:
-            raise forms.ValidationError(errors)
+        delta_days = (check_out - check_in).days
+        if delta_days <= 0:
+            delta_days = 1
+        cleaned_data['nights_count'] = delta_days
+
+        manual_price_per_night = cleaned_data.get('manual_price_per_night')
+        advance = cleaned_data.get('advance_amount')
+        if advance is None:
+            advance = Decimal('0')
+        try:
+            advance = Decimal(str(advance))
+        except Exception:
+            advance = Decimal('0')
+        cleaned_data['advance_amount'] = advance
+
+        if manual_price_per_night is not None:
+            try:
+                manual_price = Decimal(str(manual_price_per_night))
+            except Exception:
+                manual_price = Decimal('0')
+            nightly_subtotal = manual_price * Decimal(delta_days)
+            total_price = nightly_subtotal * Decimal(rooms_count)
+            price_per_night_snapshot = manual_price
+            price_breakdown = [
+                {
+                    'name': 'Manual override price per night',
+                    'price_per_night': str(manual_price),
+                    'nights': delta_days,
+                    'subtotal': str(nightly_subtotal),
+                    'rooms': rooms_count,
+                }
+            ]
+            cleaned_data['price_per_night_snapshot'] = price_per_night_snapshot
+            cleaned_data['price_breakdown_snapshot'] = price_breakdown
+            cleaned_data['total_price'] = total_price
+            cleaned_data['manual_price_per_night'] = manual_price_per_night
+        else:
+            errors = validate_booking_request(check_in, check_out, guests_count, rooms_count)
+            if errors:
+                raise forms.ValidationError(errors)
+            pricing = calculate_booking_price(check_in, check_out, rooms_count)
+            cleaned_data['total_price'] = pricing['total']
+            cleaned_data['price_per_night_snapshot'] = pricing['default_price_per_night']
+            cleaned_data['price_breakdown_snapshot'] = pricing.get('breakdown', [])
+            cleaned_data['manual_price_per_night'] = None
+
+        if cleaned_data.get('total_price') is not None and advance > cleaned_data['total_price']:
+            raise forms.ValidationError(
+                "المبلغ المدفوع مقدماً أكبر من إجمالي سعر الحجز. / Advance amount cannot exceed the booking total."
+            )
         return cleaned_data
 
     def save(self, commit=True):
+        from decimal import Decimal
         booking = super().save(commit=False)
         if not self.cleaned_data.get('check_in') or not self.cleaned_data.get('check_out'):
             raise ValueError(
                 "Booking save aborted: check_in/check_out must be provided by the caller."
             )
-        pricing = calculate_booking_price(
-            self.cleaned_data['check_in'],
-            self.cleaned_data['check_out'],
-            self.cleaned_data['rooms_count'],
-        )
-        booking.nights_count = pricing['nights_count']
-        booking.price_per_night_snapshot = pricing['default_price_per_night']
-        booking.price_breakdown_snapshot = pricing['breakdown']
-        booking.total_price = pricing['total']
+        if self.cleaned_data.get('manual_price_per_night') is not None:
+            booking.nights_count = int(self.cleaned_data.get('nights_count') or 1)
+            booking.price_per_night_snapshot = self.cleaned_data['price_per_night_snapshot']
+            booking.price_breakdown_snapshot = self.cleaned_data['price_breakdown_snapshot'] or []
+            booking.total_price = self.cleaned_data['total_price']
+            booking.manual_price_per_night = self.cleaned_data['manual_price_per_night']
+        else:
+            pricing = calculate_booking_price(
+                self.cleaned_data['check_in'],
+                self.cleaned_data['check_out'],
+                self.cleaned_data['rooms_count'],
+            )
+            booking.nights_count = pricing['nights_count']
+            booking.price_per_night_snapshot = pricing['default_price_per_night']
+            booking.price_breakdown_snapshot = pricing['breakdown']
+            booking.total_price = pricing['total']
+            booking.manual_price_per_night = None
+        adv = self.cleaned_data.get('advance_amount')
+        if adv is None:
+            adv = Decimal('0')
+        try:
+            booking.advance_amount = Decimal(str(adv))
+        except Exception:
+            booking.advance_amount = Decimal('0')
         if commit:
             booking.save()
         return booking

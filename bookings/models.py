@@ -46,6 +46,8 @@ class Booking(models.Model):
     price_per_night_snapshot = models.DecimalField(max_digits=10, decimal_places=2)
     price_breakdown_snapshot = models.JSONField(default=list, blank=True)
     total_price = models.DecimalField(max_digits=10, decimal_places=2)
+    manual_price_per_night = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    advance_amount = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     payment_method = models.CharField(
         max_length=20,
         choices=PaymentMethod.choices,
@@ -67,6 +69,25 @@ class Booking(models.Model):
 
     def __str__(self):
         return f'{self.full_name} ({self.status})'
+
+    @property
+    def remaining_amount(self):
+        from decimal import Decimal
+        try:
+            total = self.total_price or Decimal('0')
+        except Exception:
+            total = Decimal('0')
+        try:
+            advance = self.advance_amount or Decimal('0')
+        except Exception:
+            advance = Decimal('0')
+        from decimal import Decimal as _D
+        total = Decimal(str(total))
+        advance = Decimal(str(advance))
+        diff = total - advance
+        if diff < 0:
+            return Decimal('0')
+        return diff
 
 
 class SpecialPrice(models.Model):

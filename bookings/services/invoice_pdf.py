@@ -124,6 +124,24 @@ def build_booking_invoice_pdf(booking, site_settings):
     guest_email = _safe(booking, "email") or ""
     unit_price = _safe(booking, "price_per_night_snapshot", 0) or 0
     total = _safe(booking, "total_price", 0) or 0
+    manual_price = _safe(booking, "manual_price_per_night", None)
+    advance = _safe(booking, "advance_amount", 0) or 0
+    remaining = _safe(booking, "remaining_amount", None)
+    if remaining is None or remaining == "":
+        from decimal import Decimal
+        try:
+            total_val = Decimal(str(total))
+        except Exception:
+            total_val = Decimal("0")
+        try:
+            adv_val = Decimal(str(advance))
+        except Exception:
+            adv_val = Decimal("0")
+        diff = total_val - adv_val
+        if diff < 0:
+            remaining = Decimal("0")
+        else:
+            remaining = diff
 
     payment_method = ""
     try:
@@ -265,11 +283,18 @@ def build_booking_invoice_pdf(booking, site_settings):
     except Exception:
         nights_val = 1
     try:
-        unit_val = float(unit_price)
+        if manual_price is None or str(manual_price).strip() == "":
+            unit_val = float(unit_price)
+        else:
+            unit_val = float(manual_price)
     except Exception:
         unit_val = 0
-    sub_total = round(unit_val * nights_val, 2)
-    row_y = _row(row_y, "Room stay per nights", nights_val, f"{unit_val:.2f}", f"{sub_total:.2f}", alt=False)
+    sub_total = round(unit_val * nights_val, 3)
+    if manual_price is None or str(manual_price).strip() == "":
+        row_y = _row(row_y, "Room stay per nights", nights_val, f"{unit_val:.3f}", f"{sub_total:.3f}", alt=False)
+    else:
+        row_y = _row(row_y, f"Room stay (manual rate)", nights_val, f"{float(manual_price):.3f}", f"{sub_total:.3f}", alt=False)
+        row_y = _row(row_y, "Manual override indicator", 1, "0.000", "0.000", alt=True)
 
     # Extra rows if any special prices exist are not rendered in detail here.
     # Add separator and total row.
@@ -283,24 +308,56 @@ def build_booking_invoice_pdf(booking, site_settings):
         total_val = float(total)
     except Exception:
         total_val = sub_total
-    difference = round(total_val - sub_total, 2)
+    difference = round(total_val - sub_total, 3)
 
-    if abs(difference) > 0.01:
+    if abs(difference) > 0.001:
         pdf.setFont("Helvetica", 9)
         pdf.setFillColor(colors.HexColor("#0f172a"))
         pdf.drawString(table_x + 4 * mm, row_y + 3, "Adjustments / extras / taxes")
         pdf.setFont("Helvetica-Bold", 9)
-        pdf.drawRightString(table_x2 - 20 * mm, row_y + 3, f"{difference:+.2f} {currency}")
+        pdf.drawRightString(table_x2 - 20 * mm, row_y + 3, f"{difference:+.3f} {currency}")
         row_y -= 14
+
+    try:
+        adv_val = float(advance)
+    except Exception:
+        adv_val = 0
+    try:
+        rem_val = float(remaining)
+    except Exception:
+        rem_val = 0
+
+    if adv_val > 0.0005:
+        pdf.setFillColor(colors.HexColor("#dcfce7"))
+        pdf.setStrokeColor(colors.HexColor("#bbf7d0"))
+        pdf.rect(table_x, row_y - 1, table_x2 - table_x, 14, stroke=1, fill=1)
+        pdf.setFont("Helvetica", 9)
+        pdf.setFillColor(colors.HexColor("#166534"))
+        pdf.drawString(table_x + 4 * mm, row_y + 3, "Advance paid (المبلغ المدفوع مقدماً)")
+        pdf.setFont("Helvetica-Bold", 9)
+        pdf.setFillColor(colors.HexColor("#166534"))
+        pdf.drawRightString(table_x2 - 20 * mm, row_y + 3, f"-{adv_val:.3f} {currency}")
+        row_y -= 16
 
     # Total block
     pdf.setFillColor(colors.HexColor("#2563eb"))
-    pdf.rect(table_x, row_y - 3, table_x2 - table_x, 18, stroke=0, fill=1)
-    pdf.setFont("Helvetica-Bold", 11)
+    pdf.rect(table_x, row_y - 3, table_x2 - table_x, 22, stroke=0, fill=1)
+    pdf.setFont("Helvetica-Bold", 10)
     pdf.setFillColor(colors.white)
-    pdf.drawString(table_x + 4 * mm, row_y + 1, "TOTAL")
-    pdf.drawRightString(table_x2 - 20 * mm, row_y + 1, f"{total_val:.2f} {currency}")
-    row_y -= 20
+    pdf.drawString(table_x + 4 * mm, row_y + 2, "TOTAL (الإجمالي)")
+    pdf.drawRightString(table_x2 - 150 * mm, row_y + 2, f"{adv_val:.3f} {currency} paid")
+    pdf.setFont("Helvetica-Bold", 11)
+    pdf.drawRightString(table_x2 - 20 * mm, row_y + 2, f"{total_val:.3f} {currency}")
+    row_y -= 24
+
+    # Balance due
+    pdf.setFont("Helvetica-Bold", 10)
+    pdf.setFillColor(colors.HexColor("#0f172a"))
+    pdf.drawString(table_x + 4 * mm, row_y, "Balance due (المبلغ المتبقي):")
+    pdf.setFont("Helvetica-Bold", 12)
+    pdf.setFillColor(colors.HexColor("#b45309"))
+    pdf.drawRightString(table_x2 - 20 * mm, row_y, f"{rem_val:.3f} {currency}")
+    row_y -= 22
 
     # ====== Footer ======
     footer_y = 30 * mm
