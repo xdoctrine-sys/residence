@@ -37,6 +37,9 @@
 
 .dashboard-manual-calendar {
   max-width: 560px;
+  display: block;
+  width: 100%;
+  min-height: 360px;
 }
 
 .dashboard-manual-calendar-header {

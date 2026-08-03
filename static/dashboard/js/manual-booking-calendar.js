@@ -2,6 +2,15 @@
 (function () {
   'use strict';
 
+  function safeInit(fn, label) {
+    try {
+      return fn();
+    } catch (error) {
+      console.error('[manual-booking] ' + label, error);
+      return null;
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('dashboardManualBookingCalendar');
     const summary = document.getElementById('dashboardStayDaysSummary');
@@ -18,7 +27,14 @@
     const manualNightInput = document.querySelector('[name="manual_price_per_night"]');
     const advanceInput = document.querySelector('[name="advance_amount"]');
 
-    if (!container || !checkInInput || !checkOutInput || !form) return;
+    if (!container) {
+      console.warn('[manual-booking] #dashboardManualBookingCalendar not found. Skipping.');
+      return;
+    }
+    if (!checkInInput || !checkOutInput || !form) {
+      console.warn('[manual-booking] required DOM missing (check_in/check_out/form). Skipping.');
+      return;
+    }
 
     const AVAILABILITY_URL = '/api/availability/';
     const PRICE_URL = '/api/price/';
@@ -480,7 +496,7 @@
         const dateObj = new Date(viewYear, viewMonth, d);
         cells.push({ iso: formatLocalDate(dateObj), dateObj, muted: false });
       }
-      while (cells.length % 7 !== 0) cells.push({ iso: '', muted: false });
+      while (cells.length % 7 !== 0) cells.push({ iso: '', muted: true });
 
       const cellsHtml = cells.map((cell) => {
         if (cell.muted) return `<button type="button" class="dashboard-manual-calendar-day is-muted" disabled></button>`;
@@ -633,25 +649,27 @@
     }
 
     if (roomsCountInput) {
-      roomsCountInput.addEventListener('change', function () {
-        loadAvailability().then(() => {
-          if (selectedStartDate) ensureSystemPriceAndRefresh(true); else hidePricePreview();
-        });
-      });
-      roomsCountInput.addEventListener('input', function () {
-        if (!selectedStartDate) return;
-        clearTimeout(window.__dashRoomAvailTimer);
-        window.__dashRoomAvailTimer = setTimeout(() => {
+      safeInit(() => {
+        roomsCountInput.addEventListener('change', function () {
           loadAvailability().then(() => {
             if (selectedStartDate) ensureSystemPriceAndRefresh(true); else hidePricePreview();
           });
-        }, 280);
-      });
+        });
+        roomsCountInput.addEventListener('input', function () {
+          if (!selectedStartDate) return;
+          clearTimeout(window.__dashRoomAvailTimer);
+          window.__dashRoomAvailTimer = setTimeout(() => {
+            loadAvailability().then(() => {
+              if (selectedStartDate) ensureSystemPriceAndRefresh(true); else hidePricePreview();
+            });
+          }, 280);
+        });
+      }, 'rooms count listeners setup failed');
     }
 
-    renderDashboardManualCalendar();
-    updateDashboardStayDaysUI();
-    syncDashboardStayDaysToFields();
-    loadAvailability();
+    safeInit(() => renderDashboardManualCalendar(), 'calendar render failed');
+    safeInit(() => updateDashboardStayDaysUI(), 'stay days UI update failed');
+    safeInit(() => syncDashboardStayDaysToFields(), 'stay fields sync failed');
+    safeInit(() => loadAvailability(), 'availability load failed');
   });
 })();

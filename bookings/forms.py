@@ -12,8 +12,8 @@ class DateInput(forms.DateInput):
 
 class AdminBookingForm(forms.ModelForm):
     rooms_count = forms.IntegerField(min_value=1, required=False, initial=1)
-    manual_price_per_night = forms.DecimalField(max_digits=12, decimal_places=3, min_value=0, required=False)
-    advance_amount = forms.DecimalField(max_digits=12, decimal_places=3, min_value=0, required=False, initial=0)
+    manual_price_per_night = forms.CharField(max_length=64, required=False, empty_value=None)
+    advance_amount = forms.CharField(max_length=64, required=False, empty_value='0')
 
     class Meta:
         model = Booking
@@ -107,7 +107,37 @@ class AdminBookingForm(forms.ModelForm):
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label
+        # Important: apply_widget_classes BEFORE forcing specific widget overrides,
+        # otherwise NumberInput class defaults will silently clobber TextInput config.
         apply_widget_classes(self)
+        # Visible pricing fields: use text + inputmode=decimal to avoid
+        # number-input quirks (spin arrows, premature submit/recalc triggers).
+        from django.forms import TextInput as _TextInput
+
+        class DecimalTextInput(_TextInput):
+            input_type = 'text'
+
+        base_cls_manual = self.fields['manual_price_per_night'].widget.attrs.get('class') or ''
+        manual_widget_attrs = {
+            'class': base_cls_manual,
+            'inputmode': 'decimal',
+            'step': '0.001',
+            'min': '0',
+            'autocomplete': 'off',
+            'placeholder': 'السعر لكل ليلة (يدوي)',
+        }
+        self.fields['manual_price_per_night'].widget = DecimalTextInput(attrs=manual_widget_attrs)
+
+        base_cls_adv = self.fields['advance_amount'].widget.attrs.get('class') or ''
+        adv_widget_attrs = {
+            'class': base_cls_adv,
+            'inputmode': 'decimal',
+            'step': '0.001',
+            'min': '0',
+            'autocomplete': 'off',
+            'placeholder': 'المبلغ المدفوع مقدماً',
+        }
+        self.fields['advance_amount'].widget = DecimalTextInput(attrs=adv_widget_attrs)
 
     def clean_rooms_count(self):
         value = self.cleaned_data.get('rooms_count')
@@ -151,28 +181,72 @@ class AdminBookingForm(forms.ModelForm):
 
     def clean_manual_price_per_night(self):
         from decimal import Decimal
-        value = self.cleaned_data.get('manual_price_per_night')
-        if value is None:
+        raw = self.data.get('manual_price_per_night')
+        if raw is None:
+            raw = ''
+        raw_str = str(raw).strip()
+        if not raw_str:
             return None
+        normalized = raw_str
         try:
-            v = Decimal(str(value))
+            ARABIC_INDIC_MAP = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'}
+            EASTERN_AR_MAP = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'}
+            ARABIC_SEP_MAP = {'٫':'.', '٬':','}
+            normalized = ''.join(
+                ARABIC_INDIC_MAP.get(ch, EASTERN_AR_MAP.get(ch, ARABIC_SEP_MAP.get(ch, ch)))
+                for ch in normalized
+            )
+            has_comma = ',' in normalized
+            has_period = '.' in normalized
+            if has_comma and has_period:
+                normalized = normalized.replace(',', '')
+            elif has_comma:
+                normalized = normalized.replace(',', '.')
+            v = Decimal(normalized)
         except Exception:
-            return None
+            raise forms.ValidationError("صيغة السعر لكل ليلة غير صالحة.")
         if v < 0:
             raise forms.ValidationError("لا يمكن أن يكون السعر لكل ليلة بالسالب.")
+        if v.as_tuple().exponent < -3:
+            raise forms.ValidationError("السعر لكل ليلة لا يمكن أن يحتوي على أكثر من 3 خانات عشرية.")
+        MAX_VAL = Decimal('999999999.999')
+        if v > MAX_VAL:
+            raise forms.ValidationError("السعر لكل ليلة كبير جداً.")
         return v
 
     def clean_advance_amount(self):
         from decimal import Decimal
-        value = self.cleaned_data.get('advance_amount')
-        if value is None:
+        raw = self.data.get('advance_amount')
+        if raw is None:
+            raw = ''
+        raw_str = str(raw).strip()
+        if not raw_str:
             return Decimal('0')
+        normalized = raw_str
         try:
-            v = Decimal(str(value))
+            ARABIC_INDIC_MAP = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'}
+            EASTERN_AR_MAP = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'}
+            ARABIC_SEP_MAP = {'٫':'.', '٬':','}
+            normalized = ''.join(
+                ARABIC_INDIC_MAP.get(ch, EASTERN_AR_MAP.get(ch, ARABIC_SEP_MAP.get(ch, ch)))
+                for ch in normalized
+            )
+            has_comma = ',' in normalized
+            has_period = '.' in normalized
+            if has_comma and has_period:
+                normalized = normalized.replace(',', '')
+            elif has_comma:
+                normalized = normalized.replace(',', '.')
+            v = Decimal(normalized)
         except Exception:
             v = Decimal('0')
         if v < 0:
             raise forms.ValidationError("لا يمكن أن يكون المبلغ المدفوع مقدماً بالسالب.")
+        if v.as_tuple().exponent < -3:
+            raise forms.ValidationError("المبلغ المدفوع مقدماً لا يمكن أن يحتوي على أكثر من 3 خانات عشرية.")
+        MAX_VAL = Decimal('999999999.999')
+        if v > MAX_VAL:
+            raise forms.ValidationError("المبلغ المدفوع مقدماً كبير جداً.")
         return v
 
     def clean_payment_method(self):
