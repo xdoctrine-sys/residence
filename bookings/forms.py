@@ -73,20 +73,26 @@ class AdminBookingForm(forms.ModelForm):
         self.fields['guests_count'].initial = 1
         self.fields['guests_count'].widget = forms.HiddenInput()
         self.fields['full_name'].required = False
-        self.fields['email'].required = False
-        self.fields['customer_message'].required = False
+        if 'email' in self.fields:
+            self.fields['email'].required = False
+        if 'customer_message' in self.fields:
+            self.fields['customer_message'].required = False
         # Administrative fields: the dashboard UI still exposes these selects but must not
         # block the submit if somehow missing; fall back to safe defaults.
-        self.fields['payment_method'].required = False
-        self.fields['payment_status'].required = False
-        self.fields['status'].required = False
-        # Administrative fields: default to sensible values if not set.
-        if not self.fields['payment_method'].initial:
-            self.fields['payment_method'].initial = Booking.PaymentMethod.CASH
-        if not self.fields['payment_status'].initial:
-            self.fields['payment_status'].initial = Booking.PaymentStatus.UNPAID
-        if not self.fields['status'].initial:
-            self.fields['status'].initial = Booking.Status.CONFIRMED
+        # NOTE: Create-only form subclasses remove these fields from Meta.fields, so the
+        # parent __init__ must never assume they exist.
+        if 'payment_method' in self.fields:
+            self.fields['payment_method'].required = False
+            if not self.fields['payment_method'].initial:
+                self.fields['payment_method'].initial = Booking.PaymentMethod.CASH
+        if 'payment_status' in self.fields:
+            self.fields['payment_status'].required = False
+            if not self.fields['payment_status'].initial:
+                self.fields['payment_status'].initial = Booking.PaymentStatus.UNPAID
+        if 'status' in self.fields:
+            self.fields['status'].required = False
+            if not self.fields['status'].initial:
+                self.fields['status'].initial = Booking.Status.CONFIRMED
         self.fields['phone'].required = True
         self.fields['phone'].error_messages['required'] = "رقم الهاتف مطلوب. / Phone number is required."
         labels = {
@@ -106,7 +112,8 @@ class AdminBookingForm(forms.ModelForm):
             'advance_amount': 'المبلغ المدفوع مقدماً',
         }
         for field_name, label in labels.items():
-            self.fields[field_name].label = label
+            if field_name in self.fields:
+                self.fields[field_name].label = label
         # Important: apply_widget_classes BEFORE forcing specific widget overrides,
         # otherwise NumberInput class defaults will silently clobber TextInput config.
         apply_widget_classes(self)
