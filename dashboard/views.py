@@ -12,7 +12,10 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST
 
-from bookings.forms import AdminBookingForm, BlockedDateForm, BookingRequestForm, SpecialPriceForm
+from bookings.forms import (
+    AdminBookingForm, BlockedDateForm, BookingRequestForm, SpecialPriceForm,
+    DashboardBookingCreateForm, DashboardBookingEditForm,
+)
 from bookings.models import BlockedDate, Booking, SpecialPrice
 from bookings.services import get_dashboard_calendar_events, get_day_availability
 from bookings.services.invoice_pdf import build_booking_invoice_pdf, get_invoice_number
@@ -468,6 +471,8 @@ def booking_manual_create(request):
             post_data['email'] = ''
         if post_data.get('customer_message') is None:
             post_data['customer_message'] = ''
+        # Create-only: backend-forced defaults for payment/status (no form fields).
+        # clean() will also enforce them as a safety net.
         if not (post_data.get('payment_method') or '').strip():
             post_data['payment_method'] = Booking.PaymentMethod.CASH
         if not (post_data.get('payment_status') or '').strip():
@@ -475,24 +480,117 @@ def booking_manual_create(request):
         if not (post_data.get('status') or '').strip():
             post_data['status'] = Booking.Status.CONFIRMED
 
-        form = AdminBookingForm(post_data)
+        form = DashboardBookingCreateForm(post_data)
         if form.is_valid():
             booking = form.save()
+            # Explicitly enforce create-time defaults again (guards against any
+            # missing coercion inside the form without touching DB schema).
+            changed = False
+            if booking.payment_method != Booking.PaymentMethod.CASH:
+                booking.payment_method = Booking.PaymentMethod.CASH
+                changed = True
+            if booking.payment_status != Booking.PaymentStatus.UNPAID:
+                booking.payment_status = Booking.PaymentStatus.UNPAID
+                changed = True
+            if booking.status != Booking.Status.CONFIRMED:
+                booking.status = Booking.Status.CONFIRMED
+                changed = True
+            if changed:
+                booking.save(update_fields=['payment_method', 'payment_status', 'status', 'updated_at'])
             messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
             return redirect('dashboard:booking_detail', pk=booking.pk)
     else:
         initial = {
-            'status': Booking.Status.CONFIRMED,
-            'payment_method': Booking.PaymentMethod.CASH,
-            'payment_status': Booking.PaymentStatus.UNPAID,
             'guests_count': 1,
             'rooms_count': 1,
             'full_name': 'Dashboard booking',
             'email': '',
             'customer_message': '',
         }
-        form = AdminBookingForm(initial=initial)
-    return render(request, 'dashboard/bookings/form.html', {'form': form, 'title': 'إضافة حجز يدوي', 'is_admin_form': True})
+        form = DashboardBookingCreateForm(initial=initial)
+    return render(request, 'dashboard/bookings/form.html', {
+        'form': form,
+        'title': 'إضافة حجز يدوي',
+        'is_admin_form': True,
+        'is_create': True,
+        'is_edit': False,
+    })
+
+
+@dashboard_user_required
+def booking_edit(request, pk):
+    booking = get_object_or_404(Booking, pk=pk)
+    if request.method == 'POST':
+        from datetime import date, timedelta
+        post_data = request.POST.copy()
+
+        raw_check_in = (post_data.get('check_in') or '').strip()
+        raw_check_out = (post_data.get('check_out') or '').strip()
+        try:
+            check_in_obj = date.fromisoformat(raw_check_in) if raw_check_in else None
+        except ValueError:
+            check_in_obj = None
+        try:
+            check_out_obj = date.fromisoformat(raw_check_out) if raw_check_out else None
+        except ValueError:
+            check_out_obj = None
+        if check_in_obj and (not check_out_obj or check_out_obj <= check_in_obj):
+            post_data['check_out'] = (check_in_obj + timedelta(days=1)).isoformat()
+
+        # Silent defaults for admin manual booking (fields not shown in dashboard UI).
+        raw_guests = post_data.get('guests_count')
+        try:
+            guests_value = int(raw_guests or 0)
+        except (TypeError, ValueError):
+            guests_value = 0
+        if guests_value < 1:
+            post_data['guests_count'] = '1'
+
+        raw_rooms = post_data.get('rooms_count')
+        try:
+            rooms_value = int(raw_rooms or 0)
+        except (TypeError, ValueError):
+            rooms_value = 0
+        if rooms_value < 1:
+            post_data['rooms_count'] = '1'
+
+        if not (post_data.get('full_name') or '').strip():
+            post_data['full_name'] = booking.full_name or 'Dashboard booking'
+        if post_data.get('email') is None:
+            post_data['email'] = booking.email or ''
+        if post_data.get('customer_message') is None:
+            post_data['customer_message'] = booking.customer_message or ''
+
+        form = DashboardBookingEditForm(post_data, instance=booking)
+        if form.is_valid():
+            booking = form.save()
+            messages.success(request, 'تم تحديث الحجز بنجاح.')
+            return redirect('dashboard:booking_detail', pk=booking.pk)
+    else:
+        initial = {
+            'check_in': booking.check_in.isoformat() if booking.check_in else '',
+            'check_out': booking.check_out.isoformat() if booking.check_out else '',
+            'guests_count': booking.guests_count or 1,
+            'rooms_count': booking.rooms_count or 1,
+            'full_name': booking.full_name,
+            'email': booking.email or '',
+            'customer_message': booking.customer_message or '',
+            'manual_price_per_night': booking.manual_price_per_night if booking.manual_price_per_night is not None else '',
+            'advance_amount': booking.advance_amount,
+            'payment_method': booking.payment_method,
+            'payment_status': booking.payment_status,
+            'status': booking.status,
+            'admin_note': booking.admin_note or '',
+        }
+        form = DashboardBookingEditForm(instance=booking, initial=initial)
+    return render(request, 'dashboard/bookings/form.html', {
+        'form': form,
+        'title': f'تعديل الحجز #{booking.id}',
+        'booking': booking,
+        'is_admin_form': True,
+        'is_create': False,
+        'is_edit': True,
+    })
 
 
 @dashboard_user_required

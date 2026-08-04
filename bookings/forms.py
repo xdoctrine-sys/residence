@@ -386,6 +386,112 @@ class AdminBookingForm(forms.ModelForm):
         return booking
 
 
+class DashboardBookingCreateForm(AdminBookingForm):
+    """Simplified dashboard create form. Only exposes the fields needed for quick
+    manual creation (phone + price + advance). Hidden defaults are still applied
+    at clean/save time: rooms_count=1, guests_count=1, full_name='Dashboard booking',
+    status=confirmed, payment_method=cash, payment_status=unpaid."""
+
+    class Meta:
+        model = Booking
+        fields = [
+            'check_in',
+            'check_out',
+            'rooms_count',
+            'guests_count',
+            'full_name',
+            'phone',
+            'email',
+            'customer_message',
+            'manual_price_per_night',
+            'advance_amount',
+        ]
+        widgets = {
+            'check_in': forms.HiddenInput(),
+            'check_out': forms.HiddenInput(),
+            'rooms_count': forms.HiddenInput(),
+            'guests_count': forms.HiddenInput(),
+            'full_name': forms.HiddenInput(),
+            'email': forms.HiddenInput(),
+            'customer_message': forms.HiddenInput(),
+            'manual_price_per_night': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'السعر لكل ليلة (يدوي)',
+            }),
+            'advance_amount': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'المبلغ المدفوع مقدماً',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Create-only: do not include payment/status/admin fields in the form
+        # (clean() will still set safe defaults programmatically).
+        for field_name in ('payment_method', 'payment_status', 'status', 'admin_note'):
+            if field_name in self.fields:
+                del self.fields[field_name]
+        self.fields['phone'].required = True
+
+
+class DashboardBookingEditForm(AdminBookingForm):
+    """Dashboard edit form: includes status / payment / admin_note fields in
+    addition to the standard contact/stay/pricing fields."""
+
+    class Meta:
+        model = Booking
+        fields = [
+            'check_in',
+            'check_out',
+            'rooms_count',
+            'guests_count',
+            'full_name',
+            'phone',
+            'email',
+            'payment_method',
+            'payment_status',
+            'status',
+            'customer_message',
+            'admin_note',
+            'manual_price_per_night',
+            'advance_amount',
+        ]
+        widgets = {
+            'check_in': forms.HiddenInput(),
+            'check_out': forms.HiddenInput(),
+            'rooms_count': forms.HiddenInput(),
+            'guests_count': forms.HiddenInput(),
+            'full_name': forms.HiddenInput(),
+            'email': forms.HiddenInput(),
+            'customer_message': forms.HiddenInput(),
+            'admin_note': forms.Textarea(attrs={'rows': 3}),
+            'manual_price_per_night': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'السعر لكل ليلة (يدوي)',
+            }),
+            'advance_amount': forms.TextInput(attrs={
+                'type': 'text',
+                'inputmode': 'decimal',
+                'step': '0.001',
+                'min': '0',
+                'autocomplete': 'off',
+                'placeholder': 'المبلغ المدفوع مقدماً',
+            }),
+        }
+
+
 class BookingRequestForm(forms.ModelForm):
     rooms_count = forms.IntegerField(min_value=1, required=True, initial=1)
 

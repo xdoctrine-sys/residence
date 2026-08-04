@@ -4,8 +4,16 @@
 
 {% block page_eyebrow %}الحجوزات{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
-{% block page_description %}أنشئ حجزًا يدويًا سريعًا: اختر أيام الإقامة ثم أدخل رقم هاتف النزيل فقط.{% endblock %}
+{% block page_description %}
+  {% if is_create %}أنشئ حجزًا يدويًا سريعًا: اختر أيام الإقامة ثم أدخل رقم هاتف النزيل فقط.{% else %}حدّث تفاصيل الحجز، وطريقة الدفع، وحالة الحجز.{% endif %}
+{% endblock %}
 {% block page_action %}
+  {% if is_edit %}
+    <a href="{% url 'dashboard:booking_detail' booking.pk %}" class="btn-secondary">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6"/></svg>
+      العودة إلى تفاصيل الحجز
+    </a>
+  {% endif %}
   <button type="submit" form="booking-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
     حفظ الحجز
@@ -54,8 +62,8 @@
       {{ form.rooms_count }}
       {{ form.guests_count }}
       {{ form.full_name }}
-      {{ form.email }}
-      {{ form.customer_message }}
+      {% if form.email %}{{ form.email }}{% endif %}
+      {% if form.customer_message %}{{ form.customer_message }}{% endif %}
 
       <p id="dashboardStayDaysError" class="dashboard-form-error hidden mt-3"></p>
 
@@ -109,24 +117,32 @@
           <p class="mt-2 text-xs text-slate-500">أدخل رقم هاتف العميل لمتابعة الحجز. Phone number is required to continue the booking.</p>
         </section>
 
-        {% if is_admin_form %}
+        {% if is_edit %}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 class="text-lg font-semibold text-slate-900">إدارة الحجز</h2>
           <p class="mt-1 text-sm text-slate-500">حدّد طريقة الدفع والحالة ودفعه، واختياريًا أضف ملاحظة داخلية.</p>
           <div class="mt-5 grid gap-6 md:grid-cols-2">
-            {% include "dashboard/includes/field.html" with field=form.payment_method %}
-            {% include "dashboard/includes/field.html" with field=form.payment_status %}
-            {% include "dashboard/includes/field.html" with field=form.status %}
-            <div class="md:col-span-2">
-              {% include "dashboard/includes/field.html" with field=form.admin_note %}
-            </div>
+            {% if form.payment_method %}
+              {% include "dashboard/includes/field.html" with field=form.payment_method %}
+            {% endif %}
+            {% if form.payment_status %}
+              {% include "dashboard/includes/field.html" with field=form.payment_status %}
+            {% endif %}
+            {% if form.status %}
+              {% include "dashboard/includes/field.html" with field=form.status %}
+            {% endif %}
+            {% if form.admin_note %}
+              <div class="md:col-span-2">
+                {% include "dashboard/includes/field.html" with field=form.admin_note %}
+              </div>
+            {% endif %}
           </div>
         </section>
         {% endif %}
       </div>
 
       <div class="flex justify-end gap-3">
-        <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary">إلغاء</a>
+        <a href="{% if is_edit %}{% url 'dashboard:booking_detail' booking.pk %}{% else %}{% url 'dashboard:bookings_list' %}{% endif %}" class="btn-secondary">إلغاء</a>
         <button type="submit" class="btn-primary">حفظ الحجز</button>
       </div>
     </div>
@@ -141,14 +157,21 @@
           <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
           <span>الاسم وعدد الغرف ورسالة العميل تُملأ تلقائيًا كقيم افتراضية.</span>
         </li>
-        <li class="flex items-start gap-3">
-          <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-          <span>حدّد الحالة «مؤكد» مباشرة إذا لم يكن هناك انتظار لتأكيد العميل.</span>
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-          <span>ملاحظة الإدارة داخلية فقط ولا تظهر للعميل.</span>
-        </li>
+        {% if is_create %}
+          <li class="flex items-start gap-3">
+            <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            <span>الحالة الجديدة تلقائيًا «مؤكد» و«غير مدفوع» نقدًا. يمكن تعديلها من صفحة التعديل.</span>
+          </li>
+        {% else %}
+          <li class="flex items-start gap-3">
+            <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            <span>حدّد الحالة «مؤكد» مباشرة إذا لم يكن هناك انتظار لتأكيد العميل.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+            <span>ملاحظة الإدارة داخلية فقط ولا تظهر للعميل.</span>
+          </li>
+        {% endif %}
       </ul>
     </div>
   </aside>
