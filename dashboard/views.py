@@ -76,6 +76,7 @@ def home(request):
         'estimated_revenue': sum(booking.total_price for booking in Booking.objects.filter(status=Booking.Status.CONFIRMED)),
         'recent_bookings': recent_bookings,
         'availability_today': today_availability.available_for_confirmed,
+        'show_booking_secondary_markers': False,
     }
     return render(request, 'dashboard/home.html', context)
 
@@ -394,6 +395,7 @@ def bookings_list(request):
         'showing_start': start_idx,
         'showing_end': end_idx,
         'total_count': paginator.count,
+        'show_booking_secondary_markers': False,
     })
 
 
@@ -401,7 +403,11 @@ def bookings_list(request):
 def booking_detail(request, pk):
     booking = get_object_or_404(Booking, pk=pk)
     site_settings = SiteSettings.load()
-    return render(request, 'dashboard/bookings/detail.html', {'booking': booking, 'site_settings': site_settings})
+    return render(request, 'dashboard/bookings/detail.html', {
+        'booking': booking,
+        'site_settings': site_settings,
+        'show_booking_secondary_markers': False,
+    })
 
 
 @dashboard_user_required

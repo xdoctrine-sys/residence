@@ -74,9 +74,12 @@
         <a href="{% url 'dashboard:booking_detail' booking.pk %}" class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-4 transition hover:border-slate-700 hover:bg-slate-950">
           <div>
             <p class="font-medium">{{ booking.full_name }}</p>
-            <p class="text-sm text-slate-400">{{ booking.check_in|date:"Y-m-d" }} إلى {{ booking.check_out|date:"Y-m-d" }} · {{ booking.rooms_count }} غرف</p>
+            <p class="text-sm text-slate-400">{{ booking.check_in|date:"Y-m-d" }} إلى {{ booking.check_out|date:"Y-m-d" }}{% if show_booking_secondary_markers %} · {{ booking.rooms_count }} غرف{% endif %}</p>
           </div>
-          <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+          {% if show_booking_secondary_markers %}
+            {% comment %} Temporarily hidden status badge on home cards {% endcomment %}
+            <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+          {% endif %}
         </a>
       {% empty %}
         <p class="text-slate-400">لا توجد حجوزات بعد.</p>

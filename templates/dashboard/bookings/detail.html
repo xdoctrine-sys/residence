@@ -1,4 +1,3 @@
-
 {% extends "dashboard/base.html" %}
 
 {% block page_eyebrow %}تفاصيل الحجز{% endblock %}
@@ -23,26 +22,44 @@
         <h2 class="text-2xl font-semibold">{{ booking.full_name }}</h2>
         <p class="mt-2 text-sm text-slate-400">ملخص الحجز ومعلومات النزيل.</p>
       </div>
-      <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+      {% if show_booking_secondary_markers %}
+        {% comment %} Temporarily hidden status badge {% endcomment %}
+        <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+      {% endif %}
     </div>
     <div class="mt-6 space-y-3 text-sm text-slate-300">
       <p><span class="text-slate-500">التواريخ:</span> {{ booking.check_in|date:"Y-m-d" }} إلى {{ booking.check_out|date:"Y-m-d" }}</p>
-      <p><span class="text-slate-500">الغرف:</span> {{ booking.rooms_count }}</p>
-      <p><span class="text-slate-500">النزلاء:</span> {{ booking.guests_count }}</p>
+      {% if show_booking_secondary_markers %}
+        {% comment %} Temporarily hidden secondary markers: rooms_count, guests_count {% endcomment %}
+        <p><span class="text-slate-500">الغرف:</span> {{ booking.rooms_count }}</p>
+        <p><span class="text-slate-500">النزلاء:</span> {{ booking.guests_count }}</p>
+      {% endif %}
       <p><span class="text-slate-500">الهاتف:</span> {{ booking.phone }}</p>
-      <p><span class="text-slate-500">البريد الإلكتروني:</span> {{ booking.email|default:"-" }}</p>
-      <p>
-        <span class="text-slate-500">طريقة الدفع:</span>
-        <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
-      </p>
-      <p>
-        <span class="text-slate-500">حالة الدفع:</span>
-        <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
-      </p>
-      <p><span class="text-slate-500">الحالة:</span> {{ booking.get_status_display }}</p>
+      {% if booking.email %}
+        <p><span class="text-slate-500">البريد الإلكتروني:</span> {{ booking.email }}</p>
+      {% endif %}
+      {% if show_booking_secondary_markers %}
+        {% comment %} Temporarily hidden payment method badge {% endcomment %}
+        <p>
+          <span class="text-slate-500">طريقة الدفع:</span>
+          <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
+        </p>
+      {% endif %}
+      {% if show_booking_secondary_markers %}
+        {% comment %} Temporarily hidden payment status badge {% endcomment %}
+        <p>
+          <span class="text-slate-500">حالة الدفع:</span>
+          <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
+        </p>
+        <p><span class="text-slate-500">الحالة:</span> {{ booking.get_status_display }}</p>
+      {% endif %}
       <p><span class="text-slate-500">الإجمالي:</span> {{ booking.total_price }} {{ site_settings.currency }}</p>
-      <p><span class="text-slate-500">سعر الليلة الافتراضي وقت الحجز:</span> {{ booking.price_per_night_snapshot }} {{ site_settings.currency }}</p>
-      <p><span class="text-slate-500">رسالة العميل:</span> {{ booking.customer_message|default:"-" }}</p>
+      {% if booking.price_per_night_snapshot is not None %}
+        <p><span class="text-slate-500">سعر الليلة الافتراضي وقت الحجز:</span> {{ booking.price_per_night_snapshot }} {{ site_settings.currency }}</p>
+      {% endif %}
+      {% if booking.customer_message %}
+        <p><span class="text-slate-500">رسالة العميل:</span> {{ booking.customer_message }}</p>
+      {% endif %}
     </div>
   </div>
   <div class="space-y-6">

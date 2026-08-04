@@ -83,10 +83,15 @@
       <tr>
         <th class="px-6 py-4 font-medium">النزيل</th>
         <th class="px-6 py-4 font-medium">التواريخ</th>
-        <th class="px-6 py-4 font-medium">الغرف</th>
+        {% if show_booking_secondary_markers %}
+          {% comment %} Temporarily hidden columns: الغرف / الدفع / الحالة {% endcomment %}
+          <th class="px-6 py-4 font-medium">الغرف</th>
+        {% endif %}
         <th class="px-6 py-4 font-medium">الإجمالي</th>
-        <th class="px-6 py-4 font-medium">الدفع</th>
-        <th class="px-6 py-4 font-medium">الحالة</th>
+        {% if show_booking_secondary_markers %}
+          <th class="px-6 py-4 font-medium">الدفع</th>
+          <th class="px-6 py-4 font-medium">الحالة</th>
+        {% endif %}
         <th class="px-6 py-4 text-right font-medium">الإجراء</th>
       </tr>
     </thead>
@@ -98,21 +103,25 @@
             <p class="mt-1 text-slate-400">{{ booking.phone }}</p>
           </td>
           <td class="px-6 py-4 text-slate-300">{{ booking.check_in|date:"Y-m-d" }}<br><span class="text-slate-500">إلى {{ booking.check_out|date:"Y-m-d" }}</span></td>
-          <td class="px-6 py-4 text-slate-300">{{ booking.rooms_count }}</td>
+          {% if show_booking_secondary_markers %}
+            <td class="px-6 py-4 text-slate-300">{{ booking.rooms_count }}</td>
+          {% endif %}
           <td class="px-6 py-4 text-slate-300">{{ booking.total_price }} {{ site_settings.currency }}</td>
-          <td class="px-6 py-4">
-            <div class="flex flex-wrap gap-2">
-              <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
-              <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
-            </div>
-          </td>
-          <td class="px-6 py-4"><span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+          {% if show_booking_secondary_markers %}
+            <td class="px-6 py-4">
+              <div class="flex flex-wrap gap-2">
+                <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
+                <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
+              </div>
+            </td>
+            <td class="px-6 py-4"><span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+          {% endif %}
           <td class="px-6 py-4 text-right">
             <a href="{% url 'dashboard:booking_detail' booking.pk %}" class="btn-secondary px-3 py-2 text-xs">فتح</a>
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="7" class="px-6 py-10 text-center text-slate-400">لا توجد حجوزات مطابقة.</td></tr>
+        <tr><td colspan="4" class="px-6 py-10 text-center text-slate-400">لا توجد حجوزات مطابقة.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -122,17 +131,23 @@
   {% for booking in bookings %}
     <a href="{% url 'dashboard:booking_detail' booking.pk %}" class="glass-card block rounded-2xl p-5 transition hover:border-slate-700 hover:bg-slate-900">
       <div class="flex items-start justify-between gap-4">
-        <div>
+        <div class="flex-1">
           <h2 class="text-lg font-semibold text-white">{{ booking.full_name }}</h2>
           <p class="mt-1 text-sm text-slate-400">{{ booking.phone }}</p>
           <p class="mt-1 text-sm text-slate-400">{{ booking.check_in|date:"Y-m-d" }} إلى {{ booking.check_out|date:"Y-m-d" }}</p>
-          <p class="mt-2 text-sm text-slate-500">{{ booking.rooms_count }} غرف · {{ booking.total_price }} {{ site_settings.currency }}</p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
-            <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
-          </div>
+          <p class="mt-2 text-sm font-medium text-white">{{ booking.total_price }} {{ site_settings.currency }}</p>
+          {% if show_booking_secondary_markers %}
+            {% comment %} Temporarily hidden secondary markers: rooms_count text, payment badges, status badge {% endcomment %}
+            <p class="mt-2 text-sm text-slate-500">{{ booking.rooms_count }} غرف · {{ booking.total_price }} {{ site_settings.currency }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <span class="status-badge status-{{ booking.payment_method }}">{{ booking.get_payment_method_display }}</span>
+              <span class="status-badge status-{{ booking.payment_status }}">{{ booking.get_payment_status_display }}</span>
+            </div>
+          {% endif %}
         </div>
-        <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+        {% if show_booking_secondary_markers %}
+          <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+        {% endif %}
       </div>
     </a>
   {% empty %}
