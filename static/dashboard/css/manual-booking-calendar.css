@@ -33,6 +33,15 @@
   color: #b91c1c;
   padding: 10px 12px;
   font-size: 13px;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+.dashboard-phone-input.is-invalid {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
+  background-color: #fef2f2 !important;
+  color: #7f1d1d !important;
 }
 
 .dashboard-manual-calendar {

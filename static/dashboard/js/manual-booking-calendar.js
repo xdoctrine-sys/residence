@@ -564,6 +564,48 @@
       return true;
     }
 
+    function scrollToDashboardPhoneField() {
+      const phoneInput = document.getElementById('dashboardManualBookingPhoneInput');
+      if (!phoneInput) return;
+      phoneInput.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      setTimeout(() => {
+        try {
+          phoneInput.focus({ preventScroll: true });
+        } catch (e) {
+          try { phoneInput.focus(); } catch (_) { /* noop */ }
+        }
+      }, 350);
+    }
+
+    function clearDashboardManualBookingPhoneError() {
+      const phoneInput = document.getElementById('dashboardManualBookingPhoneInput');
+      const phoneError = document.getElementById('dashboardManualBookingPhoneError');
+      if (phoneError) phoneError.classList.add('hidden');
+      if (phoneInput) {
+        phoneInput.classList.remove('is-invalid');
+        phoneInput.removeAttribute('aria-invalid');
+      }
+    }
+
+    function validateDashboardManualBookingPhone() {
+      const phoneInput = document.getElementById('dashboardManualBookingPhoneInput');
+      const phoneError = document.getElementById('dashboardManualBookingPhoneError');
+      if (!phoneInput) return true;
+      const value = String(phoneInput.value || '').trim();
+      if (!value) {
+        if (phoneError) {
+          phoneError.textContent = 'رقم الهاتف مطلوب.';
+          phoneError.classList.remove('hidden');
+        }
+        phoneInput.classList.add('is-invalid');
+        phoneInput.setAttribute('aria-invalid', 'true');
+        scrollToDashboardPhoneField();
+        return false;
+      }
+      clearDashboardManualBookingPhoneError();
+      return true;
+    }
+
     form.addEventListener('submit', function (event) {
       syncDashboardStayDaysToFields();
       const validation = validateDashboardManualBookingDates();
@@ -574,6 +616,10 @@
         return;
       }
       showError('');
+      if (!validateDashboardManualBookingPhone()) {
+        event.preventDefault();
+        return;
+      }
       if (!validateManualBookingPayment()) {
         event.preventDefault();
         if (pricePreview) pricePreview.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -637,6 +683,38 @@
         if (e.key === 'Enter') {
           e.preventDefault();
           e.stopPropagation();
+        }
+      });
+    }
+
+    // Phone field UX: clear validation errors as soon as the user starts typing
+    const dashboardManualBookingPhoneInput = document.getElementById('dashboardManualBookingPhoneInput');
+    if (dashboardManualBookingPhoneInput) {
+      dashboardManualBookingPhoneInput.addEventListener('input', function () {
+        if (String(this.value || '').trim()) {
+          clearDashboardManualBookingPhoneError();
+        }
+      });
+      dashboardManualBookingPhoneInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          // Avoid accidental form submit when pressing Enter inside phone
+        }
+      });
+      dashboardManualBookingPhoneInput.addEventListener('blur', function () {
+        // Re-validate on blur only to toggle error state (no scroll)
+        const value = String(this.value || '').trim();
+        const phoneError = document.getElementById('dashboardManualBookingPhoneError');
+        if (!value) {
+          if (phoneError) {
+            phoneError.textContent = 'رقم الهاتف مطلوب.';
+            phoneError.classList.remove('hidden');
+          }
+          this.classList.add('is-invalid');
+          this.setAttribute('aria-invalid', 'true');
+        } else {
+          clearDashboardManualBookingPhoneError();
         }
       });
     }
