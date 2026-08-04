@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
@@ -29,6 +30,31 @@ from notifications.services import save_admin_notification_token, save_subscript
 
 ZERO_DECIMAL = Decimal('0.00')
 
+BOOKINGS_LIST_SORT_OPTIONS = {
+    'newest': ('-created_at', '-id'),
+    'oldest': ('created_at', 'id'),
+    'arrival_soon': ('check_in', 'id'),
+    'arrival_late': ('-check_in', '-id'),
+    'total_high': ('-total_price', '-id'),
+    'total_low': ('total_price', 'id'),
+}
+BOOKINGS_LIST_DEFAULT_SORT = 'newest'
+BOOKINGS_LIST_SORT_LABELS_AR = [
+    ('newest', 'الأحدث أولاً'),
+    ('oldest', 'الأقدم أولاً'),
+    ('arrival_soon', 'الأقرب وصولاً'),
+    ('arrival_late', 'الأبعد وصولاً'),
+    ('total_high', 'الأعلى سعراً'),
+    ('total_low', 'الأقل سعراً'),
+]
+BOOKINGS_LIST_PER_PAGE_OPTIONS = (10, 20, 50, 100)
+BOOKINGS_LIST_DEFAULT_PER_PAGE = 20
+
+
+def apply_bookings_list_ordering(queryset, sort_key):
+    ordering = BOOKINGS_LIST_SORT_OPTIONS.get(sort_key, BOOKINGS_LIST_SORT_OPTIONS[BOOKINGS_LIST_DEFAULT_SORT])
+    return queryset.order_by(*ordering)
+
 
 def amount_sum(queryset):
     return queryset.aggregate(total=Sum('amount'))['total'] or ZERO_DECIMAL
@@ -41,7 +67,7 @@ def movement_sum(queryset, directions):
 @dashboard_user_required
 def home(request):
     settings = SiteSettings.load()
-    recent_bookings = Booking.objects.all()[:6]
+    recent_bookings = Booking.objects.all().order_by('-created_at', '-id')[:6]
     today_availability = get_day_availability(day=timezone.localdate(), include_pending=False)
     context = {
         'total_rooms': settings.total_rooms,
@@ -314,14 +340,60 @@ def bookings_list(request):
     if specific_date:
         bookings = bookings.filter(check_in__lte=specific_date, check_out__gte=specific_date)
 
+    sort = (request.GET.get('sort') or '').strip() or BOOKINGS_LIST_DEFAULT_SORT
+    if sort not in BOOKINGS_LIST_SORT_OPTIONS:
+        sort = BOOKINGS_LIST_DEFAULT_SORT
+    bookings = apply_bookings_list_ordering(bookings, sort)
+
+    try:
+        per_page = int(request.GET.get('per_page', BOOKINGS_LIST_DEFAULT_PER_PAGE))
+    except (TypeError, ValueError):
+        per_page = BOOKINGS_LIST_DEFAULT_PER_PAGE
+    if per_page not in BOOKINGS_LIST_PER_PAGE_OPTIONS:
+        min_opt = min(BOOKINGS_LIST_PER_PAGE_OPTIONS)
+        max_opt = max(BOOKINGS_LIST_PER_PAGE_OPTIONS)
+        if per_page < min_opt:
+            per_page = min_opt
+        elif per_page > max_opt:
+            per_page = max_opt
+        else:
+            per_page = BOOKINGS_LIST_DEFAULT_PER_PAGE
+
+    paginator = Paginator(bookings, per_page)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except Exception:
+        page_obj = paginator.page(1)
+
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+    try:
+        query_params_str = query_params.urlencode()
+    except Exception:
+        query_params_str = ''
+
+    start_idx = page_obj.start_index() if page_obj.paginator.count else 0
+    end_idx = page_obj.end_index() if page_obj.paginator.count else 0
+
     return render(request, 'dashboard/bookings/list.html', {
-        'bookings': bookings,
+        'bookings': page_obj.object_list,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'per_page': per_page,
+        'per_page_options': BOOKINGS_LIST_PER_PAGE_OPTIONS,
+        'current_sort': sort,
+        'sort_options': BOOKINGS_LIST_SORT_LABELS_AR,
         'status_choices': Booking.Status.choices,
         'filters': {
             'status': status,
             'mobile': mobile,
             'specific_date': specific_date_raw,
         },
+        'query_params': query_params_str,
+        'showing_start': start_idx,
+        'showing_end': end_idx,
+        'total_count': paginator.count,
     })
 
 
