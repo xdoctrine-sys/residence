@@ -268,7 +268,7 @@
       rows.push({
         label: 'المبلغ المدفوع مقدماً',
         value: `${String(Number(advance || 0).toFixed(3))} ${String(currency || '')}`,
-        cls: advanceError ? 'is-error' : '',
+        cls: advanceError ? 'is-error' : 'is-advance',
         note: advanceError || '',
       });
       rows.push({
@@ -278,24 +278,17 @@
       });
       pricePreviewBody.innerHTML = rows.map((r) => {
         const cls = r.cls ? `preview-row ${r.cls}` : 'preview-row';
-        const valueCls = r.cls === 'is-total'
-          ? 'font-bold text-indigo-600 text-base'
-          : r.cls === 'is-remaining'
-            ? 'font-semibold text-emerald-700'
-            : r.cls === 'is-error'
-              ? 'font-semibold text-red-600'
-              : 'font-semibold text-slate-900';
         const note = r.note
           ? `<p class="col-span-2 text-[11px] leading-5 text-slate-500">${r.note}</p>`
           : '';
-        const labelHtml = `<span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span>`;
+        const labelHtml = `<span>${r.label}</span><span>${r.value}</span>`;
         if (note) {
           return `<div class="${cls} col-span-2 flex flex-col gap-1">
             <div class="flex items-start justify-between gap-3">${labelHtml}</div>
             <div>${note}</div>
           </div>`;
         }
-        return `<div class="${cls}"><span class="text-slate-500">${r.label}</span><span class="${valueCls}">${r.value}</span></div>`;
+        return `<div class="${cls}"><span>${r.label}</span><span>${r.value}</span></div>`;
       }).join('');
     }
 

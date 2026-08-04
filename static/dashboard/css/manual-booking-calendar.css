@@ -199,28 +199,132 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
   border: 1px solid #e5e7eb;
   background: #f8fafc;
   color: #0f172a;
 }
 
-.dashboard-price-preview .preview-row.is-total {
-  grid-column: 1 / -1;
-  border-color: #c7d2fe;
-  background: #eef2ff;
-  color: #312e81;
+.dashboard-price-preview .preview-row span:first-child {
+  color: #64748b;
   font-weight: 600;
 }
 
-.dashboard-price-preview .preview-row span:first-child {
-  color: #64748b;
+.dashboard-price-preview .preview-row span:last-child {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.dashboard-price-preview .preview-row.is-total {
+  grid-column: 1 / -1;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #1e1b4b;
 }
 
 .dashboard-price-preview .preview-row.is-total span:first-child {
-  color: #4338ca;
-  font-weight: 600;
+  color: #3730a3;
+  font-weight: 700;
+}
+
+.dashboard-price-preview .preview-row.is-total span:last-child {
+  color: #1e1b4b;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.dashboard-price-preview .preview-row.is-advance {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.dashboard-price-preview .preview-row.is-advance span:first-child {
+  color: #047857;
+  font-weight: 700;
+}
+
+.dashboard-price-preview .preview-row.is-advance span:last-child {
+  color: #065f46;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.dashboard-price-preview .preview-row.is-remaining {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+}
+
+.dashboard-price-preview .preview-row.is-remaining span:first-child {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.dashboard-price-preview .preview-row.is-remaining span:last-child {
+  color: #92400e;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.dashboard-price-preview .preview-row.is-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
+}
+
+.dashboard-price-preview .preview-row.is-error span:first-child {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.dashboard-price-preview .preview-row.is-error span:last-child {
+  color: #7f1d1d;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+/* High-contrast payment summary rows used in booking detail + shared panels */
+.payment-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  margin-top: 0.75rem;
+  direction: rtl;
+}
+
+.payment-summary-row .payment-summary-label {
+  font-weight: 700;
+  color: inherit;
+  opacity: 0.95;
+}
+
+.payment-summary-row .payment-summary-value {
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: inherit;
+}
+
+.payment-summary-total {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #1e1b4b;
+}
+
+.payment-summary-advance {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.payment-summary-remaining {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
 }
 
 @media (max-width: 640px) {
@@ -246,5 +350,25 @@
     min-height: 44px;
     font-size: 13px;
     border-radius: 10px;
+  }
+
+  .dashboard-price-preview .preview-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .dashboard-price-preview .preview-row span:last-child {
+    font-size: 1.15rem;
+  }
+
+  .payment-summary-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .payment-summary-row .payment-summary-value {
+    font-size: 1.15rem;
   }
 }

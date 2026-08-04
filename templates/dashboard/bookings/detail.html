@@ -82,17 +82,17 @@
             <p class="mt-1 text-xs text-slate-300">تم استخدام سعر يدوي لكل ليلة بدلاً من السعر الافتراضي.</p>
           </div>
         {% endif %}
-        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-4 py-3 text-sm">
-          <p class="text-slate-400">الإجمالي</p>
-          <p class="font-semibold text-white">{{ booking.total_price }} {{ site_settings.currency }}</p>
+        <div class="payment-summary-row payment-summary-total">
+          <span class="payment-summary-label">الإجمالي</span>
+          <strong class="payment-summary-value">{{ booking.total_price }} {{ site_settings.currency }}</strong>
         </div>
-        <div class="flex items-center justify-between rounded-xl border border-emerald-900/60 bg-emerald-900/10 px-4 py-3 text-sm">
-          <p class="text-emerald-200/90">المبلغ المدفوع مقدماً</p>
-          <p class="font-semibold text-emerald-200">{{ booking.advance_amount }} {{ site_settings.currency }}</p>
+        <div class="payment-summary-row payment-summary-advance">
+          <span class="payment-summary-label">المبلغ المدفوع مقدماً</span>
+          <strong class="payment-summary-value">{{ booking.advance_amount }} {{ site_settings.currency }}</strong>
         </div>
-        <div class="flex items-center justify-between rounded-xl border border-amber-800/70 bg-amber-900/10 px-4 py-3 text-sm">
-          <p class="text-amber-100/90">المبلغ المتبقي</p>
-          <p class="font-bold text-amber-200">{{ booking.remaining_amount }} {{ site_settings.currency }}</p>
+        <div class="payment-summary-row payment-summary-remaining">
+          <span class="payment-summary-label">المبلغ المتبقي</span>
+          <strong class="payment-summary-value">{{ booking.remaining_amount }} {{ site_settings.currency }}</strong>
         </div>
       </div>
     </div>
