@@ -1,6 +1,8 @@
 
 {% extends "dashboard/base.html" %}
 
+{% load static %}
+
 {% block page_eyebrow %}نظرة عامة{% endblock %}
 {% block page_title %}نظرة عامة على لوحة التحكم{% endblock %}
 {% block page_description %}تابع الطلب على الحجوزات والإيرادات والطاقة الاستيعابية وآخر النشاطات من مساحة عمل أوضح وأسرع.{% endblock %}
@@ -93,13 +95,21 @@
       <a href="{% url 'dashboard:calendar' %}" class="btn-secondary px-3 py-2 text-xs">إدارة</a>
     </div>
     <div class="overflow-x-auto">
-      <div id="dashboard-home-calendar" class="min-w-[720px]"></div>
+      {% if calendar_mode == "short" %}
+        {% include "dashboard/calendar/_short_calendar.html" %}
+      {% else %}
+        <div id="dashboard-home-calendar" class="min-w-[720px]"></div>
+      {% endif %}
     </div>
   </div>
 </div>
 {% endblock %}
 
 {% block dashboard_js %}
+{% if calendar_mode == "short" %}
+  <link rel="stylesheet" href="{% static 'dashboard/css/short-calendar.css' %}?v=short-calendar-home-1">
+  <script src="{% static 'dashboard/js/short-calendar.js' %}?v=short-calendar-home-1" defer></script>
+{% else %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     const calendarEl = document.getElementById('dashboard-home-calendar');
@@ -134,4 +144,5 @@
       });
   });
 </script>
+{% endif %}
 {% endblock %}

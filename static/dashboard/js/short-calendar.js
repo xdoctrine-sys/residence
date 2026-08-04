@@ -3,10 +3,11 @@
   'use strict';
 
   document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector('[data-dashboard-short-calendar]');
     const grid = document.getElementById('dashboardShortCalendarGrid');
     const monthLabel = document.getElementById('shortCalendarMonthLabel');
-    const prevBtn = document.querySelector('[data-short-calendar-prev]');
-    const nextBtn = document.querySelector('[data-short-calendar-next]');
+    const prevBtn = root ? root.querySelector('[data-short-calendar-prev]') : document.querySelector('[data-short-calendar-prev]');
+    const nextBtn = root ? root.querySelector('[data-short-calendar-next]') : document.querySelector('[data-short-calendar-next]');
     const drawer = document.getElementById('dashboardDayBookingsDrawer');
     const drawerTitle = document.getElementById('dashboardDayBookingsTitle');
     const drawerClose = document.getElementById('dashboardDayBookingsClose');
@@ -14,10 +15,14 @@
 
     if (!grid || !monthLabel) return;
 
-    const SHORT_DATA_URL = (window.__shortCalendarDataUrl ||
+    const endpointFromRoot = root && root.dataset ? root.dataset.shortCalendarEndpoint : null;
+    const SHORT_DATA_URL = (
+      endpointFromRoot ||
+      window.__shortCalendarDataUrl ||
       (document.querySelector('meta[name="dashboard-short-calendar-url"]') &&
         document.querySelector('meta[name="dashboard-short-calendar-url"]').getAttribute('content')) ||
-      window.location.origin + '/dashboard/api/calendar/short-data/');
+      window.location.origin + '/dashboard/api/calendar/short-data/'
+    );
 
     const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const MONTH_LABELS = [

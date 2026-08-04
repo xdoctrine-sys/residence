@@ -72,6 +72,11 @@ def home(request):
     settings = SiteSettings.load()
     recent_bookings = Booking.objects.all().order_by('-created_at', '-id')[:6]
     today_availability = get_day_availability(day=timezone.localdate(), include_pending=False)
+
+    calendar_mode = getattr(settings, 'dashboard_calendar_mode', SiteSettings.DASHBOARD_CALENDAR_FULL) or SiteSettings.DASHBOARD_CALENDAR_FULL
+    if calendar_mode not in {SiteSettings.DASHBOARD_CALENDAR_FULL, SiteSettings.DASHBOARD_CALENDAR_SHORT}:
+        calendar_mode = SiteSettings.DASHBOARD_CALENDAR_FULL
+
     context = {
         'total_rooms': settings.total_rooms,
         'pending_count': Booking.objects.filter(status=Booking.Status.PENDING).count(),
@@ -80,6 +85,8 @@ def home(request):
         'recent_bookings': recent_bookings,
         'availability_today': today_availability.available_for_confirmed,
         'show_booking_secondary_markers': False,
+        'calendar_mode': calendar_mode,
+        'site_settings': settings,
     }
     return render(request, 'dashboard/home.html', context)
 
