@@ -4,10 +4,18 @@ from datetime import timedelta
 from dashboard.form_styles import apply_widget_classes
 from bookings.models import BlockedDate, Booking, SpecialPrice
 from bookings.services import calculate_booking_price, validate_booking_request
+from django.utils import timezone
 
 
 class DateInput(forms.DateInput):
     input_type = 'date'
+
+    def __init__(self, attrs=None, min_today=False, **kwargs):
+        attrs = dict(attrs or {})
+        if min_today:
+            today_local = timezone.localdate()
+            attrs.setdefault('min', today_local.isoformat())
+        super().__init__(attrs=attrs, **kwargs)
 
 
 class AdminBookingForm(forms.ModelForm):
@@ -279,12 +287,19 @@ class AdminBookingForm(forms.ModelForm):
 
     def clean(self):
         from decimal import Decimal
+        from django.utils import timezone
         cleaned_data = super().clean()
         check_in = cleaned_data.get('check_in')
         check_out = cleaned_data.get('check_out')
         if not check_in:
             raise forms.ValidationError(
                 "يرجى اختيار يوم واحد على الأقل للحجز."
+            )
+        today_local = timezone.localdate()
+        is_new = self.instance.pk is None
+        if is_new and check_in < today_local:
+            raise forms.ValidationError(
+                "لا يمكن أن يكون تاريخ الدخول في الماضي. تاريخ اليوم هو %s." % (today_local.isoformat(),)
             )
         if not check_out or check_out <= check_in:
             check_out = check_in + timedelta(days=1)
@@ -516,8 +531,8 @@ class BookingRequestForm(forms.ModelForm):
             'customer_message',
         ]
         widgets = {
-            'check_in': DateInput(),
-            'check_out': DateInput(),
+            'check_in': DateInput(min_today=True),
+            'check_out': DateInput(min_today=True),
             'customer_message': forms.Textarea(attrs={'rows': 3}),
         }
 

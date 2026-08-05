@@ -213,8 +213,16 @@
     }
 
     function validateDashboardManualBookingDates() {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const todayIso = formatLocalDate(today);
       if (!selectedStartDate) {
         return { ok: false, error: 'يرجى اختيار يوم واحد على الأقل للحجز.' };
+      }
+      if (selectedStartDate < todayIso) {
+        showError('لا يمكن أن يكون تاريخ الدخول في الماضي. الرجاء اختيار يوم من اليوم فما بعد.');
+        if (summary) summary.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        clearDashboardStayDays();
+        return { ok: false, error: 'تاريخ الدخول في الماضي غير مسموح.' };
       }
       if (selectedRangeContainsUnavailable()) {
         return { ok: false, error: 'الفترة المحددة تحتوي على أيام غير متوفرة. الرجاء تعديل التحديد.' };
@@ -419,6 +427,11 @@
       }
       showError('');
       const today = new Date(); today.setHours(0, 0, 0, 0);
+      const todayIso = formatLocalDate(today);
+      if (dateIso < todayIso) {
+        showError('لا يمكن اختيار أيام في الماضي. الرجاء اختيار يوم من اليوم فما بعد.');
+        return;
+      }
       const chosen = parseLocalDate(dateIso);
 
       if (dateSelectionPhase === 'idle' || dateSelectionPhase === 'complete') {
@@ -434,6 +447,11 @@
           selectedEndDate = null;
           dateSelectionPhase = 'complete';
         } else if (dateIso < selectedStartDate) {
+          if (selectedStartDate < todayIso) {
+            showError('لا يمكن اختيار أيام في الماضي. تم مسح التحديد.');
+            clearDashboardStayDays();
+            return;
+          }
           selectedStartDate = dateIso;
           selectedEndDate = null;
           dateSelectionPhase = 'selecting-end';
@@ -472,6 +490,7 @@
     function renderDashboardManualCalendar() {
       if (!container) return;
       const today = new Date(); today.setHours(0, 0, 0, 0);
+      const todayIso = formatLocalDate(today);
       const count = daysInMonth(viewYear, viewMonth);
       const firstDay = new Date(viewYear, viewMonth, 1);
       const leadingBlanks = mondayFirstIndex(firstDay);
@@ -487,7 +506,9 @@
       for (let i = 0; i < leadingBlanks; i += 1) cells.push({ iso: '', muted: true });
       for (let d = 1; d <= count; d += 1) {
         const dateObj = new Date(viewYear, viewMonth, d);
-        cells.push({ iso: formatLocalDate(dateObj), dateObj, muted: false });
+        const iso = formatLocalDate(dateObj);
+        const isPast = iso < todayIso;
+        cells.push({ iso, dateObj, muted: false, isPast });
       }
       while (cells.length % 7 !== 0) cells.push({ iso: '', muted: true });
 
@@ -495,6 +516,7 @@
         if (cell.muted) return `<button type="button" class="dashboard-manual-calendar-day is-muted" disabled></button>`;
         const classes = ['dashboard-manual-calendar-day'];
         if (isSameDayLocal(cell.dateObj, today)) classes.push('is-today');
+        if (cell.isPast) classes.push('is-past');
         if (unavailableSet.has(cell.iso)) classes.push('is-unavailable');
         if (isInSelectedRange(cell.iso)) {
           if (selectedStartDate === cell.iso && getEffectiveEndDate() === cell.iso) {
@@ -507,7 +529,8 @@
             classes.push('is-in-range');
           }
         }
-        return `<button type="button" class="${classes.join(' ')}" data-date="${cell.iso}">${cell.dateObj.getDate()}</button>`;
+        const disabledAttr = cell.isPast ? ' disabled aria-disabled="true" title="لا يمكن اختيار أيام في الماضي."' : '';
+        return `<button type="button" class="${classes.join(' ')}" data-date="${cell.iso}"${disabledAttr}>${cell.dateObj.getDate()}</button>`;
       }).join('');
 
       container.innerHTML = `

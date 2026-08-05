@@ -866,6 +866,12 @@ function initBookingModal() {
       return false;
     }
 
+    if (isPastDate(selectedStartDate)) {
+      showBookingDatesError('Arrival date cannot be in the past. Please choose today or a future date.');
+      clearDatesSelection();
+      return false;
+    }
+
     const effectiveEndDate = getEffectiveEndDate();
 
     if (rangeContainsUnavailableDate(selectedStartDate, effectiveEndDate)) {

@@ -153,6 +153,16 @@
   cursor: not-allowed;
 }
 
+.dashboard-manual-calendar-day.is-past {
+  background: #f3f4f6 !important;
+  border-color: #e5e7eb !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  opacity: 0.8;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+
 .dashboard-manual-calendar-day.is-disabled {
   opacity: 0.35;
   pointer-events: none;
