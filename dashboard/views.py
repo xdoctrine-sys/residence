@@ -929,22 +929,54 @@ def notification_settings_view(request):
 @dashboard_user_required
 @require_GET
 def pending_bookings_notifications_api(request):
-    pending_bookings = Booking.objects.filter(status=Booking.Status.PENDING).order_by('-created_at')[:10]
-    latest = [
-        {
+    from datetime import timedelta
+    from django.utils import timezone
+    now = timezone.now()
+    recency_cutoff = now - timedelta(days=2)
+    target_statuses = {Booking.Status.PENDING, Booking.Status.CONFIRMED}
+    recent_bookings = (
+        Booking.objects.filter(status__in=target_statuses, created_at__gte=recency_cutoff)
+        .order_by('-created_at')[:10]
+    )
+    latest = []
+    for booking in recent_bookings:
+        status_value = booking.status
+        if status_value == Booking.Status.PENDING:
+            status_label = 'معلق'
+            badge_class = 'bg-amber-100 text-amber-700 border-amber-200'
+            is_priority = True
+        elif status_value == Booking.Status.CONFIRMED:
+            status_label = 'مؤكد'
+            badge_class = 'bg-indigo-100 text-indigo-700 border-indigo-200'
+            is_priority = True
+        else:
+            status_label = booking.get_status_display() or str(status_value or '')
+            badge_class = 'bg-slate-100 text-slate-700 border-slate-200'
+            is_priority = False
+        latest.append({
             'id': booking.pk,
             'full_name': booking.full_name,
             'check_in': booking.check_in.isoformat(),
             'check_out': booking.check_out.isoformat(),
             'rooms_count': booking.rooms_count,
+            'status': status_value,
+            'status_label': status_label,
+            'badge_class': badge_class,
+            'is_priority': bool(is_priority),
+            'total_price': str(booking.total_price) if booking.total_price is not None else '0',
+            'phone': booking.phone or '',
+            'payment_status': booking.payment_status or '',
             'created_at': booking.created_at.isoformat(),
             'booking_url': f'/dashboard/bookings/{booking.pk}/',
-        }
-        for booking in pending_bookings
-    ]
+        })
+    pending_count = Booking.objects.filter(status=Booking.Status.PENDING).count()
+    priority_ids = [b['id'] for b in latest if b.get('is_priority')]
     return JsonResponse({
-        'count': Booking.objects.filter(status=Booking.Status.PENDING).count(),
+        'count': pending_count,
+        'priority_count': len(priority_ids),
+        'pending_count': pending_count,
         'latest': latest,
+        'server_now': now.isoformat(),
     })
 
 
