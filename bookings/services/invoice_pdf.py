@@ -58,9 +58,20 @@ def _to_decimal(value):
         return Decimal("0")
 
 
+def get_invoice_currency(site_settings):
+    return (
+        _s(getattr(site_settings, "invoice_currency", None))
+        or _s(getattr(site_settings, "currency", None))
+        or _s(getattr(site_settings, "site_currency", None))
+        or "QAR"
+    )
+
+
 def format_money(value, currency):
     amount = _to_decimal(value)
-    currency_clean = _s(currency) or "OMR"
+    currency_clean = _s(currency)
+    if not currency_clean:
+        return f"{amount:,.3f}"
     try:
         formatted = f"{amount:,.3f}"
     except Exception:
@@ -191,7 +202,7 @@ def _build_styles():
             fontName="Helvetica-Bold",
             fontSize=26,
             leading=30,
-            textColor=colors.white,
+            textColor=colors.HexColor("#1e3a8a"),
             alignment=0,
         ),
         "invoice_subtitle": make(
@@ -200,31 +211,31 @@ def _build_styles():
             fontName="Helvetica",
             fontSize=10,
             leading=13,
-            textColor=colors.HexColor("#dbeafe"),
+            textColor=colors.HexColor("#475569"),
         ),
-        "company_white": make(
-            "InvCompanyWhite",
+        "company_name_dark": make(
+            "InvCompanyDark",
             sheet["Normal"],
             fontName="Helvetica",
             fontSize=9,
             leading=12,
-            textColor=colors.HexColor("#bfdbfe"),
+            textColor=colors.HexColor("#334155"),
         ),
-        "meta_label_white": make(
-            "InvMetaLabelWhite",
+        "meta_label": make(
+            "InvMetaLabel",
             sheet["Normal"],
             fontName="Helvetica",
             fontSize=9,
             leading=12,
-            textColor=colors.HexColor("#dbeafe"),
+            textColor=colors.HexColor("#64748b"),
         ),
-        "meta_value_white": make(
-            "InvMetaValueWhite",
+        "meta_value": make(
+            "InvMetaValue",
             sheet["Normal"],
             fontName="Helvetica-Bold",
             fontSize=9.5,
             leading=12,
-            textColor=colors.white,
+            textColor=colors.HexColor("#0f172a"),
             alignment=2,
         ),
         "table_header": make(
@@ -312,22 +323,39 @@ class SectionDivider(Flowable):
 
 
 def _build_header_block(styles, site_settings, invoice_number, booking_id, generated_date, logo_flowable):
-    invoice_title = Paragraph("INVOICE", styles["invoice_title"])
-    invoice_subtitle = Paragraph("Booking Invoice", styles["invoice_subtitle"])
-
     company_name = (
         _safe(site_settings, "invoice_company_name")
         or _safe(site_settings, "residence_name")
         or _safe(site_settings, "site_name")
         or ""
     )
-    company_para = Paragraph(company_name, styles["company_white"]) if company_name else Spacer(1, 2)
+    company_para = Paragraph(company_name, styles["company_name_dark"]) if company_name else Spacer(1, 2)
 
-    left_story = [invoice_title, invoice_subtitle, Spacer(1, 2), company_para]
     if logo_flowable is not None:
         left_inner = Table(
-            [[logo_flowable, left_story]],
-            colWidths=[150, 250],
+            [[logo_flowable, Spacer(1, 4)], [Spacer(1, 4), company_para]],
+            colWidths=[150, 260],
+            rowHeights=[None, None],
+            hAlign="LEFT",
+        )
+        left_inner.setStyle(
+            TableStyle(
+                [
+                    ("SPAN", (0, 0), (0, 1)),
+                    ("VALIGN", (0, 0), (0, 1), "MIDDLE"),
+                    ("VALIGN", (1, 0), (1, 0), "BOTTOM"),
+                    ("VALIGN", (1, 1), (1, 1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+    else:
+        left_inner = Table(
+            [[company_para]],
+            colWidths=[410],
             hAlign="LEFT",
         )
         left_inner.setStyle(
@@ -341,13 +369,11 @@ def _build_header_block(styles, site_settings, invoice_number, booking_id, gener
                 ]
             )
         )
-    else:
-        left_inner = left_story
 
     def meta_row(label, value):
         return [
-            Paragraph(f"{label}:", styles["meta_label_white"]),
-            Paragraph(_s(value), styles["meta_value_white"]),
+            Paragraph(f"{label}:", styles["meta_label"]),
+            Paragraph(_s(value), styles["meta_value"]),
         ]
 
     booking_id_label = f"BK-{int(booking_id):06d}" if booking_id else ""
@@ -370,25 +396,63 @@ def _build_header_block(styles, site_settings, invoice_number, booking_id, gener
         )
     )
 
-    header = Table(
+    header_meta = Table(
         [[left_inner, meta_table]],
         colWidths=[420, 210],
         hAlign="CENTER",
     )
-    header.setStyle(
+    header_meta.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#2563eb")),
-                ("BOX", (0, 0), (-1, -1), 0, colors.HexColor("#2563eb")),
-                ("TOPPADDING", (0, 0), (-1, -1), 16),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 16),
-                ("LEFTPADDING", (0, 0), (0, -1), 20),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 20),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#e5e7eb")),
+                ("TOPPADDING", (0, 0), (-1, -1), 14),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 14),
+                ("LEFTPADDING", (0, 0), (0, -1), 18),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 18),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ]
         )
     )
-    return header
+
+    title_content = [
+        Paragraph("INVOICE", styles["invoice_title"]),
+        Paragraph("Booking Invoice", styles["invoice_subtitle"]),
+    ]
+    title_block = Table(
+        [[title_content, Spacer(1, 1)]],
+        colWidths=[560, 70],
+        hAlign="CENTER",
+    )
+    title_block.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+
+    wrapper = Table(
+        [[header_meta], [Spacer(1, 14)], [title_block]],
+        colWidths=[630],
+        hAlign="CENTER",
+    )
+    wrapper.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return wrapper
 
 
 def _build_party_block(styles, site_settings, guest_name, guest_phone, guest_email):
@@ -563,45 +627,49 @@ def _build_amounts_table(styles, nights_val, unit_price_val, sub_total_val, tota
 
 
 def _build_payment_summary(styles, total_val, advance_val, balance_val, currency):
-    rows = [
-        ["Total Amount", total_val, "#eef2ff", "#1e3a8a", "#1e1b4b", "#c7d2fe"],
-        ["Advance Paid", advance_val, "#ecfdf5", "#064e3b", "#065f46", "#a7f3d0"],
-        ["Balance Due", balance_val, "#fffbeb", "#92400e", "#92400e", "#fcd34d"],
+    label_style_l = ParagraphStyle(
+        "InvPayLabelL",
+        parent=styles["bold"],
+        fontSize=10,
+        textColor=colors.HexColor("#0f172a"),
+    )
+    value_style_r = ParagraphStyle(
+        "InvPayValueR",
+        parent=styles["value"],
+        fontSize=10.5,
+        textColor=colors.HexColor("#0f172a"),
+        alignment=2,
+    )
+    data = [
+        [
+            Paragraph("Total Amount", label_style_l),
+            Paragraph(format_money(total_val, currency), value_style_r),
+        ],
+        [
+            Paragraph("Advance Paid", label_style_l),
+            Paragraph(format_money(advance_val, currency), value_style_r),
+        ],
+        [
+            Paragraph("Balance Due", label_style_l),
+            Paragraph(format_money(balance_val, currency), value_style_r),
+        ],
     ]
-    data = []
-    for label, amount, bg, fg_l, fg_v, border_color in rows:
-        left_style = ParagraphStyle(
-            "InvPayLabel",
-            parent=styles["bold"],
-            textColor=colors.HexColor(fg_l),
-        )
-        right_style = ParagraphStyle(
-            "InvPayValue",
-            parent=styles["value"],
-            fontSize=11,
-            textColor=colors.HexColor(fg_v),
-            alignment=2,
-        )
-        data.append(
-            [
-                Paragraph(label, left_style),
-                Paragraph(format_money(amount, currency), right_style),
-            ]
-        )
-    summary = Table(data, colWidths=[390, 240], hAlign="CENTER")
+    summary = Table(data, colWidths=[320, 160], hAlign="RIGHT")
     style_cmds = [
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e5e7eb")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef2ff")),
+        ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#ecfdf5")),
+        ("BACKGROUND", (0, 2), (-1, 2), colors.HexColor("#fffbeb")),
+        ("TEXTCOLOR", (0, 0), (-1, -1), colors.HexColor("#0f172a")),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 10),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 16),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 16),
-        ("TOPPADDING", (0, 0), (-1, -1), 12),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
-        ("LINEBELOW", (0, 0), (-1, -2), 0.6, colors.white),
     ]
-    bg_colors = ["#eef2ff", "#ecfdf5", "#fffbeb"]
-    border_colors = ["#c7d2fe", "#a7f3d0", "#fcd34d"]
-    for i in range(3):
-        style_cmds.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor(bg_colors[i])))
-        style_cmds.append(("BOX", (0, i), (-1, i), 0.5, colors.HexColor(border_colors[i])))
     summary.setStyle(TableStyle(style_cmds))
     section = [
         Paragraph("PAYMENT SUMMARY", styles["section_title"]),
@@ -635,7 +703,7 @@ def _build_story(styles, booking, site_settings, terms_url):
     booking_id = getattr(booking, "id", "")
     generated_date = date.today().strftime("%Y-%m-%d")
 
-    currency = _safe(site_settings, "invoice_currency") or _safe(site_settings, "currency") or "OMR"
+    currency = get_invoice_currency(site_settings)
 
     check_in = None
     check_out = None
