@@ -1,12 +1,21 @@
 from io import BytesIO
 from datetime import date
-import os
 import logging
+from decimal import Decimal, InvalidOperation
 
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import mm
 from reportlab.lib import colors
-from reportlab.pdfgen import canvas
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+    Image,
+    Flowable,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +47,27 @@ def _safe(obj, attr, default=""):
     return v
 
 
+def _to_decimal(value):
+    if value is None or value == "":
+        return Decimal("0")
+    try:
+        if isinstance(value, Decimal):
+            return value
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0")
+
+
+def format_money(value, currency):
+    amount = _to_decimal(value)
+    currency_clean = _s(currency) or "OMR"
+    try:
+        formatted = f"{amount:,.3f}"
+    except Exception:
+        formatted = f"{amount}"
+    return f"{formatted} {currency_clean}"
+
+
 def _resolve_logo_field(site_settings):
     for attr in ("invoice_logo", "logo", "site_logo", "company_logo", "public_logo"):
         candidate = getattr(site_settings, attr, None)
@@ -46,117 +76,566 @@ def _resolve_logo_field(site_settings):
     return None
 
 
-def _draw_invoice_logo(pdf, site_settings, x, y, width=46 * mm, height=24 * mm):
+def get_invoice_logo_flowable(site_settings, max_width=140, max_height=60):
     logo_field = _resolve_logo_field(site_settings)
     if not logo_field:
-        return None, None, None
+        return None
     try:
-        logo_path = getattr(logo_field, "path", None)
-        if not logo_path or not os.path.isfile(logo_path):
-            return None, None, None
-        from reportlab.lib.utils import ImageReader
-        reader = ImageReader(logo_path)
-        orig_w, orig_h = reader.getSize()
-        if not orig_w or not orig_h:
-            return None, None, None
-        scale = min(width / float(orig_w), height / float(orig_h))
-        drawn_w = float(orig_w) * scale
-        drawn_h = float(orig_h) * scale
-        pdf.drawImage(
-            reader,
-            x,
-            y,
-            width=drawn_w,
-            height=drawn_h,
-            preserveAspectRatio=True,
-            mask="auto",
-        )
-        return drawn_w, drawn_h, logo_path
+        logo_field.open("rb")
+        logo_bytes = BytesIO(logo_field.read())
+        try:
+            logo_field.close()
+        except Exception:
+            pass
+        img = Image(logo_bytes)
+        img.hAlign = "LEFT"
+        try:
+            img._restrictSize(max_width, max_height)
+        except Exception:
+            iw = img.drawWidth
+            ih = img.drawHeight
+            if iw and ih and (iw > max_width or ih > max_height):
+                scale = min(float(max_width) / iw, float(max_height) / ih)
+                img.drawWidth = iw * scale
+                img.drawHeight = ih * scale
+        return img
     except Exception as exc:
-        logger.warning("Failed to draw invoice logo on booking invoice: %s", exc)
-        return None, None, None
-
-
-def _draw_text_lines(pdf, x, y, lines, font="Helvetica", size=9, color=colors.black, leading=None):
-    if leading is None:
-        leading = int(size * 1.4)
-    pdf.setFont(font, size)
-    pdf.setFillColor(color)
-    current_y = y
-    for ln in lines:
-        if ln is None:
-            ln = ""
-        ln = str(ln)
-        pdf.drawString(x, current_y, ln)
-        current_y -= leading
-    return current_y
-
-
-def _draw_section_title(pdf, x, y, width, title):
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(colors.HexColor("#0f172a"))
-    pdf.drawString(x, y, title)
-    line_y = y - 3
-    pdf.setStrokeColor(colors.HexColor("#e5e7eb"))
-    pdf.setLineWidth(0.6)
-    pdf.line(x, line_y, x + width, line_y)
-    return line_y - 8
-
-
-def _draw_label_value(pdf, x, y, label, value, label_color=colors.HexColor("#64748b"), value_color=colors.HexColor("#0f172a")):
-    pdf.setFont("Helvetica", 9)
-    pdf.setFillColor(label_color)
-    pdf.drawString(x, y, f"{label}")
-    pdf.setFont("Helvetica-Bold", 9)
-    pdf.setFillColor(value_color)
-    pdf.drawRightString(x + 85 * mm, y, f"{_s(value)}")
-    return y - 14
-
-
-def _draw_info_rows(pdf, x, y, rows):
-    cursor_y = y
-    for label, value in rows:
-        if value is None or (isinstance(value, str) and not value.strip()):
-            continue
-        cursor_y = _draw_label_value(pdf, x, cursor_y, label, value)
-    return cursor_y
+        logger.warning("Invoice logo could not be loaded: %s", exc)
+        return None
 
 
 def _resolve_terms_url(site_settings, terms_url):
     if terms_url and isinstance(terms_url, str):
-        value = terms_url.strip().rstrip('/')
+        value = terms_url.strip().rstrip("/")
         if value:
             return value + "/"
-    base = (getattr(site_settings, "public_base_url", None) or "").strip().rstrip('/')
+    base = (getattr(site_settings, "public_base_url", None) or "").strip().rstrip("/")
     if base:
         return base + "/terms-and-rules/"
     return "/terms-and-rules/"
 
 
-def build_booking_invoice_pdf(booking, site_settings, terms_url=None):
-    buffer = BytesIO()
-    width, height = A4
+def _build_styles():
+    sheet = getSampleStyleSheet()
 
-    margin_l = 18 * mm
-    margin_r = 18 * mm
-    content_w = width - margin_l - margin_r
+    def make(name, parent, **kwargs):
+        style = ParagraphStyle(name, parent=parent)
+        for key, value in kwargs.items():
+            setattr(style, key, value)
+        return style
 
-    pdf = canvas.Canvas(buffer, pagesize=A4)
-    pdf.setTitle(f"Invoice Booking {getattr(booking, 'id', '')}")
-    pdf.setAuthor(_safe(site_settings, "site_name", "Dashboard"))
+    styles = {
+        "normal": make(
+            "InvNormal",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=14,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "normal_sm": make(
+            "InvNormalSm",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=8.5,
+            leading=12,
+            textColor=colors.HexColor("#334155"),
+        ),
+        "muted": make(
+            "InvMuted",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=13,
+            textColor=colors.HexColor("#64748b"),
+        ),
+        "bold": make(
+            "InvBold",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=10,
+            leading=14,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "label": make(
+            "InvLabel",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=13,
+            textColor=colors.HexColor("#64748b"),
+        ),
+        "value": make(
+            "InvValue",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "section_title": make(
+            "InvSectionTitle",
+            sheet["Heading4"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=15,
+            textColor=colors.HexColor("#0f172a"),
+            spaceBefore=4,
+            spaceAfter=8,
+            borderWidth=0,
+            borderColor=None,
+        ),
+        "invoice_title": make(
+            "InvInvoiceTitle",
+            sheet["Heading1"],
+            fontName="Helvetica-Bold",
+            fontSize=26,
+            leading=30,
+            textColor=colors.white,
+            alignment=0,
+        ),
+        "invoice_subtitle": make(
+            "InvInvoiceSubtitle",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=10,
+            leading=13,
+            textColor=colors.HexColor("#dbeafe"),
+        ),
+        "company_white": make(
+            "InvCompanyWhite",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=12,
+            textColor=colors.HexColor("#bfdbfe"),
+        ),
+        "meta_label_white": make(
+            "InvMetaLabelWhite",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=12,
+            textColor=colors.HexColor("#dbeafe"),
+        ),
+        "meta_value_white": make(
+            "InvMetaValueWhite",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=12,
+            textColor=colors.white,
+            alignment=2,
+        ),
+        "table_header": make(
+            "InvTableHeader",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "table_cell": make(
+            "InvTableCell",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "terms_title": make(
+            "InvTermsTitle",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=10,
+            leading=14,
+            textColor=colors.HexColor("#0f172a"),
+        ),
+        "terms_body": make(
+            "InvTermsBody",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=14,
+            textColor=colors.HexColor("#334155"),
+        ),
+        "terms_link": make(
+            "InvTermsLink",
+            sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=14,
+            textColor=colors.HexColor("#2563eb"),
+        ),
+        "footer": make(
+            "InvFooter",
+            sheet["Normal"],
+            fontName="Helvetica",
+            fontSize=8.5,
+            leading=12,
+            textColor=colors.HexColor("#64748b"),
+            alignment=1,
+        ),
+        "card_title": make(
+            "InvCardTitle",
+            sheet["Heading5"],
+            fontName="Helvetica-Bold",
+            fontSize=10.5,
+            leading=14,
+            textColor=colors.HexColor("#0f172a"),
+            spaceBefore=0,
+            spaceAfter=8,
+        ),
+    }
+    return styles
 
-    company_name = _safe(site_settings, "invoice_company_name") or _safe(site_settings, "residence_name") or _safe(site_settings, "site_name") or "Company"
+
+class SectionDivider(Flowable):
+    def __init__(self, width=450, color="#e5e7eb", thickness=0.5, space_before=6, space_after=6):
+        super().__init__()
+        self.width = width
+        self.color = colors.HexColor(color)
+        self.thickness = thickness
+        self.space_before = space_before
+        self.space_after = space_after
+        self.height = space_before + thickness + space_after
+
+    def wrap(self, availWidth, availHeight):
+        self.draw_width = min(self.width, availWidth)
+        return (self.draw_width, self.height)
+
+    def draw(self):
+        self.canv.setStrokeColor(self.color)
+        self.canv.setLineWidth(self.thickness)
+        y = self.space_after
+        self.canv.line(0, y, self.draw_width, y)
+
+
+def _build_header_block(styles, site_settings, invoice_number, booking_id, generated_date, logo_flowable):
+    invoice_title = Paragraph("INVOICE", styles["invoice_title"])
+    invoice_subtitle = Paragraph("Booking Invoice", styles["invoice_subtitle"])
+
+    company_name = (
+        _safe(site_settings, "invoice_company_name")
+        or _safe(site_settings, "residence_name")
+        or _safe(site_settings, "site_name")
+        or ""
+    )
+    company_para = Paragraph(company_name, styles["company_white"]) if company_name else Spacer(1, 2)
+
+    left_story = [invoice_title, invoice_subtitle, Spacer(1, 2), company_para]
+    if logo_flowable is not None:
+        left_inner = Table(
+            [[logo_flowable, left_story]],
+            colWidths=[150, 250],
+            hAlign="LEFT",
+        )
+        left_inner.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+    else:
+        left_inner = left_story
+
+    def meta_row(label, value):
+        return [
+            Paragraph(f"{label}:", styles["meta_label_white"]),
+            Paragraph(_s(value), styles["meta_value_white"]),
+        ]
+
+    booking_id_label = f"BK-{int(booking_id):06d}" if booking_id else ""
+    meta_rows = [
+        meta_row("Invoice No", invoice_number),
+        meta_row("Booking ID", booking_id_label),
+        meta_row("Date", generated_date),
+    ]
+    meta_table = Table(meta_rows, colWidths=[80, 130], hAlign="RIGHT")
+    meta_table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+            ]
+        )
+    )
+
+    header = Table(
+        [[left_inner, meta_table]],
+        colWidths=[420, 210],
+        hAlign="CENTER",
+    )
+    header.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#2563eb")),
+                ("BOX", (0, 0), (-1, -1), 0, colors.HexColor("#2563eb")),
+                ("TOPPADDING", (0, 0), (-1, -1), 16),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 16),
+                ("LEFTPADDING", (0, 0), (0, -1), 20),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 20),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]
+        )
+    )
+    return header
+
+
+def _build_party_block(styles, site_settings, guest_name, guest_phone, guest_email):
+    company_name = (
+        _safe(site_settings, "invoice_company_name")
+        or _safe(site_settings, "residence_name")
+        or _safe(site_settings, "site_name")
+        or "Company"
+    )
     company_address = _safe(site_settings, "invoice_company_address") or _safe(site_settings, "address") or ""
-    company_phone = _safe(site_settings, "invoice_company_phone") or _safe(site_settings, "phone") or _safe(site_settings, "whatsapp_number") or ""
+    company_phone = (
+        _safe(site_settings, "invoice_company_phone")
+        or _safe(site_settings, "phone")
+        or _safe(site_settings, "whatsapp_number")
+        or ""
+    )
     company_email = _safe(site_settings, "invoice_company_email") or _safe(site_settings, "email") or ""
     tax_number = _safe(site_settings, "invoice_tax_number") or ""
-    footer_note = _safe(site_settings, "invoice_footer_note") or "Thank you for your booking. / شكرًا لحجزك."
-    currency = _safe(site_settings, "invoice_currency") or _safe(site_settings, "currency") or "OMR"
-    resolved_terms_url = _resolve_terms_url(site_settings, terms_url)
 
+    def build_card(title, body_paragraphs):
+        content = [Paragraph(title, styles["card_title"])]
+        has_body = False
+        for p in body_paragraphs:
+            if p is None:
+                continue
+            content.append(p)
+            has_body = True
+        if not has_body:
+            content.append(Paragraph("&nbsp;", styles["normal"]))
+        inner = Table([[content]], colWidths=[271], hAlign="LEFT")
+        inner.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f8fafc")),
+                    ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#e2e8f0")),
+                    ("TOPPADDING", (0, 0), (-1, -1), 12),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 14),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 14),
+                ]
+            )
+        )
+        return inner
+
+    from_body = [Paragraph(f"<b>{_s(company_name)}</b>", styles["normal"])]
+    if company_address:
+        from_body.append(Paragraph(_s(company_address), styles["normal_sm"]))
+    if company_phone:
+        from_body.append(Paragraph(f"Phone: {_s(company_phone)}", styles["normal_sm"]))
+    if company_email:
+        from_body.append(Paragraph(f"Email: {_s(company_email)}", styles["normal_sm"]))
+    if tax_number:
+        from_body.append(Paragraph(f"Tax / CR: {_s(tax_number)}", styles["normal_sm"]))
+
+    bill_body = [Paragraph(f"<b>{_s(guest_name)}</b>", styles["normal"])]
+    if guest_phone:
+        bill_body.append(Paragraph(f"Phone: {_s(guest_phone)}", styles["normal_sm"]))
+    if guest_email:
+        bill_body.append(Paragraph(f"Email: {_s(guest_email)}", styles["normal_sm"]))
+
+    from_card = build_card("FROM", from_body)
+    bill_card = build_card("BILL TO", bill_body)
+
+    party = Table(
+        [[from_card, bill_card]],
+        colWidths=[315, 315],
+        hAlign="CENTER",
+    )
+    party.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (0, 0), 0),
+                ("RIGHTPADDING", (-1, 0), (-1, 0), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return party
+
+
+def _build_booking_info(styles, booking, booking_id, check_in, check_out, nights, booking_status, payment_status, payment_method):
+    rows = []
+    def kv(label, value):
+        rows.append([Paragraph(label, styles["label"]), Paragraph(_s(value), styles["value"])])
+    kv("Booking ID", f"BK-{int(booking_id):06d}" if booking_id else "-")
+    kv("Arrival", check_in or "-")
+    kv("Departure", check_out or "-")
+    kv("Nights", f"{nights} night{'s' if int(nights or 1) != 1 else ''}")
+    guest_phone = _safe(booking, "phone") or "-"
+    kv("Guest Phone", guest_phone)
+    if booking_status:
+        kv("Booking Status", booking_status)
+    if payment_method:
+        kv("Payment Method", payment_method)
+    if payment_status:
+        kv("Payment Status", payment_status)
+    inner = Table(rows, colWidths=[170, 200], hAlign="LEFT")
+    inner.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LINEBELOW", (0, 0), (-1, -2), 0.25, colors.HexColor("#f1f5f9")),
+            ]
+        )
+    )
+    section = [
+        Paragraph("BOOKING INFORMATION", styles["section_title"]),
+        inner,
+    ]
+    return section
+
+
+def _build_amounts_table(styles, nights_val, unit_price_val, sub_total_val, total_val, manual_price_is_used, manual_price_val, currency):
+    header = [
+        Paragraph("Description", styles["table_header"]),
+        Paragraph("Qty", styles["table_header"]),
+        Paragraph("Unit Price", styles["table_header"]),
+        Paragraph("Amount", styles["table_header"]),
+    ]
+    if manual_price_is_used:
+        desc = f"Room stay (manual rate)"
+        unit_str = format_money(manual_price_val, currency)
+    else:
+        desc = "Room stay"
+        unit_str = format_money(unit_price_val, currency)
+    row = [
+        Paragraph(desc, styles["table_cell"]),
+        Paragraph(f"{int(nights_val)}", styles["table_cell"]),
+        Paragraph(unit_str, styles["table_cell"]),
+        Paragraph(format_money(sub_total_val, currency), styles["table_cell"]),
+    ]
+    difference = total_val - sub_total_val
+    data = [header, row]
+    if abs(float(difference)) > 0.001:
+        adj_amount = format_money(difference, currency)
+        data.append(
+            [
+                Paragraph("Adjustments / extras / taxes", styles["table_cell"]),
+                Paragraph("1", styles["table_cell"]),
+                Paragraph("—", styles["table_cell"]),
+                Paragraph(adj_amount, styles["table_cell"]),
+            ]
+        )
+    table = Table(data, colWidths=[245, 60, 160, 165], hAlign="CENTER")
+    table_cmds = [
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.HexColor("#cbd5e1")),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("ALIGN", (1, 1), (1, -1), "CENTER"),
+        ("ALIGN", (2, 1), (3, -1), "RIGHT"),
+        ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#e2e8f0")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#e2e8f0")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]
+    if len(data) > 2:
+        table_cmds.append(("LINEBELOW", (0, 1), (-1, -2), 0.2, colors.HexColor("#f1f5f9")))
+    table.setStyle(TableStyle(table_cmds))
+    section = [
+        Paragraph("AMOUNTS", styles["section_title"]),
+        table,
+    ]
+    return section
+
+
+def _build_payment_summary(styles, total_val, advance_val, balance_val, currency):
+    rows = [
+        ["Total Amount", total_val, "#eef2ff", "#1e3a8a", "#1e1b4b", "#c7d2fe"],
+        ["Advance Paid", advance_val, "#ecfdf5", "#064e3b", "#065f46", "#a7f3d0"],
+        ["Balance Due", balance_val, "#fffbeb", "#92400e", "#92400e", "#fcd34d"],
+    ]
+    data = []
+    for label, amount, bg, fg_l, fg_v, border_color in rows:
+        left_style = ParagraphStyle(
+            "InvPayLabel",
+            parent=styles["bold"],
+            textColor=colors.HexColor(fg_l),
+        )
+        right_style = ParagraphStyle(
+            "InvPayValue",
+            parent=styles["value"],
+            fontSize=11,
+            textColor=colors.HexColor(fg_v),
+            alignment=2,
+        )
+        data.append(
+            [
+                Paragraph(label, left_style),
+                Paragraph(format_money(amount, currency), right_style),
+            ]
+        )
+    summary = Table(data, colWidths=[390, 240], hAlign="CENTER")
+    style_cmds = [
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 16),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+        ("TOPPADDING", (0, 0), (-1, -1), 12),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.6, colors.white),
+    ]
+    bg_colors = ["#eef2ff", "#ecfdf5", "#fffbeb"]
+    border_colors = ["#c7d2fe", "#a7f3d0", "#fcd34d"]
+    for i in range(3):
+        style_cmds.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor(bg_colors[i])))
+        style_cmds.append(("BOX", (0, i), (-1, i), 0.5, colors.HexColor(border_colors[i])))
+    summary.setStyle(TableStyle(style_cmds))
+    section = [
+        Paragraph("PAYMENT SUMMARY", styles["section_title"]),
+        summary,
+    ]
+    return section
+
+
+def _build_terms_block(styles, terms_url):
+    lines = [
+        Paragraph("TERMS AND RULES", styles["section_title"]),
+        Paragraph("Please read the Terms and Rules:", styles["terms_body"]),
+    ]
+    try:
+        linked = Paragraph(
+            f'<link href="{terms_url}" color="#2563eb">{terms_url}</link>',
+            styles["terms_link"],
+        )
+    except Exception:
+        linked = Paragraph(terms_url, styles["terms_link"])
+    lines.append(linked)
+    lines.append(Spacer(1, 4))
+    lines.append(
+        Paragraph("Please read the terms before arrival.", styles["muted"])
+    )
+    return lines
+
+
+def _build_story(styles, booking, site_settings, terms_url):
     invoice_number = get_invoice_number(booking, site_settings)
     booking_id = getattr(booking, "id", "")
     generated_date = date.today().strftime("%Y-%m-%d")
+
+    currency = _safe(site_settings, "invoice_currency") or _safe(site_settings, "currency") or "OMR"
 
     check_in = None
     check_out = None
@@ -172,314 +651,114 @@ def build_booking_invoice_pdf(booking, site_settings, terms_url=None):
         pass
 
     nights = _safe(booking, "nights_count", 1) or 1
-    rooms = _safe(booking, "rooms_count", 1) or 1
-    guests = _safe(booking, "guests_count", 1) or 1
     guest_name = _safe(booking, "full_name") or "Dashboard booking"
     guest_phone = _safe(booking, "phone") or "-"
     guest_email = _safe(booking, "email") or ""
-    unit_price = _safe(booking, "price_per_night_snapshot", 0) or 0
-    total = _safe(booking, "total_price", 0) or 0
-    manual_price = _safe(booking, "manual_price_per_night", None)
-    advance = _safe(booking, "advance_amount", 0) or 0
-    remaining = _safe(booking, "remaining_amount", None)
-    if remaining is None or remaining == "":
-        from decimal import Decimal
-        try:
-            total_val = Decimal(str(total))
-        except Exception:
-            total_val = Decimal("0")
-        try:
-            adv_val = Decimal(str(advance))
-        except Exception:
-            adv_val = Decimal("0")
-        diff = total_val - adv_val
-        if diff < 0:
-            remaining = Decimal("0")
-        else:
-            remaining = diff
 
-    payment_method = ""
-    try:
-        payment_method = booking.get_payment_method_display() or ""
-    except Exception:
-        payment_method = _safe(booking, "payment_method") or ""
-    payment_status = ""
-    try:
-        payment_status = booking.get_payment_status_display() or ""
-    except Exception:
-        payment_status = _safe(booking, "payment_status") or ""
-    booking_status = ""
-    try:
-        booking_status = booking.get_status_display() or ""
-    except Exception:
-        booking_status = _safe(booking, "status") or ""
-
-    # ====== Header block ======
-    # Top banner background
-    banner_h = 46 * mm
-    pdf.setFillColor(colors.HexColor("#2563eb"))
-    pdf.rect(0, height - banner_h, width, banner_h, stroke=0, fill=1)
-
-    # Logo on the left of the banner
-    logo_x = margin_l
-    logo_y = height - banner_h + (banner_h - 24 * mm) // 2
-    drawn_w, drawn_h, _ = _draw_invoice_logo(pdf, site_settings, logo_x, logo_y, width=46 * mm, height=24 * mm)
-    company_title_x = logo_x
-    company_title_y = height - 22 * mm
-    if drawn_w and drawn_h:
-        company_title_x = logo_x + drawn_w + 6 * mm
-        company_title_y = logo_y + drawn_h - 4 * mm
-
-    # Company name + Invoice title on the left (to the right of logo)
-    pdf.setFont("Helvetica-Bold", 22)
-    pdf.setFillColor(colors.white)
-    pdf.drawString(company_title_x, company_title_y, "INVOICE")
-    pdf.setFont("Helvetica", 10)
-    pdf.setFillColor(colors.HexColor("#dbeafe"))
-    pdf.drawString(company_title_x, company_title_y - 8 * mm, "Booking Invoice / فاتورة حجز")
-    if company_name:
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(colors.HexColor("#bfdbfe"))
-        pdf.drawString(company_title_x, company_title_y - 13 * mm, company_name)
-
-    # Invoice meta on the right side of the banner
-    meta_x = width - margin_r
-    meta_col_label_x = meta_x - 55 * mm
-    meta_right = meta_x
-    pdf.setFont("Helvetica", 9)
-    pdf.setFillColor(colors.HexColor("#dbeafe"))
-
-    def _banner_row(y, label, value):
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(colors.HexColor("#dbeafe"))
-        pdf.drawString(meta_col_label_x, y, f"{label}:")
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.setFillColor(colors.white)
-        pdf.drawRightString(meta_right, y, _s(value))
-
-    b_y = height - 18 * mm
-    _banner_row(b_y, "Invoice No", invoice_number)
-    _banner_row(b_y - 12, "Booking ID", f"BK-{int(booking_id):06d}" if booking_id else "")
-    _banner_row(b_y - 24, "Date", generated_date)
-
-    # ====== Company + Customer blocks ======
-    block_top = height - banner_h - 12 * mm
-
-    # Column 1: From (Company)
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(colors.HexColor("#64748b"))
-    pdf.drawString(margin_l, block_top, "FROM")
-    cursor = block_top - 14
-    company_lines = [company_name]
-    if company_address:
-        company_lines.append(company_address)
-    if company_phone:
-        company_lines.append(f"Phone: {company_phone}")
-    if company_email:
-        company_lines.append(f"Email: {company_email}")
-    if tax_number:
-        company_lines.append(f"Tax / CR: {tax_number}")
-    cursor = _draw_text_lines(pdf, margin_l, cursor, company_lines, font="Helvetica", size=9.5, color=colors.HexColor("#0f172a"))
-
-    # Column 2: Bill to (Customer)
-    col2_x = margin_l + content_w // 2 + 8 * mm
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(colors.HexColor("#64748b"))
-    pdf.drawString(col2_x, block_top, "BILL TO")
-    cursor2 = block_top - 14
-    customer_lines = [guest_name]
-    if guest_phone:
-        customer_lines.append(f"Phone: {guest_phone}")
-    if guest_email:
-        customer_lines.append(f"Email: {guest_email}")
-    cursor2 = _draw_text_lines(pdf, col2_x, cursor2, customer_lines, font="Helvetica", size=9.5, color=colors.HexColor("#0f172a"))
-
-    # ====== Booking info section ======
-    section_top = min(cursor, cursor2) - 10 * mm
-    section_y = _draw_section_title(pdf, margin_l, section_top, content_w, "BOOKING INFORMATION")
-
-    # Two columns inside
-    col_w = content_w // 2 - 6 * mm
-    rows_left = [
-        ("Arrival", check_in or "-"),
-        ("Departure", check_out or "-"),
-        ("Nights", f"{nights} night(s)"),
-        ("Rooms", f"{rooms} room(s)"),
-        ("Guests", f"{guests} guest(s)"),
-    ]
-    rows_right = [
-        ("Payment method", payment_method or "-"),
-        ("Payment status", payment_status or "-"),
-        ("Booking status", booking_status or "-"),
-    ]
-    y_after_left = _draw_info_rows(pdf, margin_l, section_y, rows_left)
-    y_after_right = _draw_info_rows(pdf, margin_l + content_w // 2 + 4 * mm, section_y, rows_right)
-
-    # ====== Amounts table ======
-    table_top = min(y_after_left, y_after_right) - 10 * mm
-    table_y = _draw_section_title(pdf, margin_l, table_top, content_w, "AMOUNTS")
-
-    # Table header
-    table_x = margin_l
-    table_x2 = width - margin_r
-    pdf.setFillColor(colors.HexColor("#f1f5f9"))
-    pdf.setStrokeColor(colors.HexColor("#e2e8f0"))
-    pdf.rect(table_x, table_y - 6, table_x2 - table_x, 14, stroke=1, fill=1)
-    pdf.setFont("Helvetica-Bold", 9)
-    pdf.setFillColor(colors.HexColor("#0f172a"))
-    pdf.drawString(table_x + 4 * mm, table_y - 1, "Description")
-    pdf.drawRightString(table_x2 - 108 * mm, table_y - 1, "Qty")
-    pdf.drawRightString(table_x2 - 60 * mm, table_y - 1, "Unit")
-    pdf.drawRightString(table_x2 - 20 * mm, table_y - 1, "Amount")
-
-    def _row(y, desc, qty, unit, amount, alt=False):
-        if alt:
-            pdf.setFillColor(colors.HexColor("#f8fafc"))
-            pdf.setStrokeColor(colors.HexColor("#e2e8f0"))
-            pdf.rect(table_x, y - 1, table_x2 - table_x, 14, stroke=0, fill=1)
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(colors.HexColor("#0f172a"))
-        pdf.drawString(table_x + 4 * mm, y + 3, _s(desc))
-        pdf.drawRightString(table_x2 - 108 * mm, y + 3, _s(qty))
-        pdf.drawRightString(table_x2 - 60 * mm, y + 3, f"{_s(unit)} {currency}")
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.drawRightString(table_x2 - 20 * mm, y + 3, f"{_s(amount)} {currency}")
-        return y - 14
-
-    row_y = table_y - 20
+    unit_price_val = _to_decimal(_safe(booking, "price_per_night_snapshot", 0) or 0)
+    total_val = _to_decimal(_safe(booking, "total_price", 0) or 0)
+    manual_price_raw = _safe(booking, "manual_price_per_night", None)
+    manual_price_is_used = bool(manual_price_raw is not None and _s(manual_price_raw) != "")
+    manual_price_val = _to_decimal(manual_price_raw) if manual_price_is_used else unit_price_val
     try:
         nights_val = int(nights)
     except Exception:
         nights_val = 1
-    try:
-        if manual_price is None or str(manual_price).strip() == "":
-            unit_val = float(unit_price)
-        else:
-            unit_val = float(manual_price)
-    except Exception:
-        unit_val = 0
-    sub_total = round(unit_val * nights_val, 3)
-    if manual_price is None or str(manual_price).strip() == "":
-        row_y = _row(row_y, "Room stay per nights", nights_val, f"{unit_val:.3f}", f"{sub_total:.3f}", alt=False)
+    nights_dec = Decimal(str(nights_val))
+    if manual_price_is_used:
+        sub_total_val = (manual_price_val * nights_dec).quantize(Decimal("0.000001"))
     else:
-        row_y = _row(row_y, f"Room stay (manual rate)", nights_val, f"{float(manual_price):.3f}", f"{sub_total:.3f}", alt=False)
-        row_y = _row(row_y, "Manual override indicator", 1, "0.000", "0.000", alt=True)
+        sub_total_val = (unit_price_val * nights_dec).quantize(Decimal("0.000001"))
+    if total_val <= 0:
+        total_val = sub_total_val
+    advance_val = _to_decimal(_safe(booking, "advance_amount", 0) or 0)
+    remaining_raw = _safe(booking, "remaining_amount", None)
+    if remaining_raw is None or remaining_raw == "":
+        balance_val = total_val - advance_val
+        if balance_val < 0:
+            balance_val = Decimal("0")
+    else:
+        balance_val = _to_decimal(remaining_raw)
+        if balance_val < 0:
+            balance_val = Decimal("0")
 
-    # Extra rows if any special prices exist are not rendered in detail here.
-    # Add separator and total row.
-    row_y -= 2
-    pdf.setStrokeColor(colors.HexColor("#e2e8f0"))
-    pdf.setLineWidth(0.4)
-    pdf.line(table_x, row_y, table_x2, row_y)
-    row_y -= 14
-
+    booking_status = ""
+    payment_method = ""
+    payment_status = ""
     try:
-        total_val = float(total)
+        booking_status = booking.get_status_display() or ""
     except Exception:
-        total_val = sub_total
-    difference = round(total_val - sub_total, 3)
-
-    if abs(difference) > 0.001:
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(colors.HexColor("#0f172a"))
-        pdf.drawString(table_x + 4 * mm, row_y + 3, "Adjustments / extras / taxes")
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.drawRightString(table_x2 - 20 * mm, row_y + 3, f"{difference:+.3f} {currency}")
-        row_y -= 14
-
+        booking_status = _safe(booking, "status") or ""
     try:
-        adv_val = float(advance)
+        payment_method = booking.get_payment_method_display() or ""
     except Exception:
-        adv_val = 0
+        payment_method = _safe(booking, "payment_method") or ""
     try:
-        rem_val = float(remaining)
+        payment_status = booking.get_payment_status_display() or ""
     except Exception:
-        rem_val = 0
+        payment_status = _safe(booking, "payment_status") or ""
 
-    if adv_val > 0.0005:
-        pdf.setFillColor(colors.HexColor("#dcfce7"))
-        pdf.setStrokeColor(colors.HexColor("#bbf7d0"))
-        pdf.rect(table_x, row_y - 1, table_x2 - table_x, 14, stroke=1, fill=1)
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(colors.HexColor("#166534"))
-        pdf.drawString(table_x + 4 * mm, row_y + 3, "Advance paid (المبلغ المدفوع مقدماً)")
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.setFillColor(colors.HexColor("#166534"))
-        pdf.drawRightString(table_x2 - 20 * mm, row_y + 3, f"-{adv_val:.3f} {currency}")
-        row_y -= 16
+    logo_flowable = get_invoice_logo_flowable(site_settings)
+    resolved_terms_url = _resolve_terms_url(site_settings, terms_url)
 
-    # Total block
-    pdf.setFillColor(colors.HexColor("#2563eb"))
-    pdf.rect(table_x, row_y - 3, table_x2 - table_x, 22, stroke=0, fill=1)
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(colors.white)
-    pdf.drawString(table_x + 4 * mm, row_y + 2, "TOTAL (الإجمالي)")
-    pdf.drawRightString(table_x2 - 150 * mm, row_y + 2, f"{adv_val:.3f} {currency} paid")
-    pdf.setFont("Helvetica-Bold", 11)
-    pdf.drawRightString(table_x2 - 20 * mm, row_y + 2, f"{total_val:.3f} {currency}")
-    row_y -= 24
+    story = []
+    story.append(_build_header_block(styles, site_settings, invoice_number, booking_id, generated_date, logo_flowable))
+    story.append(Spacer(1, 18))
+    story.append(_build_party_block(styles, site_settings, guest_name, guest_phone, guest_email))
+    story.append(Spacer(1, 14))
+    story.extend(_build_booking_info(styles, booking, booking_id, check_in, check_out, nights, booking_status, payment_status, payment_method))
+    story.append(Spacer(1, 10))
+    story.extend(_build_amounts_table(styles, nights_val, unit_price_val, sub_total_val, total_val, manual_price_is_used, manual_price_val, currency))
+    story.append(Spacer(1, 14))
+    story.extend(_build_payment_summary(styles, total_val, advance_val, balance_val, currency))
+    story.append(Spacer(1, 18))
+    story.extend(_build_terms_block(styles, resolved_terms_url))
 
-    # Balance due
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(colors.HexColor("#0f172a"))
-    pdf.drawString(table_x + 4 * mm, row_y, "Balance due (المبلغ المتبقي):")
-    pdf.setFont("Helvetica-Bold", 12)
-    pdf.setFillColor(colors.HexColor("#b45309"))
-    pdf.drawRightString(table_x2 - 20 * mm, row_y, f"{rem_val:.3f} {currency}")
-    row_y -= 22
+    footer_note = _safe(site_settings, "invoice_footer_note") or "Thank you for your booking."
+    story.append(Spacer(1, 18))
+    story.append(SectionDivider(width=560, color="#e5e7eb", thickness=0.5, space_before=2, space_after=8))
+    story.append(Paragraph(footer_note, styles["footer"]))
+    return story
 
-    # ====== Terms and Rules block ======
-    terms_y = max(row_y - 6 * mm, 60 * mm)
-    terms_y = _draw_section_title(pdf, margin_l, terms_y, content_w, "TERMS AND RULES / الشروط والقوانين")
-    pdf.setFont("Helvetica-Bold", 8.5)
-    pdf.setFillColor(colors.HexColor("#0f172a"))
-    pdf.drawString(margin_l, terms_y - 2, "Please read the Terms and Rules:")
-    pdf.setFont("Helvetica", 9)
-    pdf.setFillColor(colors.HexColor("#2563eb"))
-    pdf.drawString(margin_l, terms_y - 14, resolved_terms_url)
+
+def build_booking_invoice_pdf(booking, site_settings, terms_url=None):
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=18 * mm,
+        leftMargin=18 * mm,
+        topMargin=18 * mm,
+        bottomMargin=18 * mm,
+        title=f"Invoice Booking {getattr(booking, 'id', '')}",
+        author=_safe(site_settings, "site_name", "Dashboard"),
+        subject="Booking Invoice",
+    )
+    styles = _build_styles()
+    story = _build_story(styles, booking, site_settings, terms_url)
     try:
-        pdf.linkURL(resolved_terms_url, (margin_l, terms_y - 16, margin_l + 185 * mm, terms_y - 2), relative=0)
+        doc.build(story)
     except Exception:
-        pass
-    pdf.setFont("Helvetica", 8)
-    pdf.setFillColor(colors.HexColor("#64748b"))
-    pdf.drawString(margin_l, terms_y - 26, "يرجى قراءة الشروط والقوانين:")
-    pdf.setFont("Helvetica", 9)
-    pdf.setFillColor(colors.HexColor("#2563eb"))
-    pdf.drawString(margin_l, terms_y - 38, resolved_terms_url)
-    try:
-        pdf.linkURL(resolved_terms_url, (margin_l, terms_y - 40, margin_l + 185 * mm, terms_y - 26), relative=0)
-    except Exception:
-        pass
-
-    # ====== Footer ======
-    footer_y = 18 * mm
-    pdf.setStrokeColor(colors.HexColor("#e5e7eb"))
-    pdf.setLineWidth(0.5)
-    pdf.line(margin_l, footer_y + 4, width - margin_r, footer_y + 4)
-
-    pdf.setFont("Helvetica", 8)
-    pdf.setFillColor(colors.HexColor("#64748b"))
-    pdf.drawString(margin_l, footer_y, company_name)
-    if company_phone:
-        pdf.drawCentredString(width / 2, footer_y, f"Phone: {company_phone}")
-    pdf.drawRightString(width - margin_r, footer_y, f"Page 1 of 1")
-
-    footer_note_y = footer_y - 14
-    if footer_note:
-        note_lines = str(footer_note).splitlines() or [str(footer_note)]
-        cursor_note = footer_note_y
-        for ln in note_lines:
-            if cursor_note < 8 * mm:
-                break
-            pdf.setFont("Helvetica", 8)
-            pdf.setFillColor(colors.HexColor("#475569"))
-            pdf.drawString(margin_l, cursor_note, ln)
-            cursor_note -= 11
-
-    pdf.showPage()
-    pdf.save()
-
+        buffer = BytesIO()
+        doc_fallback = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=18 * mm,
+            leftMargin=18 * mm,
+            topMargin=18 * mm,
+            bottomMargin=18 * mm,
+            title=f"Invoice Booking {getattr(booking, 'id', '')}",
+        )
+        fallback_styles = _build_styles()
+        fallback_styles["normal"]
+        minimal_story = [
+            Paragraph("INVOICE", ParagraphStyle("FallbackTitle", parent=fallback_styles["invoice_title"], textColor=colors.HexColor("#2563eb"))),
+            Spacer(1, 12),
+            Paragraph(f"Invoice No: {get_invoice_number(booking, site_settings)}", fallback_styles["normal"]),
+            Paragraph(f"Booking ID: BK-{int(getattr(booking, 'id', 0) or 0):06d}", fallback_styles["normal"]),
+            Spacer(1, 12),
+            Paragraph("Layout fallback — please check invoice PDF rendering settings.", fallback_styles["muted"]),
+        ]
+        doc_fallback.build(minimal_story)
     buffer.seek(0)
     return buffer
-
