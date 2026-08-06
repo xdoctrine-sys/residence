@@ -1,10 +1,14 @@
 from io import BytesIO
 from datetime import date
+import os
+import logging
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
+
+logger = logging.getLogger(__name__)
 
 
 def get_invoice_number(booking, settings):
@@ -32,6 +36,45 @@ def _safe(obj, attr, default=""):
         v = v.strip()
         return v if v else default
     return v
+
+
+def _resolve_logo_field(site_settings):
+    for attr in ("invoice_logo", "logo", "site_logo", "company_logo", "public_logo"):
+        candidate = getattr(site_settings, attr, None)
+        if candidate and getattr(candidate, "name", None):
+            return candidate
+    return None
+
+
+def _draw_invoice_logo(pdf, site_settings, x, y, width=46 * mm, height=24 * mm):
+    logo_field = _resolve_logo_field(site_settings)
+    if not logo_field:
+        return None, None, None
+    try:
+        logo_path = getattr(logo_field, "path", None)
+        if not logo_path or not os.path.isfile(logo_path):
+            return None, None, None
+        from reportlab.lib.utils import ImageReader
+        reader = ImageReader(logo_path)
+        orig_w, orig_h = reader.getSize()
+        if not orig_w or not orig_h:
+            return None, None, None
+        scale = min(width / float(orig_w), height / float(orig_h))
+        drawn_w = float(orig_w) * scale
+        drawn_h = float(orig_h) * scale
+        pdf.drawImage(
+            reader,
+            x,
+            y,
+            width=drawn_w,
+            height=drawn_h,
+            preserveAspectRatio=True,
+            mask="auto",
+        )
+        return drawn_w, drawn_h, logo_path
+    except Exception as exc:
+        logger.warning("Failed to draw invoice logo on booking invoice: %s", exc)
+        return None, None, None
 
 
 def _draw_text_lines(pdf, x, y, lines, font="Helvetica", size=9, color=colors.black, leading=None):
@@ -79,7 +122,18 @@ def _draw_info_rows(pdf, x, y, rows):
     return cursor_y
 
 
-def build_booking_invoice_pdf(booking, site_settings):
+def _resolve_terms_url(site_settings, terms_url):
+    if terms_url and isinstance(terms_url, str):
+        value = terms_url.strip().rstrip('/')
+        if value:
+            return value + "/"
+    base = (getattr(site_settings, "public_base_url", None) or "").strip().rstrip('/')
+    if base:
+        return base + "/terms-and-rules/"
+    return "/terms-and-rules/"
+
+
+def build_booking_invoice_pdf(booking, site_settings, terms_url=None):
     buffer = BytesIO()
     width, height = A4
 
@@ -98,6 +152,7 @@ def build_booking_invoice_pdf(booking, site_settings):
     tax_number = _safe(site_settings, "invoice_tax_number") or ""
     footer_note = _safe(site_settings, "invoice_footer_note") or "Thank you for your booking. / شكرًا لحجزك."
     currency = _safe(site_settings, "invoice_currency") or _safe(site_settings, "currency") or "OMR"
+    resolved_terms_url = _resolve_terms_url(site_settings, terms_url)
 
     invoice_number = get_invoice_number(booking, site_settings)
     booking_id = getattr(booking, "id", "")
@@ -161,17 +216,31 @@ def build_booking_invoice_pdf(booking, site_settings):
 
     # ====== Header block ======
     # Top banner background
-    banner_h = 38 * mm
+    banner_h = 46 * mm
     pdf.setFillColor(colors.HexColor("#2563eb"))
     pdf.rect(0, height - banner_h, width, banner_h, stroke=0, fill=1)
 
-    # White stripe for INVOICE title
-    pdf.setFont("Helvetica-Bold", 26)
+    # Logo on the left of the banner
+    logo_x = margin_l
+    logo_y = height - banner_h + (banner_h - 24 * mm) // 2
+    drawn_w, drawn_h, _ = _draw_invoice_logo(pdf, site_settings, logo_x, logo_y, width=46 * mm, height=24 * mm)
+    company_title_x = logo_x
+    company_title_y = height - 22 * mm
+    if drawn_w and drawn_h:
+        company_title_x = logo_x + drawn_w + 6 * mm
+        company_title_y = logo_y + drawn_h - 4 * mm
+
+    # Company name + Invoice title on the left (to the right of logo)
+    pdf.setFont("Helvetica-Bold", 22)
     pdf.setFillColor(colors.white)
-    pdf.drawString(margin_l, height - 22 * mm, "INVOICE")
+    pdf.drawString(company_title_x, company_title_y, "INVOICE")
     pdf.setFont("Helvetica", 10)
     pdf.setFillColor(colors.HexColor("#dbeafe"))
-    pdf.drawString(margin_l, height - 29 * mm, "Booking Invoice / فاتورة حجز")
+    pdf.drawString(company_title_x, company_title_y - 8 * mm, "Booking Invoice / فاتورة حجز")
+    if company_name:
+        pdf.setFont("Helvetica", 9)
+        pdf.setFillColor(colors.HexColor("#bfdbfe"))
+        pdf.drawString(company_title_x, company_title_y - 13 * mm, company_name)
 
     # Invoice meta on the right side of the banner
     meta_x = width - margin_r
@@ -188,7 +257,7 @@ def build_booking_invoice_pdf(booking, site_settings):
         pdf.setFillColor(colors.white)
         pdf.drawRightString(meta_right, y, _s(value))
 
-    b_y = height - 16 * mm
+    b_y = height - 18 * mm
     _banner_row(b_y, "Invoice No", invoice_number)
     _banner_row(b_y - 12, "Booking ID", f"BK-{int(booking_id):06d}" if booking_id else "")
     _banner_row(b_y - 24, "Date", generated_date)
@@ -359,8 +428,32 @@ def build_booking_invoice_pdf(booking, site_settings):
     pdf.drawRightString(table_x2 - 20 * mm, row_y, f"{rem_val:.3f} {currency}")
     row_y -= 22
 
+    # ====== Terms and Rules block ======
+    terms_y = max(row_y - 6 * mm, 60 * mm)
+    terms_y = _draw_section_title(pdf, margin_l, terms_y, content_w, "TERMS AND RULES / الشروط والقوانين")
+    pdf.setFont("Helvetica-Bold", 8.5)
+    pdf.setFillColor(colors.HexColor("#0f172a"))
+    pdf.drawString(margin_l, terms_y - 2, "Please read the Terms and Rules:")
+    pdf.setFont("Helvetica", 9)
+    pdf.setFillColor(colors.HexColor("#2563eb"))
+    pdf.drawString(margin_l, terms_y - 14, resolved_terms_url)
+    try:
+        pdf.linkURL(resolved_terms_url, (margin_l, terms_y - 16, margin_l + 185 * mm, terms_y - 2), relative=0)
+    except Exception:
+        pass
+    pdf.setFont("Helvetica", 8)
+    pdf.setFillColor(colors.HexColor("#64748b"))
+    pdf.drawString(margin_l, terms_y - 26, "يرجى قراءة الشروط والقوانين:")
+    pdf.setFont("Helvetica", 9)
+    pdf.setFillColor(colors.HexColor("#2563eb"))
+    pdf.drawString(margin_l, terms_y - 38, resolved_terms_url)
+    try:
+        pdf.linkURL(resolved_terms_url, (margin_l, terms_y - 40, margin_l + 185 * mm, terms_y - 26), relative=0)
+    except Exception:
+        pass
+
     # ====== Footer ======
-    footer_y = 30 * mm
+    footer_y = 18 * mm
     pdf.setStrokeColor(colors.HexColor("#e5e7eb"))
     pdf.setLineWidth(0.5)
     pdf.line(margin_l, footer_y + 4, width - margin_r, footer_y + 4)
@@ -377,7 +470,7 @@ def build_booking_invoice_pdf(booking, site_settings):
         note_lines = str(footer_note).splitlines() or [str(footer_note)]
         cursor_note = footer_note_y
         for ln in note_lines:
-            if cursor_note < 10 * mm:
+            if cursor_note < 8 * mm:
                 break
             pdf.setFont("Helvetica", 8)
             pdf.setFillColor(colors.HexColor("#475569"))
@@ -389,3 +482,4 @@ def build_booking_invoice_pdf(booking, site_settings):
 
     buffer.seek(0)
     return buffer
+

@@ -422,9 +422,14 @@ def booking_detail(request, pk):
 
 @dashboard_user_required
 def booking_invoice_pdf(request, booking_id):
+    from django.urls import reverse
     booking = get_object_or_404(Booking, id=booking_id)
     settings = SiteSettings.load()
-    pdf_buffer = build_booking_invoice_pdf(booking, settings)
+    try:
+        terms_url = request.build_absolute_uri(reverse('core:public_terms_and_rules'))
+    except Exception:
+        terms_url = None
+    pdf_buffer = build_booking_invoice_pdf(booking, settings, terms_url=terms_url)
     invoice_number = get_invoice_number(booking, settings)
     response = HttpResponse(pdf_buffer.getvalue(), content_type="application/pdf")
     safe_filename = f"invoice-{invoice_number}-{booking.id}.pdf"

@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_head %}
+  {% if canonical_url %}
+    <link rel="canonical" href="{{ canonical_url }}">
+  {% endif %}
+  <style>
+    .terms-page {
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(163, 230, 53, 0.10), transparent 60%),
+                  radial-gradient(1000px 500px at 10% 0%, rgba(59, 130, 246, 0.12), transparent 60%),
+                  #050816;
+      min-height: 100vh;
+    }
+
+    .terms-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 1.25rem 5rem;
+    }
+
+    .terms-header {
+      text-align: center;
+      padding: 2.75rem 1.5rem 2rem;
+      border-radius: 1.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    .terms-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .terms-logo-img {
+      height: 56px;
+      width: auto;
+      max-width: 180px;
+      border-radius: 14px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .terms-logo-text {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+
+    .terms-ar-title {
+      font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+      font-weight: 800;
+      margin: 0;
+      background: linear-gradient(90deg, #ffffff 0%, #d9f99d 60%, #a3e635 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.01em;
+    }
+
+    .terms-en-title {
+      margin: 0.4rem 0 0;
+      font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+      font-weight: 600;
+      color: rgba(226, 232, 240, 0.92);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .terms-subtitle {
+      margin-top: 1.1rem;
+      color: rgba(203, 213, 225, 0.85);
+      font-size: 0.97rem;
+      line-height: 1.75;
+      max-width: 56rem;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .terms-actions {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+
+    .terms-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 140ms ease, background 180ms ease, border-color 180ms ease, box-shadow 200ms ease;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .terms-btn-primary {
+      background: #a3e635;
+      color: #050816;
+      box-shadow: 0 14px 40px -18px rgba(163, 230, 53, 0.9);
+    }
+
+    .terms-btn-primary:hover {
+      transform: translateY(-1px);
+      background: #bef264;
+      box-shadow: 0 18px 48px -18px rgba(163, 230, 53, 1);
+    }
+
+    .terms-btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .terms-btn-secondary:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .terms-grid {
+      margin-top: 2.5rem;
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 1024px) {
+      .terms-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+      }
+    }
+
+    .terms-card {
+      position: relative;
+      padding: 2rem 1.75rem 2.25rem;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.55));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 22px 70px -30px rgba(0, 0, 0, 0.65);
+    }
+
+    .terms-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(163, 230, 53, 0.28), rgba(59, 130, 246, 0.24));
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .terms-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+    }
+
+    .terms-card-title {
+      margin: 0;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+
+    .terms-card-title-en {
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+
+    .terms-lang-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(226, 232, 240, 0.95);
+    }
+
+    .terms-card[lang="ar"] .terms-lang-chip {
+      background: rgba(163, 230, 53, 0.12);
+      border-color: rgba(163, 230, 53, 0.35);
+      color: #d9f99d;
+    }
+
+    .terms-card[lang="en"] .terms-lang-chip {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: #bfdbfe;
+    }
+
+    .terms-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .terms-card[lang="ar"] .terms-list {
+      text-align: right;
+    }
+
+    .terms-list li {
+      position: relative;
+      padding-right: 2.15rem;
+      padding-left: 0.25rem;
+      line-height: 1.9;
+      font-size: 0.98rem;
+      color: rgba(226, 232, 240, 0.94);
+    }
+
+    .terms-card[lang="en"] .terms-list li {
+      padding-left: 2.15rem;
+      padding-right: 0.25rem;
+    }
+
+    .terms-list li::before {
+      content: attr(data-num);
+      position: absolute;
+      top: 0.12rem;
+      right: 0;
+      width: 1.55rem;
+      height: 1.55rem;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      color: #050816;
+      background: #a3e635;
+      box-shadow: 0 8px 18px -8px rgba(163, 230, 53, 0.7);
+    }
+
+    .terms-card[lang="en"] .terms-list li::before {
+      left: 0;
+      right: auto;
+      background: #60a5fa;
+      color: #0b1220;
+      box-shadow: 0 8px 18px -8px rgba(59, 130, 246, 0.7);
+    }
+
+    .terms-closing {
+      margin-top: 1.5rem;
+      padding-top: 1.1rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.25);
+      font-weight: 700;
+      font-size: 1rem;
+      color: #d9f99d;
+    }
+
+    .terms-card[lang="en"] .terms-closing {
+      color: #bfdbfe;
+    }
+
+    .terms-footer-note {
+      margin-top: 2.25rem;
+      text-align: center;
+      color: rgba(148, 163, 184, 0.8);
+      font-size: 0.85rem;
+      line-height: 1.8;
+    }
+
+    .terms-footer-note a {
+      color: #bef264;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(190, 242, 100, 0.35);
+      padding-bottom: 1px;
+    }
+
+    .terms-footer-note a:hover {
+      color: #ffffff;
+      border-bottom-color: rgba(255, 255, 255, 0.6);
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <section class="terms-page">
+    <div class="terms-container">
+      <header class="terms-header">
+        <div class="terms-logo-wrap">
+          {% if site_settings.logo %}
+            <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.residence_name|default:site_settings.site_name|default:'' }} logo" class="terms-logo-img" loading="eager">
+          {% endif %}
+          {% if site_settings.residence_name or site_settings.site_name %}
+            <span class="terms-logo-text">{{ site_settings.residence_name|default:site_settings.site_name }}</span>
+          {% endif %}
+        </div>
+        <h1 class="terms-ar-title">الشروط والقوانين</h1>
+        <p class="terms-en-title">Terms and Rules</p>
+        <p class="terms-subtitle">
+          يُرجى قراءة الشروط والقوانين التالية بعناية قبل إتمام الحجز. عند تأكيد الحجز فأنت توافق على كافة البنود.
+          <br class="hidden md:block">
+          Please read the following terms and rules carefully before completing your booking. By confirming a reservation, you agree to all clauses.
+        </p>
+        <div class="terms-actions">
+          <a href="{% url 'core:home' %}" class="terms-btn terms-btn-secondary">
+            ← العودة للرئيسية / Back to home
+          </a>
+          <a href="{% url 'core:home' %}#booking" class="terms-btn terms-btn-primary">
+            احجز الآن · Book Now
+          </a>
+        </div>
+      </header>
+
+      <div class="terms-grid">
+        <article class="terms-card" dir="rtl" lang="ar">
+          <div class="terms-card-header">
+            <h2 class="terms-card-title">الشروط والقوانين</h2>
+            <span class="terms-lang-chip">العربية · AR</span>
+          </div>
+          <ol class="terms-list">
+            <li data-num="1">
+              العربون غير مسترجع لأي سبب كان، ويمكن فقط تأجيل تاريخ الحجز إذا تم الإبلاغ قبل الموعد بأسبوع أو أكثر، ويكون التأجيل إلى تاريخ آخر خلال نفس السنة.
+            </li>
+            <li data-num="2">
+              يمنع إدخال مكبرات الصوت أو رفع مستوى الصوت بأي جهاز، مع مراعاة عدم إزعاج الفلل المجاورة.
+            </li>
+            <li data-num="3">
+              المستأجر مسؤول مسؤولية كاملة عن المسبح، وعن أي حادث أو غرق أو إصابة قد تحدث داخل الفيلا.
+            </li>
+            <li data-num="4">
+              إدارة الفيلا غير مسؤولة عن ضياع أو تلف أي مقتنيات أو ممتلكات شخصية داخل الفيلا.
+            </li>
+            <li data-num="5">
+              يمنع منعًا باتًا التدخين أو استخدام الشيشة داخل الاستراحة.
+            </li>
+            <li data-num="6">
+              يمنع منعًا باتًا استخدام الألعاب النارية أو المفرقعات أو إشعال أي مواد خطرة.
+            </li>
+            <li data-num="7">
+              يمنع منعًا باتًا اصطحاب الحيوانات الأليفة مثل القطط والكلاب.
+            </li>
+            <li data-num="8">
+              يتم دفع مبلغ 500 ريال كتأمين، ويُسترد بعد انتهاء مدة الإقامة والتأكد من سلامة المكان.
+            </li>
+          </ol>
+          <p class="terms-closing">نتمنى لكم إقامة ممتعة.</p>
+        </article>
+
+        <article class="terms-card" dir="ltr" lang="en">
+          <div class="terms-card-header">
+            <h2 class="terms-card-title terms-card-title-en">Terms and Rules</h2>
+            <span class="terms-lang-chip">English · EN</span>
+          </div>
+          <ol class="terms-list">
+            <li data-num="1">
+              The deposit is non-refundable for any reason. The booking date may only be postponed if notice is given one week or more before the scheduled date. The new date must be within the same year.
+            </li>
+            <li data-num="2">
+              Speakers are not allowed, and the volume of any device must not be raised. Guests must avoid disturbing neighboring villas.
+            </li>
+            <li data-num="3">
+              The tenant is fully responsible for the swimming pool and for any accident, drowning, or injury that may occur inside the villa.
+            </li>
+            <li data-num="4">
+              The villa management is not responsible for the loss or damage of any personal belongings or property inside the villa.
+            </li>
+            <li data-num="5">
+              Smoking and shisha are strictly prohibited inside the rest house.
+            </li>
+            <li data-num="6">
+              Fireworks, firecrackers, or the ignition of any dangerous materials are strictly prohibited.
+            </li>
+            <li data-num="7">
+              Pets such as cats and dogs are strictly prohibited.
+            </li>
+            <li data-num="8">
+              A security deposit of 500 Riyals must be paid. It will be refunded after the stay ends and after confirming that the place is in good condition.
+            </li>
+          </ol>
+          <p class="terms-closing">We wish you a pleasant stay.</p>
+        </article>
+      </div>
+
+      <p class="terms-footer-note">
+        تم تحديث الشروط في آخر مرة في أغسطس 2026.
+        للتواصل مع الإدارة:
+        {% if site_settings.phone %}
+          <a href="tel:{{ site_settings.phone }}">هاتف / Phone: {{ site_settings.phone }}</a>
+        {% endif %}
+        {% if site_settings.whatsapp_number %}
+          ·
+          <a href="{{ site_settings.whatsapp_link }}" target="_blank" rel="noopener">واتساب / WhatsApp</a>
+        {% endif %}
+        {% if site_settings.email %}
+          ·
+          <a href="mailto:{{ site_settings.email }}">{{ site_settings.email }}</a>
+        {% endif %}
+      </p>
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_js %}{% endblock %}

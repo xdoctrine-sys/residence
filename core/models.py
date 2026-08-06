@@ -65,6 +65,13 @@ class SiteSettings(models.Model):
     invoice_footer_note = models.TextField(blank=True, default="")
     invoice_prefix = models.CharField(max_length=20, blank=True, default="INV")
     invoice_currency = models.CharField(max_length=10, blank=True, default="OMR")
+    invoice_logo = models.ImageField(
+        upload_to='settings/invoices/',
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])],
+    )
+    public_base_url = models.URLField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
