@@ -34,6 +34,13 @@ except Exception:  # pragma: no cover - packages may be missing in minimal envs
     _bidi_get_display = None
     _ARABIC_SUPPORT = False
 
+try:
+    from svglib.svglib import svg2rlg  # type: ignore
+    _SVG_SUPPORT = True
+except Exception:  # pragma: no cover - svglib optional
+    svg2rlg = None
+    _SVG_SUPPORT = False
+
 logger = logging.getLogger(__name__)
 
 FULL_WIDTH = 523
@@ -205,46 +212,76 @@ def format_money(value, currency):
 
 
 def _resolve_logo_field(site_settings):
-    return (
-        _safe(site_settings, "invoice_logo")
-        or _safe(site_settings, "logo")
-        or _safe(site_settings, "site_logo")
-        or _safe(site_settings, "company_logo")
-        or _safe(site_settings, "public_logo")
-    )
+    ordered_fields = [
+        "invoice_logo",
+        "logo",
+        "site_logo",
+        "company_logo",
+        "public_logo",
+    ]
+    field_snapshot = {}
+    for fn in ordered_fields:
+        candidate = _safe(site_settings, fn)
+        name = getattr(candidate, "name", None)
+        field_snapshot[fn] = {"field": candidate is not None, "name": name}
+        if candidate and name:
+            clean_name = str(name).strip()
+            if clean_name:
+                logger.warning(
+                    "Invoice logo resolved to field=%s (name=%r). Fields snapshot: %s",
+                    fn, clean_name, field_snapshot,
+                )
+                return candidate
+    logger.warning("Invoice logo: no non-empty logo field found. Snapshot: %s", field_snapshot)
+    return None
 
 
-def get_invoice_logo_flowable(site_settings, max_width=120, max_height=70):
+def get_invoice_logo_flowable(site_settings, max_width=110, max_height=55):
     logo_field = _resolve_logo_field(site_settings)
     if not logo_field:
         return None
+    logo_name = ""
     try:
+        logo_name = str(getattr(logo_field, "name", "") or "").strip().lower()
         logo_field.open("rb")
-        logo_bytes = BytesIO(logo_field.read())
+        logo_bytes = logo_field.read()
         try:
             logo_field.close()
         except Exception:
             pass
-        try:
-            img = Image(logo_bytes)
-            img.hAlign = "LEFT"
-            try:
-                img._restrictSize(max_width, max_height)
-            except Exception:
-                try:
-                    iw, ih = img.drawWidth, img.drawHeight
-                    if iw and ih:
-                        ratio = min(max_width / iw, max_height / ih, 1.0)
-                        img.drawWidth = iw * ratio
-                        img.drawHeight = ih * ratio
-                except Exception:
-                    pass
-            return img
-        except Exception as exc:
-            logger.warning("Invoice logo could not be converted to flowable: %s", exc)
+        if not logo_bytes:
             return None
+        bio = BytesIO(logo_bytes)
+        if logo_name.endswith(".svg") and _SVG_SUPPORT and svg2rlg is not None:
+            try:
+                drawing = svg2rlg(bio)
+                if drawing and float(getattr(drawing, "width", 0) or 0) > 0 and float(getattr(drawing, "height", 0) or 0) > 0:
+                    dw = float(drawing.width)
+                    dh = float(drawing.height)
+                    scale = min(max_width / dw, max_height / dh, 1.0)
+                    drawing.width = dw * scale
+                    drawing.height = dh * scale
+                    drawing.scale(scale, scale)
+                    drawing.hAlign = "LEFT"
+                    return drawing
+            except Exception as exc:
+                logger.warning("Invoice SVG logo could not be rendered, fallback PNG/JPG path: %s", exc)
+        img = Image(BytesIO(logo_bytes))
+        img.hAlign = "LEFT"
+        try:
+            img._restrictSize(max_width, max_height)
+        except Exception:
+            try:
+                iw, ih = img.drawWidth, img.drawHeight
+                if iw and ih:
+                    ratio = min(max_width / iw, max_height / ih, 1.0)
+                    img.drawWidth = iw * ratio
+                    img.drawHeight = ih * ratio
+            except Exception:
+                pass
+        return img
     except Exception as exc:
-        logger.warning("Invoice logo could not be loaded: %s", exc)
+        logger.warning("Invoice logo could not be loaded (name=%r): %s", logo_name, exc)
         try:
             logo_field.close()
         except Exception:
