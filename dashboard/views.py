@@ -8,8 +8,10 @@ from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 
 from bookings.forms import (
@@ -421,8 +423,10 @@ def booking_detail(request, pk):
 
 
 def _build_invoice_pdf_response(request, booking, disposition="inline"):
-    """Build a PDF HttpResponse for a given booking with the given Content-Disposition."""
-    from django.urls import reverse
+    """Build a PDF HttpResponse for a given booking with the given Content-Disposition.
+
+    Forces X-Frame-Options = SAMEORIGIN so PDFs can be rendered inside iframe on the same origin.
+    """
     from urllib.parse import quote
     settings = SiteSettings.load()
     try:
@@ -436,6 +440,8 @@ def _build_invoice_pdf_response(request, booking, disposition="inline"):
     safe_filename = f"invoice-{invoice_number}-{booking.id}.pdf"
     response["Content-Length"] = str(len(pdf_bytes))
     response["Cache-Control"] = "private, max-age=0, must-revalidate"
+    response["X-Frame-Options"] = "SAMEORIGIN"
+    response["X-Content-Type-Options"] = "nosniff"
     quoted = quote(safe_filename)
     if disposition == "attachment":
         response["Content-Disposition"] = (
@@ -449,6 +455,7 @@ def _build_invoice_pdf_response(request, booking, disposition="inline"):
 
 
 @dashboard_user_required
+@require_GET
 def booking_invoice_preview(request, booking_id):
     """Preview page (HTML) with custom toolbar: Close / Back / Print / Share / Download + iframe inline PDF."""
     booking = get_object_or_404(Booking, id=booking_id)
@@ -461,6 +468,8 @@ def booking_invoice_preview(request, booking_id):
 
 
 @dashboard_user_required
+@xframe_options_sameorigin
+@require_GET
 def booking_invoice_inline(request, booking_id):
     """PDF served inline (for iframe or direct browser preview with native toolbar)."""
     booking = get_object_or_404(Booking, id=booking_id)
@@ -468,6 +477,7 @@ def booking_invoice_inline(request, booking_id):
 
 
 @dashboard_user_required
+@require_GET
 def booking_invoice_download(request, booking_id):
     """PDF served as attachment (forced download)."""
     booking = get_object_or_404(Booking, id=booking_id)
@@ -475,9 +485,9 @@ def booking_invoice_download(request, booking_id):
 
 
 @dashboard_user_required
+@require_GET
 def booking_invoice_pdf(request, booking_id):
     """Backward-compatible legacy endpoint — redirects to the new preview page."""
-    from django.urls import reverse
     return redirect(reverse('dashboard:booking_invoice_preview', kwargs={'booking_id': booking_id}))
 
 
