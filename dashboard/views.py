@@ -457,7 +457,7 @@ def _build_invoice_pdf_response(request, booking, disposition="inline"):
 @dashboard_user_required
 @require_GET
 def booking_invoice_preview(request, booking_id):
-    """Preview page (HTML) with custom toolbar: Close / Back / Print / Share / Download + iframe inline PDF."""
+    """Preview page (HTML) with custom toolbar for desktop, plus direct native PDF CTA for mobile."""
     booking = get_object_or_404(Booking, id=booking_id)
     site_settings = SiteSettings.load()
     return render(request, 'dashboard/bookings/invoice_preview.html', {
@@ -471,9 +471,19 @@ def booking_invoice_preview(request, booking_id):
 @xframe_options_sameorigin
 @require_GET
 def booking_invoice_inline(request, booking_id):
-    """PDF served inline (for iframe or direct browser preview with native toolbar)."""
+    """PDF served inline, optimized for iframe embed (SAMEORIGIN)."""
     booking = get_object_or_404(Booking, id=booking_id)
     return _build_invoice_pdf_response(request, booking, disposition="inline")
+
+
+@dashboard_user_required
+@require_GET
+def booking_invoice_view(request, booking_id):
+    """PDF served inline as a top-level page for iPhone/iOS native viewer (no iframe)."""
+    booking = get_object_or_404(Booking, id=booking_id)
+    response = _build_invoice_pdf_response(request, booking, disposition="inline")
+    response["Content-Security-Policy"] = "frame-ancestors 'self'"
+    return response
 
 
 @dashboard_user_required
@@ -487,8 +497,8 @@ def booking_invoice_download(request, booking_id):
 @dashboard_user_required
 @require_GET
 def booking_invoice_pdf(request, booking_id):
-    """Backward-compatible legacy endpoint — redirects to the new preview page."""
-    return redirect(reverse('dashboard:booking_invoice_preview', kwargs={'booking_id': booking_id}))
+    """Backward-compatible legacy endpoint — redirects to the native PDF viewer page (/invoice/view/)."""
+    return redirect(reverse('dashboard:booking_invoice_view', kwargs={'booking_id': booking_id}))
 
 
 @dashboard_user_required
