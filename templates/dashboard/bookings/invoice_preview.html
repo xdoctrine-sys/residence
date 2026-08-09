@@ -10,15 +10,6 @@
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6"/></svg>
     إغلاق / العودة للحجز
   </a>
-  <a
-    href="{% url 'dashboard:booking_invoice_view' booking.id %}"
-    target="_blank"
-    rel="noopener"
-    class="btn-secondary invoice-desktop-only-btn"
-  >
-    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
-    فتح PDF في عارض الجهاز
-  </a>
   <button
     type="button"
     id="invoicePrintBtn"
@@ -46,10 +37,11 @@
 {% block dashboard_content %}
 <div
   id="invoicePreviewRoot"
-  data-invoice-pdf-url="{% url 'dashboard:booking_invoice_view' booking.id %}"
+  data-invoice-download-url="{% url 'dashboard:booking_invoice_download' booking.id %}"
+  data-invoice-view-url="{% url 'dashboard:booking_invoice_view' booking.id %}"
 >
 <style>
-/* ===== Desktop only toolbars ===== */
+/* ===== Desktop-only top toolbar ===== */
 .invoice-desktop-only-btn { display: inline-flex; }
 @media (max-width: 768px) {
   .invoice-desktop-only-btn { display: none !important; }
@@ -67,49 +59,45 @@
   display: block;
 }
 
-/* ===== Mobile / iOS: hide iframe + show ONE single CTA card ===== */
-.invoice-mobile-cta-wrapper {
+/* ===== Mobile fallback: ONLY shown IF redirect fails (JS disabled) ===== */
+.invoice-mobile-fallback {
   display: none;
   direction: rtl;
-  padding: 2.5rem 1rem;
+  padding: 2.25rem 1rem;
   max-width: 520px;
   margin: 0 auto;
 }
 @media (max-width: 768px) {
   .invoice-preview-frame { display: none !important; }
-  .invoice-mobile-cta-wrapper { display: block !important; }
+  .invoice-mobile-fallback { display: block !important; }
 }
 
-/* iOS-specific additional rule via body class later if JS fires */
-.is-ios-invoice-preview .invoice-preview-frame { display: none !important; }
-.is-ios-invoice-preview .invoice-mobile-cta-wrapper { display: block !important; }
-
-.invoice-mobile-cta-card {
+.invoice-mobile-fallback-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 1.25rem;
-  padding: 1.75rem 1.5rem;
+  padding: 1.6rem 1.4rem;
   text-align: right;
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
 }
-.invoice-mobile-cta-card h2 {
+.invoice-mobile-fallback-card h2 {
   margin: 0 0 .5rem 0;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   color: #0f172a;
 }
-.invoice-mobile-cta-card p {
-  margin: 0 0 1.25rem 0;
-  font-size: .95rem;
+.invoice-mobile-fallback-card p {
+  margin: 0 0 1.1rem 0;
+  font-size: .93rem;
   color: #475569;
   line-height: 1.7;
 }
-.invoice-mobile-cta-buttons {
+.invoice-mobile-fallback-buttons {
   display: flex;
-  gap: .65rem;
   flex-direction: column;
+  gap: .6rem;
 }
-.invoice-mobile-cta-buttons .btn-primary,
-.invoice-mobile-cta-buttons .btn-secondary {
+.invoice-mobile-fallback-buttons .btn-primary,
+.invoice-mobile-fallback-buttons .btn-secondary {
   justify-content: center;
   width: 100%;
 }
@@ -117,20 +105,20 @@
 
 <div class="glass-card rounded-2xl p-0 overflow-hidden">
 
-  <!-- =============== MOBILE / IOS CARD (only visible ≤768px or iOS) =============== -->
-  <div class="invoice-mobile-cta-wrapper">
-    <div class="invoice-mobile-cta-card">
+  <!-- Mobile fallback: only visible ≤768px. JS auto redirect should fire BEFORE this paints. -->
+  <div class="invoice-mobile-fallback">
+    <div class="invoice-mobile-fallback-card">
       <h2>فاتورة الحجز رقم {{ booking.id }}</h2>
       <p>
-        سيتم فتح الفاتورة تلقائياً كملف PDF مباشر في عارض الجهاز، لكي تظهر خيارات المشاركة والطباعة والحفظ بشكل أصلي.
+        إذا لم يبدأ التحميل تلقائياً، انقر على الزر أدناه لتحميل ملف الفاتورة كملف PDF مباشر.
       </p>
-      <div class="invoice-mobile-cta-buttons">
+      <div class="invoice-mobile-fallback-buttons">
         <a
-          href="{% url 'dashboard:booking_invoice_view' booking.id %}"
+          href="{% url 'dashboard:booking_invoice_download' booking.id %}"
           class="btn-primary"
         >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
-          فتح الفاتورة PDF
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تحميل PDF
         </a>
         <a
           href="{% url 'dashboard:booking_detail' booking.id %}"
@@ -142,7 +130,7 @@
     </div>
   </div>
 
-  <!-- =============== DESKTOP IFRAME =============== -->
+  <!-- DESKTOP ONLY: iframe + toolbar. -->
   <iframe
     id="invoicePdfFrame"
     src="{% url 'dashboard:booking_invoice_inline' booking.id %}"
@@ -159,49 +147,36 @@
 (function () {
   "use strict";
   var root = document.getElementById('invoicePreviewRoot');
-  var pdfRelativeUrl = (root && root.getAttribute('data-invoice-pdf-url')) || '';
+  var downloadRelativeUrl = (root && root.getAttribute('data-invoice-download-url')) || '';
+  var viewRelativeUrl     = (root && root.getAttribute('data-invoice-view-url'))     || '';
   var origin = window.location.origin || '';
-  var pdfAbsoluteUrl = origin + pdfRelativeUrl;
+  var viewAbsoluteUrl = origin + viewRelativeUrl;
 
-  function isIOSDevice() {
-    try {
-      var ua = navigator.userAgent || '';
-      var platform = (navigator.platform || '');
-      return /iPad|iPhone|iPod/.test(ua)
-        || (platform === 'MacIntel' && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1);
-    } catch (e) { return false; }
-  }
   function isMobileDevice() {
     try {
       if (window.matchMedia) return window.matchMedia('(max-width: 768px)').matches;
       return (window.innerWidth || 9999) <= 768;
     } catch (e) { return false; }
   }
-  function redirectNow(reason) {
-    if (!pdfRelativeUrl) return false;
+  function redirectToDownload() {
+    if (!downloadRelativeUrl) return false;
     try {
-      // Replace so that the preview page does not end up in the browser history.
-      window.location.replace(pdfRelativeUrl);
+      // replace → preview page does NOT end up in browser history.
+      window.location.replace(downloadRelativeUrl);
       return true;
     } catch (e) {
-      try { window.location.href = pdfRelativeUrl; return true; }
+      try { window.location.href = downloadRelativeUrl; return true; }
       catch (err) { return false; }
     }
   }
 
-  var ios = isIOSDevice();
-  var mobile = isMobileDevice();
-  if (ios) {
-    try { document.body.classList.add('is-ios-invoice-preview'); } catch (e) {}
+  // =============== MOBILE FLOW: redirect IMMEDIATELY to /invoice/download/ ===============
+  if (downloadRelativeUrl && isMobileDevice()) {
+    // Fire before next paint; mobile fallback card should rarely be seen.
+    redirectToDownload();
   }
 
-  // ======= AUTO REDIRECT: mobile / iOS go directly to PDF native viewer =======
-  if (pdfRelativeUrl && (ios || mobile)) {
-    // Fire almost instantly to avoid the user seeing double UI.
-    redirectNow(ios ? 'ios-device' : 'mobile-device');
-  }
-
-  // ======= Desktop print / share custom buttons =======
+  // =============== DESKTOP ONLY custom print / share helpers ===============
   function iframeVisible() {
     var frame = document.getElementById('invoicePdfFrame');
     if (!frame) return false;
@@ -209,26 +184,26 @@
       var style = window.getComputedStyle(frame);
       if (!style) return !!frame.offsetParent;
       return style.display !== 'none' && style.visibility !== 'hidden' && frame.offsetParent !== null;
-    } catch (err) {
+    } catch (e) {
       return !!frame.offsetParent;
     }
   }
 
-  function doPrint(fallbackRelativeUrl) {
+  function doPrint(fallbackViewRelativeUrl) {
     var frame = document.getElementById('invoicePdfFrame');
     if (iframeVisible() && frame && frame.contentWindow) {
       try {
         frame.contentWindow.focus();
         frame.contentWindow.print();
         return;
-      } catch (err) { /* fall through to fallback PDF direct */ }
+      } catch (e) { /* fall through to open viewer */ }
     }
-    try { window.open(pdfAbsoluteUrl, '_blank', 'noopener'); }
-    catch (err) { window.location.href = fallbackRelativeUrl || pdfRelativeUrl || '/'; }
+    try { window.open(viewAbsoluteUrl, '_blank', 'noopener'); }
+    catch (e) { window.location.href = fallbackViewRelativeUrl || viewRelativeUrl || downloadRelativeUrl || '/'; }
   }
 
   async function doShare(rawRelativeUrl) {
-    var url = origin + (rawRelativeUrl || pdfRelativeUrl || '');
+    var url = origin + (rawRelativeUrl || viewRelativeUrl || downloadRelativeUrl || '');
     try {
       if (navigator.share) {
         await navigator.share({

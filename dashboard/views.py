@@ -425,7 +425,8 @@ def booking_detail(request, pk):
 def _build_invoice_pdf_response(request, booking, disposition="inline"):
     """Build a PDF HttpResponse for a given booking with the given Content-Disposition.
 
-    Forces X-Frame-Options = SAMEORIGIN so PDFs can be rendered inside iframe on the same origin.
+    - inline disposition: used for desktop iframe embedding (SAMEORIGIN)
+    - attachment disposition: used for mobile native download (default iPhone)
     """
     from urllib.parse import quote
     settings = SiteSettings.load()
@@ -439,18 +440,19 @@ def _build_invoice_pdf_response(request, booking, disposition="inline"):
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     safe_filename = f"invoice-{invoice_number}-{booking.id}.pdf"
     response["Content-Length"] = str(len(pdf_bytes))
-    response["Cache-Control"] = "private, max-age=0, must-revalidate"
-    response["X-Frame-Options"] = "SAMEORIGIN"
     response["X-Content-Type-Options"] = "nosniff"
+    response["X-Frame-Options"] = "SAMEORIGIN"
     quoted = quote(safe_filename)
     if disposition == "attachment":
         response["Content-Disposition"] = (
             f"attachment; filename*=UTF-8''{quoted}; filename=\"{safe_filename}\""
         )
+        response["Cache-Control"] = "private, no-transform, max-age=0, must-revalidate"
     else:
         response["Content-Disposition"] = (
             f'inline; filename*=UTF-8\'\'{quoted}; filename="{safe_filename}"'
         )
+        response["Cache-Control"] = "private, max-age=0, must-revalidate"
     return response
 
 
