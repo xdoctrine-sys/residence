@@ -498,6 +498,35 @@ def booking_invoice_download(request, booking_id):
 
 @dashboard_user_required
 @require_GET
+def booking_invoice_ios_download(request, booking_id):
+    """iOS/mobile-specific raw file download route.
+
+    Uses application/octet-stream + aggressive no-cache headers and always
+    attachment disposition so Safari treats the response as a raw file download
+    instead of rendering inline as a web page.
+    """
+    booking = get_object_or_404(Booking, id=booking_id)
+    site_settings = SiteSettings.load()
+    try:
+        terms_url = request.build_absolute_uri(reverse('core:public_terms_and_rules'))
+    except Exception:
+        terms_url = None
+    pdf_buffer = build_booking_invoice_pdf(booking, site_settings, terms_url=terms_url)
+    invoice_number = get_invoice_number(booking, site_settings)
+    pdf_bytes = pdf_buffer.getvalue()
+    filename = f"invoice-{invoice_number}-{booking.id}.pdf"
+    response = HttpResponse(pdf_bytes, content_type="application/octet-stream")
+    response["Content-Length"] = str(len(pdf_bytes))
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store, max-age=0, must-revalidate"
+    response["Pragma"] = "no-cache"
+    response["X-Frame-Options"] = "DENY"
+    return response
+
+
+@dashboard_user_required
+@require_GET
 def booking_invoice_pdf(request, booking_id):
     """Backward-compatible legacy endpoint — redirects to the native PDF viewer page (/invoice/view/)."""
     return redirect(reverse('dashboard:booking_invoice_view', kwargs={'booking_id': booking_id}))

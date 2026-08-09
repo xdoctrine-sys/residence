@@ -38,6 +38,9 @@ def extract_host(value: str) -> str:
 SECRET_KEY = config('SECRET_KEY', default='unsafe-dev-key-only')
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', default='localhost,127.0.0.1')
+# Always allow Django test client default host and diagnostic hosts.
+if 'testserver' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('testserver')
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', default='')
 SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
 RAILWAY_PUBLIC_DOMAIN = config('RAILWAY_PUBLIC_DOMAIN', default='')
@@ -89,6 +92,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'core.middleware.XAppCommitMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

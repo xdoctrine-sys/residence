@@ -35,11 +35,7 @@
 {% endblock %}
 
 {% block dashboard_content %}
-<div
-  id="invoicePreviewRoot"
-  data-invoice-download-url="{% url 'dashboard:booking_invoice_download' booking.id %}"
-  data-invoice-view-url="{% url 'dashboard:booking_invoice_view' booking.id %}"
->
+<div id="invoicePreviewRoot">
 <style>
 /* ===== Desktop-only top toolbar ===== */
 .invoice-desktop-only-btn { display: inline-flex; }
@@ -59,19 +55,18 @@
   display: block;
 }
 
-/* ===== Mobile fallback: ONLY shown IF redirect fails (JS disabled) ===== */
+/* ===== Mobile fallback (NO JS REDIRECT) ===== */
 .invoice-mobile-fallback {
   display: none;
   direction: rtl;
   padding: 2.25rem 1rem;
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
 }
 @media (max-width: 768px) {
   .invoice-preview-frame { display: none !important; }
   .invoice-mobile-fallback { display: block !important; }
 }
-
 .invoice-mobile-fallback-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -89,6 +84,16 @@
   margin: 0 0 1.1rem 0;
   font-size: .93rem;
   color: #475569;
+  line-height: 1.75;
+}
+.invoice-mobile-fallback-card .tip-box {
+  margin: 0 0 1.2rem 0;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  padding: .85rem 1rem;
+  border-radius: .75rem;
+  font-size: .88rem;
   line-height: 1.7;
 }
 .invoice-mobile-fallback-buttons {
@@ -101,21 +106,40 @@
   justify-content: center;
   width: 100%;
 }
+.invoice-mobile-debug {
+  margin-top: 1rem;
+  font-size: .72rem;
+  color: #64748b;
+  direction: ltr;
+  text-align: left;
+  word-break: break-all;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: .5rem;
+  padding: .5rem .7rem;
+}
 </style>
 
 <div class="glass-card rounded-2xl p-0 overflow-hidden">
 
-  <!-- Mobile fallback: only visible ≤768px. JS auto redirect should fire BEFORE this paints. -->
+  <!-- ======= MOBILE FALLBACK (no redirect, ONE ios-download button) ======= -->
   <div class="invoice-mobile-fallback">
     <div class="invoice-mobile-fallback-card">
       <h2>فاتورة الحجز رقم {{ booking.id }}</h2>
       <p>
-        إذا لم يبدأ التحميل تلقائياً، انقر على الزر أدناه لتحميل ملف الفاتورة كملف PDF مباشر.
+        لتحميل الفاتورة وتشغيلها في عارض ملفات الهاتف، انقر على الزر أدناه.
       </p>
+      <div class="tip-box" dir="rtl">
+        تلميح آيفون: استخدم زر المشاركة في عارض الملفات لأمر الطباعة أو الحفظ أو المشاركة.
+      </div>
       <div class="invoice-mobile-fallback-buttons">
         <a
-          href="{% url 'dashboard:booking_invoice_download' booking.id %}"
+          href="{% url 'dashboard:booking_invoice_ios_download' booking.id %}"
+          download="invoice-{{ booking.id }}.pdf"
+          target="_blank"
+          rel="noopener"
           class="btn-primary"
+          data-debug-href="{% url 'dashboard:booking_invoice_ios_download' booking.id %}"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           تحميل PDF
@@ -127,10 +151,16 @@
           العودة إلى تفاصيل الحجز
         </a>
       </div>
+      <div class="invoice-mobile-debug">
+        <div>ios-href: {% url 'dashboard:booking_invoice_ios_download' booking.id %}</div>
+        <div>preview href: {% url 'dashboard:booking_invoice_preview' booking.id %}</div>
+        <div>regular dl href: {% url 'dashboard:booking_invoice_download' booking.id %}</div>
+        <div>view (inline) href: {% url 'dashboard:booking_invoice_view' booking.id %}</div>
+      </div>
     </div>
   </div>
 
-  <!-- DESKTOP ONLY: iframe + toolbar. -->
+  <!-- ======= DESKTOP ONLY: iframe + toolbar ======= -->
   <iframe
     id="invoicePdfFrame"
     src="{% url 'dashboard:booking_invoice_inline' booking.id %}"
@@ -147,36 +177,14 @@
 (function () {
   "use strict";
   var root = document.getElementById('invoicePreviewRoot');
-  var downloadRelativeUrl = (root && root.getAttribute('data-invoice-download-url')) || '';
-  var viewRelativeUrl     = (root && root.getAttribute('data-invoice-view-url'))     || '';
+  var viewRelativeUrl = "{% url 'dashboard:booking_invoice_view' booking.id %}";
   var origin = window.location.origin || '';
   var viewAbsoluteUrl = origin + viewRelativeUrl;
 
-  function isMobileDevice() {
-    try {
-      if (window.matchMedia) return window.matchMedia('(max-width: 768px)').matches;
-      return (window.innerWidth || 9999) <= 768;
-    } catch (e) { return false; }
-  }
-  function redirectToDownload() {
-    if (!downloadRelativeUrl) return false;
-    try {
-      // replace → preview page does NOT end up in browser history.
-      window.location.replace(downloadRelativeUrl);
-      return true;
-    } catch (e) {
-      try { window.location.href = downloadRelativeUrl; return true; }
-      catch (err) { return false; }
-    }
-  }
+  // NOTE: No mobile JS auto-redirect. Clicking a real link with target=_blank +
+  // download attribute + application/octet-stream is more reliable on iOS Safari.
 
-  // =============== MOBILE FLOW: redirect IMMEDIATELY to /invoice/download/ ===============
-  if (downloadRelativeUrl && isMobileDevice()) {
-    // Fire before next paint; mobile fallback card should rarely be seen.
-    redirectToDownload();
-  }
-
-  // =============== DESKTOP ONLY custom print / share helpers ===============
+  // ============ Desktop-only helpers ============
   function iframeVisible() {
     var frame = document.getElementById('invoicePdfFrame');
     if (!frame) return false;
@@ -199,11 +207,11 @@
       } catch (e) { /* fall through to open viewer */ }
     }
     try { window.open(viewAbsoluteUrl, '_blank', 'noopener'); }
-    catch (e) { window.location.href = fallbackViewRelativeUrl || viewRelativeUrl || downloadRelativeUrl || '/'; }
+    catch (e) { window.location.href = fallbackViewRelativeUrl || viewRelativeUrl || '/'; }
   }
 
   async function doShare(rawRelativeUrl) {
-    var url = origin + (rawRelativeUrl || viewRelativeUrl || downloadRelativeUrl || '');
+    var url = origin + (rawRelativeUrl || viewRelativeUrl || '');
     try {
       if (navigator.share) {
         await navigator.share({

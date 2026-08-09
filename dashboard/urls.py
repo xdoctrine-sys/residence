@@ -23,6 +23,7 @@ urlpatterns = [
     path('bookings/<int:booking_id>/invoice/view/', views.booking_invoice_view, name='booking_invoice_view'),
     path('bookings/<int:booking_id>/invoice/inline/', views.booking_invoice_inline, name='booking_invoice_inline'),
     path('bookings/<int:booking_id>/invoice/download/', views.booking_invoice_download, name='booking_invoice_download'),
+    path('bookings/<int:booking_id>/invoice/ios-download/', views.booking_invoice_ios_download, name='booking_invoice_ios_download'),
     path('bookings/<int:booking_id>/invoice.pdf', views.booking_invoice_pdf, name='booking_invoice_pdf'),
     path('bookings/<int:booking_id>/invoice/view.pdf', views.booking_invoice_view, name='booking_invoice_view_pdf_alias'),
     path('bookings/<int:booking_id>/invoice/inline.pdf', views.booking_invoice_inline, name='booking_invoice_inline_pdf_alias'),

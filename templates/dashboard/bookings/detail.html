@@ -16,10 +16,22 @@
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
     تعديل الحجز
   </a>
-  <a href="{% url 'dashboard:booking_invoice_download' booking.id %}" class="btn-primary invoice-mobile-only">
+  <a
+    href="{% url 'dashboard:booking_invoice_ios_download' booking.id %}"
+    download="invoice-{{ booking.id }}.pdf"
+    target="_blank"
+    rel="noopener"
+    data-debug-href="{% url 'dashboard:booking_invoice_ios_download' booking.id %}"
+    class="btn-primary invoice-mobile-only"
+  >
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
     تحميل PDF
   </a>
+  <div style="width:100%; margin-top:.35rem; display:inline-flex;" class="invoice-mobile-only">
+    <small class="text-[0.72rem] text-slate-500 invoice-debug-mobile">
+      invoice href: {% url 'dashboard:booking_invoice_ios_download' booking.id %}
+    </small>
+  </div>
   <a href="{% url 'dashboard:booking_invoice_preview' booking.id %}" class="btn-primary invoice-desktop-only">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
     معاينة الفاتورة
