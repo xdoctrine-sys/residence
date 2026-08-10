@@ -725,6 +725,7 @@ def calendar_api(request):
 def calendar_short_data_api(request):
     from datetime import date, timedelta
     from django.urls import reverse
+    import re
 
     try:
         year = int(request.GET.get('year') or '')
@@ -764,6 +765,11 @@ def calendar_short_data_api(request):
     def to_iso(d):
         return d.strftime('%Y-%m-%d')
 
+    def _clean_phone(raw):
+        if not raw:
+            return ''
+        return re.sub(r'[^\d+]', '', str(raw))
+
     days_data = {}
     for booking in bookings:
         # stay days: start = check_in, end = check_out - 1
@@ -775,10 +781,13 @@ def calendar_short_data_api(request):
         if overlap_start > overlap_end:
             continue
 
+        bid = booking.id
         booking_payload = {
-            'id': booking.id,
+            'id': bid,
+            'booking_id': bid,
             'guest_name': booking.full_name,
             'guest_phone': booking.phone,
+            'guest_phone_clean': _clean_phone(booking.phone),
             'guest_email': booking.email or '',
             'rooms_count': int(booking.rooms_count or 1),
             'guests_count': int(booking.guests_count or 1),
@@ -788,7 +797,11 @@ def calendar_short_data_api(request):
             'check_out': to_iso(booking.check_out),
             'nights_count': int(booking.nights_count or 1),
             'total_price': str(booking.total_price),
-            'detail_url': reverse('dashboard:booking_detail', kwargs={'pk': booking.id}),
+            'detail_url': reverse('dashboard:booking_detail', kwargs={'pk': bid}),
+            'invoice_view_url': reverse('dashboard:booking_invoice_view', kwargs={'booking_id': bid}),
+            'invoice_download_url': reverse('dashboard:booking_invoice_download', kwargs={'booking_id': bid}),
+            'invoice_ios_download_url': reverse('dashboard:booking_invoice_ios_download', kwargs={'booking_id': bid}),
+            'invoice_pdf_filename': f"invoice-{bid}.pdf",
         }
 
         cursor = overlap_start

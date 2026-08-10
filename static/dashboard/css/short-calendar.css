@@ -524,6 +524,117 @@
 }
 
 /* =========================================================
+   CALENDAR BOOKING CARD ACTIONS — Single color uniform buttons
+   ========================================================= */
+.booking-day-card .booking-day-card-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  row-gap: 10px;
+}
+.booking-day-card .booking-card-actions-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.booking-day-card .booking-card-action-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  transition: background-color 0.12s ease-in-out, color 0.12s ease-in-out,
+    border-color 0.12s ease-in-out, box-shadow 0.12s ease-in-out,
+    transform 0.08s ease-out;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+}
+.booking-day-card .booking-card-action-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  stroke-width: 1.9;
+  pointer-events: none;
+}
+.booking-day-card .booking-card-action-btn:hover,
+.booking-day-card .booking-card-action-btn:focus-visible {
+  background: #eef2ff;
+  color: #4338ca;
+  border-color: #c7d2fe;
+  box-shadow: 0 4px 10px -2px rgba(99, 102, 241, 0.15);
+  outline: none;
+}
+.booking-day-card .booking-card-action-btn:active {
+  transform: translateY(1px);
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+  color: #3730a3;
+}
+.booking-day-card .booking-card-action-btn.booking-card-action-btn-disabled,
+.booking-day-card .booking-card-action-btn[disabled],
+.booking-day-card .booking-card-action-btn[aria-disabled="true"] {
+  opacity: 0.45 !important;
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Smaller on mobile screens? Keep generous 40px for finger touch. */
+@media (max-width: 380px) {
+  .booking-day-card .booking-card-action-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .booking-day-card .booking-card-action-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* RTL: No icon flip needed for these glyphs (print, share, phone, whatsapp) */
+[dir="rtl"] .booking-day-card .booking-card-action-btn svg {
+  transform: none;
+}
+
+/* booking day card sections helper — view detail button on mobile alone in own row */
+@media (max-width: 520px) {
+  .booking-day-card .booking-day-card-actions {
+    justify-content: flex-start;
+  }
+  .booking-day-card .booking-day-view-detail {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.booking-day-card .booking-day-guest-name {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.booking-day-card .booking-day-guest-phone {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.booking-day-card .booking-day-total-price {
+  margin: 0;
+  word-break: break-word;
+}
+
+/* =========================================================
    AGGRESSIVE SAFETY — hide booking markers/status/payment
    and rooms/guests/nights summary inside calendar day drawer.
    This guarantees markers disappear even if an old cached JS
