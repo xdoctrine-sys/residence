@@ -1022,3 +1022,42 @@ body.dashboard-body {
     padding: 24px;
   }
 }
+
+
+/* =========================================================
+   AGGRESSIVE SAFETY FALLBACK — Calendar day drawer mobile clean
+   Hide booking status badges, payment badges, and
+   rooms/guests/nights summary inside any calendar drawer.
+   Loaded on ALL dashboard pages (defense-in-depth).
+   ========================================================= */
+.dashboard-day-bookings-drawer .booking-day-status,
+.dashboard-day-bookings-drawer .booking-day-payment,
+.dashboard-day-bookings-drawer [data-booking-status],
+.dashboard-day-bookings-drawer [data-booking-payment],
+.dashboard-day-bookings-drawer [data-booking-summary],
+.dashboard-day-bookings-drawer .booking-room-count,
+.dashboard-day-bookings-drawer .booking-guest-count,
+.dashboard-day-bookings-drawer .booking-nights-count,
+.dashboard-day-bookings-drawer .booking-day-card .mt-1.text-xs.text-slate-500,
+.dashboard-day-bookings-drawer .booking-day-card span:is(.is-pending,.is-confirmed,.is-completed,.is-cancelled,.is-paid,.is-unpaid,.is-failed,.is-default),
+.dashboard-day-bookings-drawer .booking-day-card-head-meta,
+.dashboard-day-bookings-drawer .booking-day-meta-line {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+.dashboard-day-bookings-drawer .booking-day-card > div.flex.items-start.justify-between > div.text-right > p + p,
+.dashboard-day-bookings-drawer .booking-day-card > div:first-of-type > div:last-child > p + p {
+  display: none !important;
+}
+
+/* Defense: Build debug footer NEVER visible on any page */
+.dashboard-footer-build,
+[data-build-sha] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+}

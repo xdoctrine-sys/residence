@@ -522,3 +522,42 @@
     border-radius: 16px;
   }
 }
+
+/* =========================================================
+   AGGRESSIVE SAFETY — hide booking markers/status/payment
+   and rooms/guests/nights summary inside calendar day drawer.
+   This guarantees markers disappear even if an old cached JS
+   fragment still injects them (Railway / CDN cache fallback).
+   ========================================================= */
+.dashboard-day-bookings-drawer .booking-day-status,
+.dashboard-day-bookings-drawer .booking-day-payment,
+.dashboard-day-bookings-drawer [data-booking-status],
+.dashboard-day-bookings-drawer [data-booking-payment],
+.dashboard-day-bookings-drawer [data-booking-summary],
+.dashboard-day-bookings-drawer .booking-room-count,
+.dashboard-day-bookings-drawer .booking-guest-count,
+.dashboard-day-bookings-drawer .booking-nights-count,
+.dashboard-day-bookings-drawer .dashboard-day-booking-card > * .text-xs,
+.dashboard-day-bookings-drawer .booking-day-card .mt-1.text-xs.text-slate-500,
+.dashboard-day-bookings-drawer .booking-day-card p.mt-1:is(.text-slate-500, .text-xs),
+.dashboard-day-bookings-drawer .booking-day-card span:is(.is-pending, .is-confirmed, .is-completed, .is-cancelled, .is-paid, .is-unpaid, .is-failed, .is-default),
+.dashboard-day-bookings-drawer .booking-day-card-head-meta,
+.dashboard-day-bookings-drawer .booking-day-meta-line {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Double-check fallback selectors against actual booking-day-card
+   flex row right-side meta line (liاليالي - غرف - نزلاء):
+   class="mt-1 text-xs text-slate-500" sits in .text-right column. */
+.dashboard-day-bookings-drawer .booking-day-card > div.flex.items-start.justify-between > div.text-right > p + p,
+.dashboard-day-bookings-drawer .booking-day-card > .booking-day-card-head > div:last-child > p + p,
+.dashboard-day-bookings-drawer .booking-day-card > div:first-of-type > div:last-child > p + p {
+  display: none !important;
+}
+

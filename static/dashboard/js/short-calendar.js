@@ -161,44 +161,6 @@
       });
     }
 
-    function statusClass(status) {
-      const s = String(status || '').toLowerCase();
-      if (s === 'pending') return 'is-pending';
-      if (s === 'confirmed') return 'is-confirmed';
-      if (s === 'completed') return 'is-completed';
-      if (s === 'cancelled') return 'is-cancelled';
-      return 'is-default';
-    }
-
-    function statusLabel(status) {
-      const mapping = {
-        pending: 'معلق',
-        confirmed: 'مؤكد',
-        completed: 'مكتمل',
-        cancelled: 'ملغي',
-      };
-      return mapping[String(status || '').toLowerCase()] || String(status || '-');
-    }
-
-    function paymentClass(paymentStatus) {
-      const s = String(paymentStatus || '').toLowerCase();
-      if (s === 'unpaid') return 'is-unpaid';
-      if (s === 'paid') return 'is-paid';
-      if (s === 'failed') return 'is-failed';
-      return 'is-default';
-    }
-
-    function paymentLabel(paymentStatus) {
-      const mapping = {
-        unpaid: 'غير مدفوع',
-        paid: 'مدفوع',
-        failed: 'فشل الدفع',
-        cash: 'نقداً',
-        online: 'إلكتروني',
-      };
-      return mapping[String(paymentStatus || '').toLowerCase()] || String(paymentStatus || '-');
-    }
-
     function renderDayBookings(iso) {
       if (!drawer || !drawerList || !drawerTitle) return;
       const info = cachedDays[iso];
