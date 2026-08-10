@@ -217,11 +217,6 @@
           co.setDate(co.getDate() - 1);
           stayEndLabel = formatYMD(co);
         }
-        const nightsLabel = Number(b.nights_count || 1) === 1
-          ? 'ليلة'
-          : `${Number(b.nights_count || 1)} ليالي`;
-        const statusClasses = `booking-day-status ${statusClass(b.status)}`;
-        const paymentClasses = `booking-day-payment ${paymentClass(b.payment_status)}`;
         const safeName = String(b.guest_name || '').replace(/[&<>"]/g, (c) => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
         })[c]);
@@ -234,14 +229,11 @@
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <p class="font-semibold text-slate-900 truncate">${safeName}</p>
-                  <span class="${statusClasses}">${statusLabel(b.status)}</span>
-                  <span class="${paymentClasses}">${paymentLabel(b.payment_status)}</span>
                 </div>
                 <p class="mt-1 text-sm text-slate-500 truncate">${safePhone}</p>
               </div>
               <div class="text-right">
                 <p class="font-semibold text-slate-900">${String(b.total_price || '0')}</p>
-                <p class="mt-1 text-xs text-slate-500">${nightsLabel} · ${Number(b.rooms_count || 1)} غرف · ${Number(b.guests_count || 1)} نزلاء</p>
               </div>
             </div>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">

@@ -7,17 +7,10 @@
 {% block page_title %}إدارة التقويم{% endblock %}
 {% block page_description %}افحص الإشغال واكتشف الفترات المحجوبة بسرعة وأدر القيود الزمنية من داخل التقويم مباشرة.{% endblock %}
 {% block page_action %}
-  {% if calendar_mode == "full" %}
   <a href="#blocked-period-form" class="btn-primary">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
     إضافة فترة حجب
   </a>
-  {% else %}
-  <a href="{% url 'dashboard:settings' %}#id_dashboard_calendar_mode_full" class="btn-secondary">
-    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
-    التبديل إلى الوضع الكامل
-  </a>
-  {% endif %}
 {% endblock %}
 
 {% block dashboard_content %}
