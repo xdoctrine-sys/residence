@@ -65,6 +65,77 @@
   </div>
 </div>
 
+<div class="mt-8">
+  <div class="mb-4 flex items-center justify-between">
+    <div>
+      <h2 class="text-lg font-semibold">إحصائيات الشهر الحالي</h2>
+      <p class="text-sm text-slate-400">{{ month_label }} — الحجوزات التي تتداخل مع أيام هذا الشهر (check_in / check_out).</p>
+    </div>
+  </div>
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+    <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-400">مؤكدة هذا الشهر</p>
+          <p class="mt-3 text-4xl font-semibold text-white">{{ month_confirmed_count }}</p>
+          <p class="mt-2 text-sm text-slate-500">حجوزات CONFIRMED بتداخل الشهر الحالي.</p>
+        </div>
+        <div class="rounded-xl bg-lime-400/10 p-3 text-lime-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-400">معلقة هذا الشهر</p>
+          <p class="mt-3 text-4xl font-semibold text-white">{{ month_pending_count }}</p>
+          <p class="mt-2 text-sm text-slate-500">حجوزات PENDING تنتظر تأكيداً.</p>
+        </div>
+        <div class="rounded-xl bg-amber-400/10 p-3 text-amber-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-400">مكتملة هذا الشهر</p>
+          <p class="mt-3 text-4xl font-semibold text-white">{{ month_completed_count }}</p>
+          <p class="mt-2 text-sm text-slate-500">إقامات انتهت بنجاح.</p>
+        </div>
+        <div class="rounded-xl bg-emerald-400/10 p-3 text-emerald-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/><path d="M16 3h5v5"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-400">ملغاة هذا الشهر</p>
+          <p class="mt-3 text-4xl font-semibold text-white">{{ month_cancelled_count }}</p>
+          <p class="mt-2 text-sm text-slate-500">حجوزات تم إلغاؤها.</p>
+        </div>
+        <div class="rounded-xl bg-rose-400/10 p-3 text-rose-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-slate-700">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-400">إيرادات الشهر</p>
+          <p class="mt-3 text-4xl font-semibold text-white">{{ month_revenue_formatted }}</p>
+          <p class="mt-2 text-sm text-slate-500">{{ site_settings.currency }} لمجموع الحجوزات المؤكدة / المكتملة أو المدفوعة مقدماً.</p>
+        </div>
+        <div class="rounded-xl bg-sky-400/10 p-3 text-sky-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="mt-8 grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
   <div class="glass-card rounded-2xl p-6">
     <div class="mb-5 flex items-center justify-between">

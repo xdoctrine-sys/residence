@@ -89,11 +89,30 @@ def home(request):
     if calendar_mode not in {SiteSettings.DASHBOARD_CALENDAR_FULL, SiteSettings.DASHBOARD_CALENDAR_SHORT}:
         calendar_mode = SiteSettings.DASHBOARD_CALENDAR_FULL
 
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    if month_start.month == 12:
+        month_end = month_start.replace(year=month_start.year + 1, month=1, day=1)
+    else:
+        month_end = month_start.replace(month=month_start.month + 1, day=1)
+    month_overlap_filter = Q(check_in__lt=month_end) & Q(check_out__gt=month_start)
+
     revenue_eligible_qs = Booking.objects.filter(
         Q(status=Booking.Status.CONFIRMED) | Q(advance_amount__gt=0)
     ).exclude(status=Booking.Status.CANCELLED)
     confirmed_bookings_qs = Booking.objects.filter(status=Booking.Status.CONFIRMED)
     confirmed_revenue_raw = revenue_eligible_qs.aggregate(total=Sum('total_price'))['total'] or ZERO_DECIMAL
+
+    month_qs = Booking.objects.filter(month_overlap_filter)
+    month_confirmed_qs = month_qs.filter(status=Booking.Status.CONFIRMED)
+    month_pending_qs = month_qs.filter(status=Booking.Status.PENDING)
+    month_completed_qs = month_qs.filter(status=Booking.Status.COMPLETED)
+    month_cancelled_qs = month_qs.filter(status=Booking.Status.CANCELLED)
+    month_revenue_qs = month_qs.filter(
+        Q(status=Booking.Status.CONFIRMED) | Q(status=Booking.Status.COMPLETED) | Q(advance_amount__gt=0)
+    ).exclude(status=Booking.Status.CANCELLED)
+    month_revenue_raw = month_revenue_qs.aggregate(total=Sum('total_price'))['total'] or ZERO_DECIMAL
+    month_label = month_start.strftime('%Y-%m')
 
     context = {
         'total_rooms': settings.total_rooms,
@@ -102,6 +121,13 @@ def home(request):
         'revenue_eligible_count': revenue_eligible_qs.count(),
         'estimated_revenue': confirmed_revenue_raw,
         'estimated_revenue_formatted': format_amount(confirmed_revenue_raw, decimal_places=2),
+        'month_label': month_label,
+        'month_confirmed_count': month_confirmed_qs.count(),
+        'month_pending_count': month_pending_qs.count(),
+        'month_completed_count': month_completed_qs.count(),
+        'month_cancelled_count': month_cancelled_qs.count(),
+        'month_revenue': month_revenue_raw,
+        'month_revenue_formatted': format_amount(month_revenue_raw, decimal_places=2),
         'recent_bookings': recent_bookings,
         'availability_today': today_availability.available_for_confirmed,
         'show_booking_secondary_markers': False,
