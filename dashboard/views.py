@@ -35,6 +35,16 @@ from notifications.services import save_admin_notification_token, save_subscript
 
 ZERO_DECIMAL = Decimal('0.00')
 
+
+def format_amount(value, decimal_places=2):
+    try:
+        amount = Decimal(str(value))
+    except Exception:
+        amount = ZERO_DECIMAL
+    fmt = f",.{decimal_places}f"
+    return format(amount, fmt)
+
+
 BOOKINGS_LIST_SORT_OPTIONS = {
     'newest': ('-created_at', '-id'),
     'oldest': ('created_at', 'id'),
@@ -79,11 +89,19 @@ def home(request):
     if calendar_mode not in {SiteSettings.DASHBOARD_CALENDAR_FULL, SiteSettings.DASHBOARD_CALENDAR_SHORT}:
         calendar_mode = SiteSettings.DASHBOARD_CALENDAR_FULL
 
+    revenue_eligible_qs = Booking.objects.filter(
+        Q(status=Booking.Status.CONFIRMED) | Q(advance_amount__gt=0)
+    ).exclude(status=Booking.Status.CANCELLED)
+    confirmed_bookings_qs = Booking.objects.filter(status=Booking.Status.CONFIRMED)
+    confirmed_revenue_raw = revenue_eligible_qs.aggregate(total=Sum('total_price'))['total'] or ZERO_DECIMAL
+
     context = {
         'total_rooms': settings.total_rooms,
         'pending_count': Booking.objects.filter(status=Booking.Status.PENDING).count(),
-        'confirmed_count': Booking.objects.filter(status=Booking.Status.CONFIRMED).count(),
-        'estimated_revenue': sum(booking.total_price for booking in Booking.objects.filter(status=Booking.Status.CONFIRMED)),
+        'confirmed_count': confirmed_bookings_qs.count(),
+        'revenue_eligible_count': revenue_eligible_qs.count(),
+        'estimated_revenue': confirmed_revenue_raw,
+        'estimated_revenue_formatted': format_amount(confirmed_revenue_raw, decimal_places=2),
         'recent_bookings': recent_bookings,
         'availability_today': today_availability.available_for_confirmed,
         'show_booking_secondary_markers': False,
