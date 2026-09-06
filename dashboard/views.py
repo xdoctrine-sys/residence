@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from bookings.forms import (
@@ -456,6 +457,7 @@ def bookings_list(request):
 
 
 @dashboard_user_required
+@ensure_csrf_cookie
 def booking_detail(request, pk):
     booking = get_object_or_404(Booking, pk=pk)
     site_settings = SiteSettings.load()

@@ -176,17 +176,56 @@
 {% block dashboard_js %}
 <script>
   function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) return meta.content;
     const match = document.cookie.match(/csrftoken=([^;]+)/);
     return match ? match[1] : '';
   }
 
   document.querySelectorAll('.js-booking-status').forEach((button) => {
     button.addEventListener('click', async () => {
-      const response = await fetch(button.dataset.url, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': getCsrfToken() }
-      });
-      if (response.ok) window.location.reload();
+      const csrf = getCsrfToken();
+      if (!csrf) {
+        alert('تعذر التحقق من الأمان (رمز CSRF مفقود). يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+        window.location.reload();
+        return;
+      }
+      const isCancel = button.dataset.url && button.dataset.url.includes('/cancel/');
+      if (isCancel && !confirm('هل أنت متأكد من إلغاء هذا الحجز؟')) {
+        return;
+      }
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+      const originalText = button.textContent;
+      button.textContent = 'جاري المعالجة...';
+      try {
+        const response = await fetch(button.dataset.url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'X-CSRFToken': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json',
+          }
+        });
+        if (response.ok) {
+          window.location.reload();
+        } else if (response.status === 403) {
+          alert('تعذر تنفيذ الإجراء (ممنوع - رمز أمان منتهي الصلاحية). يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+          window.location.reload();
+        } else {
+          alert('تعذر تنفيذ الإجراء. حالة الخطأ: ' + response.status + '. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.');
+          button.disabled = false;
+          button.removeAttribute('aria-disabled');
+          button.textContent = originalText;
+        }
+      } catch (err) {
+        console.error('Booking status action failed:', err);
+        alert('تعذر الاتصال بالخادم. تحقق من الاتصال بالإنترنت وأعد المحاولة.');
+        button.disabled = false;
+        button.removeAttribute('aria-disabled');
+        button.textContent = originalText;
+      }
     });
   });
 </script>

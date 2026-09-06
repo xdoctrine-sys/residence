@@ -35,9 +35,23 @@ class Booking(models.Model):
         PAID = 'paid', 'مدفوع'
         FAILED = 'failed', 'فشل'
 
+    class Origin(models.TextChoices):
+        WEB = 'web', 'الموقع الإلكتروني'
+        WHATSAPP = 'whatsapp', 'واتساب'
+        INSTAGRAM = 'instagram', 'إنستغرام'
+        FACEBOOK = 'facebook', 'فيسبوك'
+        DIRECT = 'direct', 'حضوري / مباشر'
+        PHONE = 'phone', 'مكالمة هاتفية'
+        OTHER = 'other', 'أخرى'
+
     full_name = models.CharField(max_length=160)
     phone = models.CharField(max_length=50)
     email = models.EmailField(blank=True)
+    booking_origin = models.CharField(
+        max_length=20,
+        choices=Origin.choices,
+        default=Origin.DIRECT,
+    )
     rooms_count = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     guests_count = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     check_in = models.DateField()

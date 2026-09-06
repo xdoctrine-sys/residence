@@ -10,10 +10,11 @@
   <link rel="icon" href="data:,">
   <link rel="manifest" href="{% url 'pwa:manifest' %}">
   <meta name="theme-color" content="#2563eb">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/preline@2.5.0/dist/preline.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-  <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}?v=calendar-clean-force-183cdba-3">
+  <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}?v=booking-origin-fix-v1">
 </head>
 <body class="dashboard-body">
   <div class="dashboard-shell">

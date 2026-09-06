@@ -425,6 +425,7 @@ class DashboardBookingCreateForm(AdminBookingForm):
             'phone',
             'email',
             'customer_message',
+            'booking_origin',
             'manual_price_per_night',
             'advance_amount',
         ]
@@ -436,6 +437,9 @@ class DashboardBookingCreateForm(AdminBookingForm):
             'full_name': forms.HiddenInput(),
             'email': forms.HiddenInput(),
             'customer_message': forms.HiddenInput(),
+            'booking_origin': forms.Select(attrs={
+                'class': 'py-3 px-4 pe-9 block w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-indigo-500',
+            }),
             'manual_price_per_night': forms.TextInput(attrs={
                 'type': 'text',
                 'inputmode': 'decimal',
@@ -462,6 +466,7 @@ class DashboardBookingCreateForm(AdminBookingForm):
             if field_name in self.fields:
                 del self.fields[field_name]
         self.fields['phone'].required = True
+        self.fields['booking_origin'].required = False
 
 
 class DashboardBookingEditForm(AdminBookingForm):
@@ -483,6 +488,7 @@ class DashboardBookingEditForm(AdminBookingForm):
             'status',
             'customer_message',
             'admin_note',
+            'booking_origin',
             'manual_price_per_night',
             'advance_amount',
         ]
@@ -495,6 +501,9 @@ class DashboardBookingEditForm(AdminBookingForm):
             'email': forms.HiddenInput(),
             'customer_message': forms.HiddenInput(),
             'admin_note': forms.Textarea(attrs={'rows': 3}),
+            'booking_origin': forms.Select(attrs={
+                'class': 'py-3 px-4 pe-9 block w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-indigo-500',
+            }),
             'manual_price_per_night': forms.TextInput(attrs={
                 'type': 'text',
                 'inputmode': 'decimal',
