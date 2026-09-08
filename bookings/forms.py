@@ -434,7 +434,12 @@ class DashboardBookingCreateForm(AdminBookingForm):
             'check_out': forms.HiddenInput(),
             'rooms_count': forms.HiddenInput(),
             'guests_count': forms.HiddenInput(),
-            'full_name': forms.HiddenInput(),
+            'full_name': forms.TextInput(attrs={
+                'type': 'text',
+                'autocomplete': 'name',
+                'placeholder': 'مثال: أحمد محمد علي أو Ahmed Ali',
+                'class': 'py-3 px-4 block w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-indigo-500',
+            }),
             'email': forms.HiddenInput(),
             'customer_message': forms.HiddenInput(),
             'booking_origin': forms.Select(attrs={

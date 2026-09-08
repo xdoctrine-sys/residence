@@ -112,6 +112,16 @@
           <h2 class="text-lg font-semibold text-slate-900">معلومات التواصل</h2>
           <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف فقط كمعلومة تواصل رئيسية. رقم الهاتف مطلوب لإكمال الحجز.</p>
           <div class="mt-5 grid gap-6 md:grid-cols-1">
+            {% if form.full_name and is_create %}
+            <div id="dashboardManualBookingFullNameField">
+              <label for="id_full_name" class="mb-2 block text-sm font-medium text-slate-700">اسم النزيل / Guest Full Name</label>
+              {% if form.full_name.errors %}
+                <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700 mb-2">{{ form.full_name.errors.0 }}</div>
+              {% endif %}
+              {{ form.full_name }}
+              <p class="mt-1 text-xs text-slate-500">أدخل الاسم الكامل للنزيل. إذا تركته فارغاً سيتم ملؤه تلقائياً.</p>
+            </div>
+            {% endif %}
             <div id="dashboardManualBookingPhoneField">
               <label for="dashboardManualBookingPhoneInput" class="mb-2 block text-sm font-medium text-slate-700">{{ form.phone.label }}</label>
               {% with form.phone as phone_field %}
