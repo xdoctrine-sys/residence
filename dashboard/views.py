@@ -691,7 +691,6 @@ def booking_manual_create(request):
                 booking,
                 request.FILES.getlist('booking_documents'),
                 doc_type_value=post_data.get('booking_doc_type'),
-                title_value=post_data.get('booking_doc_title'),
             )
             if created_docs > 0:
                 messages.success(request, f'تمت إضافة الحجز اليدوي بنجاح ورفع {created_docs} مستند.')
@@ -768,7 +767,6 @@ def booking_edit(request, pk):
                 booking,
                 request.FILES.getlist('booking_documents'),
                 doc_type_value=post_data.get('booking_doc_type'),
-                title_value=post_data.get('booking_doc_title'),
             )
             if created_docs > 0:
                 messages.success(request, f'تم تحديث الحجز بنجاح ورفع {created_docs} مستند جديد.')
@@ -1239,12 +1237,20 @@ def firebase_token_register_api(request):
     return JsonResponse({'success': True, 'id': saved_token.pk})
 
 
-def _save_booking_documents_from_files(request, booking, doc_files, doc_type_value=None, title_value=None):
+def _save_booking_documents_from_files(request, booking, doc_files, doc_type_value=None):
+    """Save uploaded documents linked to booking.
+    - doc_type is REQUIRED: fallback to ID_CARD if nothing provided (never OTHER fallback).
+    - Title/description field removed entirely from UI; title internally defaults to filename only.
+    """
     if not booking or not booking.pk:
         return 0
     uploaded_by = request.user if (request and hasattr(request, 'user') and request.user.is_authenticated) else None
-    doc_type = doc_type_value or BookingDocument.DocType.OTHER
-    safe_doc_type = doc_type if doc_type in dict(BookingDocument.DocType.choices) else BookingDocument.DocType.OTHER
+    raw_doc_type = (doc_type_value or '').strip()
+    valid_doc_types = set(dict(BookingDocument.DocType.choices).keys())
+    if raw_doc_type and raw_doc_type in valid_doc_types:
+        safe_doc_type = raw_doc_type
+    else:
+        safe_doc_type = BookingDocument.DocType.ID_CARD
     created_count = 0
     if not doc_files:
         return 0
@@ -1257,11 +1263,11 @@ def _save_booking_documents_from_files(request, booking, doc_files, doc_type_val
             size_ok = True
         if not size_ok:
             continue
-        title = (title_value or '').strip() or f.name
+        file_label = getattr(f, 'name', '') or 'document'
         doc = BookingDocument(
             booking=booking,
             doc_type=safe_doc_type,
-            title=title[:200],
+            title=file_label[:200],
             uploaded_by=uploaded_by,
         )
         doc.document = f
@@ -1276,8 +1282,7 @@ def booking_document_upload(request, booking_id):
     booking = get_object_or_404(Booking, pk=booking_id)
     uploaded_files = request.FILES.getlist('booking_documents')
     doc_type = (request.POST.get('doc_type') or '').strip()
-    title = (request.POST.get('doc_title') or '').strip()
-    saved = _save_booking_documents_from_files(request, booking, uploaded_files, doc_type, title)
+    saved = _save_booking_documents_from_files(request, booking, uploaded_files, doc_type)
     messages.success(request, f'تم رفع {saved} مستند بنجاح للحجز رقم {booking_id}.')
     next_url = request.POST.get('next') or reverse('dashboard:booking_detail', kwargs={'pk': booking_id})
     return redirect(next_url)
