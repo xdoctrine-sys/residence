@@ -19,7 +19,7 @@ from bookings.forms import (
     AdminBookingForm, BlockedDateForm, BookingRequestForm, SpecialPriceForm,
     DashboardBookingCreateForm, DashboardBookingEditForm,
 )
-from bookings.models import BlockedDate, Booking, SpecialPrice
+from bookings.models import BlockedDate, Booking, BookingDocument, SpecialPrice
 from bookings.services import get_dashboard_calendar_events, get_day_availability
 from bookings.services.invoice_pdf import build_booking_invoice_pdf, get_invoice_number
 from core.forms import SiteSettingsForm
@@ -461,10 +461,14 @@ def bookings_list(request):
 def booking_detail(request, pk):
     booking = get_object_or_404(Booking, pk=pk)
     site_settings = SiteSettings.load()
+    documents = booking.documents.select_related('uploaded_by').all() if booking.pk else []
     return render(request, 'dashboard/bookings/detail.html', {
         'booking': booking,
         'site_settings': site_settings,
         'show_booking_secondary_markers': False,
+        'documents': documents,
+        'doc_type_choices': BookingDocument.DocType.choices,
+        'doc_upload_max_size_mb': round(BookingDocument.MAX_UPLOAD_SIZE_BYTES / (1024 * 1024), 1),
     })
 
 
@@ -649,7 +653,17 @@ def booking_manual_create(request):
                 changed = True
             if changed:
                 booking.save(update_fields=['payment_method', 'payment_status', 'status', 'updated_at'])
-            messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
+            created_docs = _save_booking_documents_from_files(
+                request,
+                booking,
+                request.FILES.getlist('booking_documents'),
+                doc_type_value=post_data.get('booking_doc_type'),
+                title_value=post_data.get('booking_doc_title'),
+            )
+            if created_docs > 0:
+                messages.success(request, f'تمت إضافة الحجز اليدوي بنجاح ورفع {created_docs} مستند.')
+            else:
+                messages.success(request, 'تمت إضافة الحجز اليدوي بنجاح.')
             return redirect('dashboard:booking_detail', pk=booking.pk)
     else:
         initial = {
@@ -713,10 +727,20 @@ def booking_edit(request, pk):
         if post_data.get('customer_message') is None:
             post_data['customer_message'] = booking.customer_message or ''
 
-        form = DashboardBookingEditForm(post_data, instance=booking)
+        form = DashboardBookingEditForm(post_data, request.FILES, instance=booking)
         if form.is_valid():
             booking = form.save()
-            messages.success(request, 'تم تحديث الحجز بنجاح.')
+            created_docs = _save_booking_documents_from_files(
+                request,
+                booking,
+                request.FILES.getlist('booking_documents'),
+                doc_type_value=post_data.get('booking_doc_type'),
+                title_value=post_data.get('booking_doc_title'),
+            )
+            if created_docs > 0:
+                messages.success(request, f'تم تحديث الحجز بنجاح ورفع {created_docs} مستند جديد.')
+            else:
+                messages.success(request, 'تم تحديث الحجز بنجاح.')
             return redirect('dashboard:booking_detail', pk=booking.pk)
     else:
         initial = {
@@ -735,10 +759,14 @@ def booking_edit(request, pk):
             'admin_note': booking.admin_note or '',
         }
         form = DashboardBookingEditForm(instance=booking, initial=initial)
+    documents = booking.documents.select_related('uploaded_by').all() if booking.pk else []
     return render(request, 'dashboard/bookings/form.html', {
         'form': form,
         'title': f'تعديل الحجز #{booking.id}',
         'booking': booking,
+        'documents': documents,
+        'doc_type_choices': BookingDocument.DocType.choices,
+        'doc_upload_max_size_mb': round(BookingDocument.MAX_UPLOAD_SIZE_BYTES / (1024 * 1024), 1),
         'is_admin_form': True,
         'is_create': False,
         'is_edit': True,
@@ -1176,3 +1204,95 @@ def firebase_token_register_api(request):
 
     saved_token = save_admin_notification_token(request.user, token)
     return JsonResponse({'success': True, 'id': saved_token.pk})
+
+
+def _save_booking_documents_from_files(request, booking, doc_files, doc_type_value=None, title_value=None):
+    if not booking or not booking.pk:
+        return 0
+    uploaded_by = request.user if (request and hasattr(request, 'user') and request.user.is_authenticated) else None
+    doc_type = doc_type_value or BookingDocument.DocType.OTHER
+    safe_doc_type = doc_type if doc_type in dict(BookingDocument.DocType.choices) else BookingDocument.DocType.OTHER
+    created_count = 0
+    if not doc_files:
+        return 0
+    for f in doc_files:
+        if not f or not getattr(f, 'name', None):
+            continue
+        try:
+            size_ok = f.size <= BookingDocument.MAX_UPLOAD_SIZE_BYTES
+        except Exception:
+            size_ok = True
+        if not size_ok:
+            continue
+        title = (title_value or '').strip() or f.name
+        doc = BookingDocument(
+            booking=booking,
+            doc_type=safe_doc_type,
+            title=title[:200],
+            uploaded_by=uploaded_by,
+        )
+        doc.document = f
+        doc.save()
+        created_count += 1
+    return created_count
+
+
+@dashboard_user_required
+@require_POST
+def booking_document_upload(request, booking_id):
+    booking = get_object_or_404(Booking, pk=booking_id)
+    uploaded_files = request.FILES.getlist('booking_documents')
+    doc_type = (request.POST.get('doc_type') or '').strip()
+    title = (request.POST.get('doc_title') or '').strip()
+    saved = _save_booking_documents_from_files(request, booking, uploaded_files, doc_type, title)
+    messages.success(request, f'تم رفع {saved} مستند بنجاح للحجز رقم {booking_id}.')
+    next_url = request.POST.get('next') or reverse('dashboard:booking_detail', kwargs={'pk': booking_id})
+    return redirect(next_url)
+
+
+@dashboard_user_required
+@require_GET
+@xframe_options_sameorigin
+def booking_document_download(request, booking_id, doc_id):
+    booking = get_object_or_404(Booking, pk=booking_id)
+    doc = get_object_or_404(BookingDocument, pk=doc_id, booking=booking)
+    if not doc.document:
+        messages.error(request, 'هذا المستند غير متوفر حالياً.')
+        return redirect('dashboard:booking_detail', pk=booking_id)
+    from django.http import FileResponse
+    import mimetypes
+    file_name = doc.document_name() or f'booking-{booking_id}-doc-{doc_id}'
+    content_type, _ = mimetypes.guess_type(file_name)
+    content_type = content_type or 'application/octet-stream'
+    try:
+        file_handle = doc.document.open('rb')
+    except Exception:
+        messages.error(request, 'تعذر فتح الملف المطلوب.')
+        return redirect('dashboard:booking_detail', pk=booking_id)
+    response = FileResponse(file_handle, content_type=content_type)
+    ascii_name = file_name.encode('ascii', errors='ignore').decode('ascii') or 'document'
+    utf8_name = file_name.encode('utf-8', errors='ignore').decode('utf-8')
+    response['Content-Disposition'] = (
+        f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{utf8_name}"
+    )
+    try:
+        response['Content-Length'] = doc.document.size
+    except Exception:
+        pass
+    return response
+
+
+@dashboard_user_required
+@require_POST
+def booking_document_delete(request, booking_id, doc_id):
+    booking = get_object_or_404(Booking, pk=booking_id)
+    doc = get_object_or_404(BookingDocument, pk=doc_id, booking=booking)
+    try:
+        if doc.document:
+            doc.document.delete(save=False)
+    except Exception:
+        pass
+    doc.delete()
+    messages.success(request, 'تم حذف المستند بنجاح.')
+    next_url = request.POST.get('next') or reverse('dashboard:booking_detail', kwargs={'pk': booking_id})
+    return redirect(next_url)

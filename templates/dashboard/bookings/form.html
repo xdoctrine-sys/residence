@@ -21,7 +21,7 @@
 {% endblock %}
 
 {% block dashboard_content %}
-<form id="booking-form" method="post" class="dashboard-form" novalidate>
+<form id="booking-form" method="post" enctype="multipart/form-data" class="dashboard-form" novalidate>
 {% csrf_token %}
 <div class="grid gap-6 xl:grid-cols-3">
   <div class="xl:col-span-2 space-y-6">
@@ -180,6 +180,63 @@
         </section>
         {% endif %}
       </div>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-lg font-semibold text-slate-900">مستندات الحجز</h2>
+        <p class="mt-1 text-sm text-slate-500">ارفع مستندات العميل اختيارياً (بطاقة الهوية، جواز السفر، إثبات الدفع...). الحد الأقصى للملف الواحد {{ doc_upload_max_size_mb|default:"15" }} ميجابايت.</p>
+        <div class="mt-5 grid gap-6 md:grid-cols-2">
+          <div>
+            <label for="booking_doc_type" class="mb-2 block text-sm font-medium text-slate-700">نوع المستند</label>
+            <select id="booking_doc_type" name="booking_doc_type" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-indigo-500">
+              <option value="">نوع المستند (اختياري)</option>
+              {% for value, label in doc_type_choices %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="booking_doc_title" class="mb-2 block text-sm font-medium text-slate-700">وصف المستند (اختياري)</label>
+            <input type="text" id="booking_doc_title" name="booking_doc_title" maxlength="200" placeholder="مثال: جواز السفر - أحمد" class="py-3 px-4 block w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-indigo-500">
+          </div>
+          <div class="md:col-span-2">
+            <label for="booking_documents" class="mb-2 block text-sm font-medium text-slate-700">ملفات المستندات</label>
+            <input type="file" id="booking_documents" name="booking_documents" multiple accept=".pdf,application/pdf,image/*" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 file:me-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 focus:outline-none">
+            <p class="mt-1 text-xs text-slate-500">يمكنك اختيار عدة ملفات في نفس الوقت. الأنواع المقبولة: PDF وجميع الصور (JPG / PNG / WEBP...).</p>
+          </div>
+        </div>
+
+        {% if is_edit and documents %}
+        <div class="mt-6 border-t border-slate-200 pt-5">
+          <h3 class="text-base font-semibold text-slate-900">المستندات المرفوعة مسبقاً</h3>
+          <div class="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {% for doc in documents %}
+              <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">{{ doc.get_doc_type_display }}</span>
+                    <p class="truncate text-sm font-medium text-slate-900">{{ doc.title|default:doc.document_name }}</p>
+                  </div>
+                  <p class="mt-1 text-xs text-slate-500">{{ doc.document_name|default:doc.document.name }} · {{ doc.file_size_kb }} كيلوبايت · تم الرفع في {{ doc.uploaded_at|date:"Y-m-d" }}{% if doc.uploaded_by %} · بواسطة {{ doc.uploaded_by.get_full_name|default:doc.uploaded_by.username }}{% endif %}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  {% if doc.document %}
+                  <a href="{% url 'dashboard:booking_document_download' booking.id doc.id %}" class="btn-secondary" style="padding:0.5rem 0.7rem;font-size:0.85rem;">تحميل</a>
+                  {% if doc.document.url %}
+                  <a href="{{ doc.document.url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding:0.5rem 0.7rem;font-size:0.85rem;">عرض</a>
+                  {% endif %}
+                  {% endif %}
+                  <form method="post" action="{% url 'dashboard:booking_document_delete' booking.id doc.id %}" class="inline-block" onsubmit="return confirm('هل أنت متأكد من حذف هذا المستند نهائياً؟');">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn-danger" style="padding:0.5rem 0.7rem;font-size:0.85rem;">حذف</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </section>
 
       <div class="flex justify-end gap-3">
         <a href="{% if is_edit %}{% url 'dashboard:booking_detail' booking.pk %}{% else %}{% url 'dashboard:bookings_list' %}{% endif %}" class="btn-secondary">إلغاء</a>

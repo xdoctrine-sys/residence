@@ -1,7 +1,9 @@
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils.text import get_valid_filename
 
 
 class BlockedDate(models.Model):
@@ -102,6 +104,69 @@ class Booking(models.Model):
         if diff < 0:
             return Decimal('0')
         return diff
+
+
+def _booking_document_upload_path(instance, filename):
+    from datetime import date
+    today = date.today()
+    safe_name = get_valid_filename(filename or f'document-{instance.pk or "new"}')
+    return f'booking_documents/{today.year:04d}/{today.month:02d}/booking_{instance.booking_id or 0}/{safe_name}'
+
+
+class BookingDocument(models.Model):
+    class DocType(models.TextChoices):
+        ID_CARD = 'id_card', 'بطاقة الهوية'
+        PASSPORT = 'passport', 'جواز السفر'
+        VISA = 'visa', 'تأشيرة دخول'
+        RESERVATION = 'reservation', 'قصد الحجز'
+        PAYMENT_PROOF = 'payment_proof', 'إثبات دفع'
+        OTHER = 'other', 'أخرى'
+
+    ALLOWED_MIME_PREFIXES = ('image/', 'application/pdf')
+    MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024
+
+    booking = models.ForeignKey(
+        'bookings.Booking',
+        on_delete=models.CASCADE,
+        related_name='documents',
+    )
+    title = models.CharField(max_length=200, blank=True)
+    doc_type = models.CharField(
+        max_length=20,
+        choices=DocType.choices,
+        default=DocType.OTHER,
+    )
+    document = models.FileField(
+        upload_to=_booking_document_upload_path,
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='uploaded_booking_documents',
+    )
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        label = self.title or self.document_name()
+        return f'{self.get_doc_type_display()} · Booking #{self.booking_id} · {label}'
+
+    def document_name(self):
+        import os
+        if not self.document:
+            return ''
+        return os.path.basename(self.document.name or '')
+
+    def file_size_kb(self):
+        try:
+            size = self.document.size
+        except Exception:
+            return 0
+        return round(size / 1024, 1)
 
 
 class SpecialPrice(models.Model):
