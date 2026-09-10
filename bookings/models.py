@@ -42,6 +42,8 @@ class Booking(models.Model):
         WHATSAPP = 'whatsapp', 'واتساب'
         INSTAGRAM = 'instagram', 'إنستغرام'
         FACEBOOK = 'facebook', 'فيسبوك'
+        BOOKING_COM = 'booking_com', 'Booking.com'
+        AGODA = 'agoda', 'Agoda.com'
         DIRECT = 'direct', 'حضوري / مباشر'
         PHONE = 'phone', 'مكالمة هاتفية'
         OTHER = 'other', 'أخرى'
