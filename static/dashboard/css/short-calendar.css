@@ -148,28 +148,50 @@
   margin-left: 2px;
 }
 
+/* ===== Booking count badge: FORCED white text + strong specificity =====
+   Fix: number was black / invisible on blue badge due to CSS cascade override
+   from global button typography styles.
+*/
+button.dashboard-short-day span.booking-count,
+.dashboard-short-day.has-bookings span.booking-count,
+.dashboard-short-day > span.booking-count,
 .dashboard-short-day .booking-count {
   align-self: flex-end;
   justify-self: flex-end;
   margin-right: 2px;
   margin-bottom: 2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
   background: #2563eb !important;
   color: #ffffff !important;
-  font-size: 11px;
-  font-weight: 700;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+  font-size: 12px;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   letter-spacing: 0.01em;
+  text-shadow: 0 1px 1px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 2px 4px 0 rgba(37, 99, 235, 0.25);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  z-index: 2;
+  position: relative;
 }
 
+button.dashboard-short-day.is-selected span.booking-count,
+.dashboard-short-day.is-selected.has-bookings span.booking-count,
+.dashboard-short-day.is-selected > span.booking-count,
 .dashboard-short-day.is-selected .booking-count {
   background: #ffffff !important;
   color: #1d4ed8 !important;
+  fill: #1d4ed8 !important;
+  stroke: #1d4ed8 !important;
+  text-shadow: none;
+  box-shadow: 0 2px 5px 0 rgba(15, 23, 42, 0.12);
 }
 
 .dashboard-short-legend-swatch {
@@ -513,9 +535,9 @@
     font-size: 0.85rem;
   }
   .dashboard-short-day .booking-count {
-    min-width: 16px;
-    height: 16px;
-    font-size: 10px;
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
   }
   .dashboard-day-bookings-drawer {
     padding: 14px;
