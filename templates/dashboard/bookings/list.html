@@ -56,8 +56,9 @@
   <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary self-end justify-center">إعادة تعيين</a>
 </form>
 
-{% if hidden_cancelled_count > 0 or filters.include_cancelled %}
-<div class="glass-card mb-4 flex flex-col items-start justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center
+{% comment %} TEMP: bannière « cancelled hidden » masquée (demande 2026-09-10). Réactiver en enlevant False ci-dessous et la règle CSS dashboard-bookings-cancelled-notice. {% endcomment %}
+{% if False and hidden_cancelled_count > 0 or filters.include_cancelled %}
+<div class="dashboard-bookings-cancelled-notice glass-card mb-4 flex flex-col items-start justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center
   {% if filters.include_cancelled %}
     border border-indigo-500/30 bg-indigo-500/10
   {% else %}

@@ -1061,3 +1061,16 @@ body.dashboard-body {
   width: 0 !important;
   overflow: hidden !important;
 }
+
+/* TEMP DEFENSE (2026-09-10): Hide cancelled bookings notice banner on list page.
+   Remove this rule when you want to re-show the amber/indigo banner. */
+.dashboard-bookings-cancelled-notice {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
