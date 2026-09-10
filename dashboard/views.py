@@ -712,6 +712,9 @@ def booking_manual_create(request):
         'is_admin_form': True,
         'is_create': True,
         'is_edit': False,
+        'documents': [],
+        'doc_type_choices': BookingDocument.DocType.choices,
+        'doc_upload_max_size_mb': round(BookingDocument.MAX_UPLOAD_SIZE_BYTES / (1024 * 1024), 1),
     })
 
 
