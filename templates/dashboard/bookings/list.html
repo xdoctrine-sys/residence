@@ -16,12 +16,15 @@
   <label class="block">
     <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">الحالة</span>
     <select name="status" class="py-3 px-4 pe-9 block w-full rounded-xl border border-slate-700 bg-slate-900 text-white focus:border-lime-400 focus:ring-lime-400">
-      <option value="">كل الحالات</option>
+      <option value="">كل الحالات (باستثناء الملغاة)</option>
       {% for value, label in status_choices %}
         <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
   </label>
+  {% if filters.include_cancelled %}
+    <input type="hidden" name="include_cancelled" value="1">
+  {% endif %}
   <label class="block">
     <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">رقم الهاتف</span>
     <input
@@ -52,6 +55,45 @@
   <button class="btn-secondary self-end">تصفية</button>
   <a href="{% url 'dashboard:bookings_list' %}" class="btn-secondary self-end justify-center">إعادة تعيين</a>
 </form>
+
+{% if hidden_cancelled_count > 0 or filters.include_cancelled %}
+<div class="glass-card mb-4 flex flex-col items-start justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center
+  {% if filters.include_cancelled %}
+    border border-indigo-500/30 bg-indigo-500/10
+  {% else %}
+    border border-amber-400/25 bg-amber-400/5
+  {% endif %}">
+  <div class="flex items-start gap-3">
+    <div class="flex h-9 w-9 flex-none items-center justify-center rounded-xl
+      {% if filters.include_cancelled %}bg-indigo-500/20 text-indigo-300{% else %}bg-amber-400/15 text-amber-300{% endif %}">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01"/></svg>
+    </div>
+    <div class="text-sm">
+      {% if filters.include_cancelled %}
+        <p class="font-semibold text-indigo-200">يتم حالياً عرض الحجوزات الملغاة ضمن القائمة</p>
+        <p class="mt-0.5 text-indigo-200/70">عدد الحجوزات الملغاة المرئية مع نفس الفلاتر: <span class="font-semibold text-indigo-100">{{ hidden_cancelled_count }}</span>. يمكنك إخفائها لتنظيف العرض.</p>
+      {% else %}
+        <p class="font-semibold text-amber-200"><span class="font-bold">{{ hidden_cancelled_count }}</span> حجز ملغي مخفي من هذه القائمة</p>
+        <p class="mt-0.5 text-amber-200/70">الحجوزات الملغاة مخفية بشكل افتراضي. اضغط على الزر لإظهارها أيضاً في نفس الفلاتر الحالية.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    {% if filters.include_cancelled %}
+      <a href="{% if include_cancelled_toggle_params %}?{{ include_cancelled_toggle_params }}{% else %}{% url 'dashboard:bookings_list' %}{% endif %}" class="btn-secondary">
+        إخفاء الحجوزات الملغاة
+      </a>
+    {% else %}
+      <a href="{% if include_cancelled_toggle_params %}?{{ include_cancelled_toggle_params }}{% else %}?include_cancelled=1{% endif %}" class="btn-secondary">
+        إظهار الملغاة ({{ hidden_cancelled_count }})
+      </a>
+      <a href="?status=cancelled{% if query_params %}&{{ query_params }}{% endif %}" class="btn-secondary">
+        فلاتر الملغاة فقط
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 
 <div class="glass-card mb-4 flex flex-col items-start justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center">
   <div class="text-sm text-slate-300">

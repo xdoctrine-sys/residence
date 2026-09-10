@@ -385,14 +385,32 @@ def finance_treasury_delete(request, pk):
 
 @dashboard_user_required
 def bookings_list(request):
-    bookings = Booking.objects.all()
+    base_queryset = Booking.objects.all()
     status = (request.GET.get('status') or '').strip()
     mobile = (request.GET.get('mobile') or '').strip()
     specific_date_raw = (request.GET.get('specific_date') or '').strip()
     specific_date = parse_date(specific_date_raw) if specific_date_raw else None
 
+    # Count total cancelled BEFORE filtering (for the "show hidden cancelled" banner)
+    # We only need counts that respect the secondary filters (mobile/specific_date)
+    cancelled_base = base_queryset
+    if mobile:
+        cancelled_base = cancelled_base.filter(phone__icontains=mobile)
+    if specific_date:
+        cancelled_base = cancelled_base.filter(check_in__lte=specific_date, check_out__gte=specific_date)
+    hidden_cancelled_count = cancelled_base.filter(status=Booking.Status.CANCELLED).count()
+
+    include_cancelled_raw = (request.GET.get('include_cancelled') or '').strip()
+    include_cancelled = include_cancelled_raw in ('1', 'true', 'on')
+
+    bookings = base_queryset
+
     if status:
         bookings = bookings.filter(status=status)
+    else:
+        # Default behaviour: hide CANCELLED unless user explicitly asks for include_cancelled
+        if not include_cancelled:
+            bookings = bookings.exclude(status=Booking.Status.CANCELLED)
     if mobile:
         bookings = bookings.filter(phone__icontains=mobile)
     if specific_date:
@@ -431,6 +449,18 @@ def bookings_list(request):
     except Exception:
         query_params_str = ''
 
+    # Build safe toggle URL for include_cancelled banner (keeps other filters)
+    toggle_params = request.GET.copy()
+    toggle_params.pop('page', None)
+    if include_cancelled:
+        toggle_params.pop('include_cancelled', None)
+    else:
+        toggle_params['include_cancelled'] = '1'
+    try:
+        include_cancelled_toggle_params_str = toggle_params.urlencode()
+    except Exception:
+        include_cancelled_toggle_params_str = ''
+
     start_idx = page_obj.start_index() if page_obj.paginator.count else 0
     end_idx = page_obj.end_index() if page_obj.paginator.count else 0
 
@@ -447,8 +477,11 @@ def bookings_list(request):
             'status': status,
             'mobile': mobile,
             'specific_date': specific_date_raw,
+            'include_cancelled': include_cancelled,
         },
         'query_params': query_params_str,
+        'include_cancelled_toggle_params': include_cancelled_toggle_params_str,
+        'hidden_cancelled_count': hidden_cancelled_count,
         'showing_start': start_idx,
         'showing_end': end_idx,
         'total_count': paginator.count,
